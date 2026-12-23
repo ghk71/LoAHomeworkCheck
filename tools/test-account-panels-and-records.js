@@ -138,6 +138,58 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await el('.daily-head').evaluateAll(heads=>heads.length>0&&heads.every(h=>h.scrollWidth<=h.clientWidth+1)));
     await page.screenshot({path:path.join(os.tmpdir(),'loa-daily-hide-mobile.png')});
     await click(dailyToggle);
+    await page.setViewportSize({width:1440,height:900});
+    await page.evaluate(()=>{
+      localStorage.setItem('la_test_now',String(Date.parse('2026-11-05T10:00:00+09:00')));
+      state.selectedAccount='a';state.showInactive=false;
+      const roots=['아르케 의뢰','주간 상점','영지 숙제','동료 원정대','길드 기부'];
+      const children=['동료 강화','토벌 보상','탐사 보상','동료 연구','무구 강화','동료 파견'];
+      state.expTasks.a=[
+        ...roots.map((name,i)=>({id:'r'+i,name,sort_order:i,reset_type:i===1?'weekly':'daily'})),
+        ...children.map((name,i)=>({id:'s'+i,name,sort_order:i,parent_id:'r3',reset_type:'daily'}))
+      ];
+      window.orders=[];
+      sb.rpc=(rpc,args)=>{window.orders.push([rpc,args]);return window.fail?{error:'save failed'}:{};};
+      render();
+    });
+    const tile=id=>el('[data-task-id="'+id+'"]');
+    const order=()=>el('.account-tiles > .task-group').evaluateAll(cards=>cards.map(c=>c.dataset.taskId));
+    assert.ok(await el('#children-r3').isHidden());
+    await el('.account-card').screenshot({path:path.join(os.tmpdir(),'loa-account-folded.png')});
+    await click('#task-r3 button.parent-lock');
+    assert.ok(await el('#task-s5').isVisible());
+    assert.ok((await tile('r0').boundingBox()).height<70);
+    await el('.account-card').screenshot({path:path.join(os.tmpdir(),'loa-account-expanded.png')});
+    await tile('s0').dragTo(tile('s2'));
+    assert.deepEqual(await el('#children-r3 > .task-row').evaluateAll(rows=>rows.map(r=>r.dataset.taskId)),['s1','s2','s0','s3','s4','s5']);
+    await click('#task-r3 button.parent-lock');
+    await tile('r0').dragTo(tile('r3'),{sourcePosition:{x:5,y:6},targetPosition:{x:15,y:18}});
+    assert.deepEqual(await order(),['r2','r0','r3','r4']);
+    assert.deepEqual(await page.evaluate(()=>window.orders),[]);
+    await page.evaluate(()=>localStorage.removeItem('la_test_now'));
+    await tile('r4').dragTo(tile('r2'));
+    assert.deepEqual(await order(),['r4','r2','r0','r3']);
+    assert.deepEqual(await page.evaluate(()=>window.orders),[['reorder_sort_order_atomic',{p_entity:'expedition_tasks',p_ids:['r4','r1','r2','r0','r3']}]]);
+    await page.setViewportSize({width:800,height:900});
+    await tile('r4').dragTo(tile('r3'));
+    assert.deepEqual(await order(),['r2','r0','r3','r4']);
+    await page.setViewportSize({width:390,height:900});
+    await tile('r2').dragTo(tile('r0'),{targetPosition:{x:15,y:41}});
+    assert.deepEqual(await order(),['r0','r2','r3','r4']);
+    await page.evaluate(()=>window.fail=true);
+    await tile('r4').dragTo(tile('r0'));
+    assert.equal(await page.evaluate(()=>window.orders.length),4);
+    assert.deepEqual(await order(),['r0','r2','r3','r4']);
+    assert.equal(await el('[data-insert]').count(),0);
+    await page.evaluate(()=>{
+      window.fail=false;
+      state.expTasks.a.push({id:'paused',name:'중지',sort_order:5,reset_type:'weekly',is_paused:true},
+        {id:'month',name:'월간',sort_order:6,reset_type:'monthly'});
+    });
+    await tab('weekly');
+    await tile('month').dragTo(tile('r1'));
+    assert.deepEqual(await order(),['month','r1']);
+    assert.deepEqual(await page.evaluate(()=>window.orders.at(-1)[1].p_ids),['r0','month','r2','r3','r4','paused','r1']);
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[['c0'],['c1']]);
     assert.deepEqual(errors,[]);

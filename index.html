@@ -406,8 +406,25 @@ body.manage-active .mode-done{display:inline-flex}
 .grid+.grid{margin-top:26px}
 .account-card{grid-column:1/-1;min-width:0}
 .account-card .card-body{grid-template-columns:minmax(0,1fr)}
-.account-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
-.account-tiles .task-group{min-width:0;margin-bottom:0;display:flex;flex-direction:column;justify-content:center}
+.account-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));align-items:start}
+.account-head[draggable],.account-tiles>.task-group{cursor:grab}
+.account-tiles img{pointer-events:none;-webkit-user-drag:none}
+.account-tiles>.task-group{min-width:0;margin:0;padding:10px 12px}
+.account-tiles>.task-group>.task-row{min-height:28px;padding-left:16px;position:relative}
+.account-tiles>.task-group>.task-row::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:8px;height:15px;background:radial-gradient(circle,var(--dim) 1px,transparent 1.5px) 0 0/4px 5px}
+.account-tiles .subtask-list{margin:8px 0 0 8px;padding-left:8px;cursor:default}
+.account-tiles .subtask-list .task-row{padding:6px 0;position:relative}
+.account-tiles .task-main.child{padding-left:0}
+.account-tiles .task-main.child::before{display:none}
+.account-tiles button.parent-lock{display:flex;align-items:center;gap:7px;height:28px;cursor:pointer}
+.account-tiles button.parent-lock:hover{border-color:var(--accent)}
+.account-tiles button.parent-lock::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.account-tiles button.parent-lock[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.account-tiles [data-insert]::after{content:"";position:absolute;pointer-events:none;border-radius:3px;background:var(--accent)}
+.account-tiles [data-insert=left]::after{inset:0 auto 0 -7px;width:3px}
+.account-tiles [data-insert=right]::after{inset:0 -7px 0 auto;width:3px}
+.account-tiles [data-insert=top]::after{inset:-2px 0 auto;height:3px}
+.account-tiles [data-insert=bottom]::after{inset:auto 0 -2px;height:3px}
 .account-tiles>.empty{grid-column:1/-1;padding:8px}
 .account-tiles .task-row{align-items:center;min-width:0}
 .account-tiles .quota-task,.account-tiles .task-row:has(.step-wrap,.count-wrap){grid-template-columns:minmax(0,1fr)}
@@ -1064,6 +1081,7 @@ const state={
   hiddenOneTimeChars:new Set(safeJson('la_onetime_hidden_chars',[])),
   showHiddenOneTimeChars:false,
   hiddenDailyChars:new Set(safeJson('la_daily_hidden_chars',[])),
+  expandedAccountTasks:new Set(safeJson('la_expanded_account_tasks',[])),
   showHiddenDailyChars:false,
   showHiddenAccounts:false,
   collapsedCurrency:new Set(safeJson('la_redesign_collapsed_currency',[])),
@@ -2687,13 +2705,26 @@ function oneTimeRow(t,ownerType,ownerId){
     </span>
   </div>`;
 }
+function toggleAccountChildren(button,id){
+  const expanded=button.getAttribute('aria-expanded')!=='true';
+  button.setAttribute('aria-expanded',String(expanded));
+  document.getElementById('children-'+id).hidden=!expanded;
+  if(expanded)state.expandedAccountTasks.add(id);
+  else state.expandedAccountTasks.delete(id);
+  localStorage.setItem('la_expanded_account_tasks',JSON.stringify([...state.expandedAccountTasks]));
+}
+function accountTaskDragAttrs(task,ownerId){
+  return `data-task-id="${task.id}" draggable="true" ondragstart="dragStart(event,'expedition_tasks','${task.id}','${ownerId}','${task.parent_id||''}')"`;
+}
 function taskGroup(t,children,isExp,ownerId,idx,tree){
   const branch=(task,isChild,index,path=[])=>{
     if(path.includes(task.id))return '';
     const descendants=tree?.children[task.id]||[],visible=applyTaskFilters(descendants);
-    return taskRow(task,isExp,ownerId,isChild,index,descendants)+(visible.length?`<div class="subtask-list">${visible.map((child,i)=>branch(child,true,i,[...path,task.id])).join('')}</div>`:'');
+    const foldable=isExp&&!isChild&&visible.length>0;
+    const listAttrs=foldable?` id="children-${task.id}"${state.expandedAccountTasks.has(task.id)?'':' hidden'}`:'';
+    return taskRow(task,isExp,ownerId,isChild,index,descendants,foldable)+(visible.length?`<div class="subtask-list"${listAttrs}>${visible.map((child,i)=>branch(child,true,i,[...path,task.id])).join('')}</div>`:'');
   };
-  return`<div class="task-group">
+  return`<div class="task-group" ${isExp?accountTaskDragAttrs(t,ownerId):''}>
     ${branch(t,false,idx)}
   </div>`;
 }
@@ -2773,28 +2804,31 @@ function renderAccountCard(acc){
   const predicate=state.mode==='daily'?isDaily:isWeeklyMonthly;
   const progress=taskProgress(activeTaskRoots(all,predicate));
   const key=`account:${state.mode}:${acc.id}`;
-  return`<section class="account-card" data-scroll-key="${key}"${heldCardStyle(key)} draggable="true" ondragstart="dragStart(event,'accounts','${acc.id}','')" ondragover="allowDrop(event)" ondrop="dropOn(event,'accounts','${acc.id}','')">
-    <div class="account-head">
+  return`<section class="account-card" data-scroll-key="${key}"${heldCardStyle(key)} ondragover="allowDrop(event)" ondrop="dropOn(event,'accounts','${acc.id}','')">
+    <div class="account-head" draggable="true" ondragstart="dragStart(event,'accounts','${acc.id}','')">
       <div class="account-title"><strong>${esc(acc.name)}</strong>계정 숙제${isAccountHidden(acc.id)?' · 숨김':''}</div>
       <div class="card-tools"><span class="tag ${progress.total&&progress.complete?'green':''}">${progress.done}/${progress.total}</span><button class="btn icon" title="이 계정에 숙제 추가" aria-label="${esc(acc.name)} 계정 숙제 추가" onclick="openCreateTask('account','${acc.id}','${state.mode}')">+</button></div>
     </div>
-    <div class="card-body">
+    <div class="card-body" ondragover="accountTaskDrop(event,'${acc.id}')" ondrop="accountTaskDrop(event,'${acc.id}')" ondragleave="if(!this.contains(event.relatedTarget)) clearAccountInsert()">
       <div class="card-main account-tiles">${renderTaskGroups(all,true,acc.id,predicate)}</div>
     </div>
   </section>`;
 }
-function taskRow(t,isExp,ownerId,isChild=false,idx=0,children=[]){
+function taskRow(t,isExp,ownerId,isChild=false,idx=0,children=[],foldable=false){
   const done=isDone(t),quota=hasDailyQuota(t),step=t.count_max!=null&&!quota,rest=!!t.rest_enabled;
   const inactive=!isActive(t);
   const parentId=t.parent_id||'';
   const activeChildren=children.filter(child=>!isTaskPaused(child));
   const childProgress=activeChildren.length?`하위 숙제 ${activeChildren.filter(isDone).length}/${activeChildren.length}`:'';
-  return`<div class="task-row ${quota?'quota-task':''} ${done?'done':''} ${inactive?'inactive':''}" id="task-${t.id}" draggable="true" ondragstart="dragStart(event,'${isExp?'expedition_tasks':'tasks'}','${t.id}','${ownerId}','${parentId}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'${isExp?'expedition_tasks':'tasks'}','${t.id}','${ownerId}','${parentId}')">
+  const dragAttrs=isExp?(isChild?accountTaskDragAttrs(t,ownerId):''):
+    `draggable="true" ondragstart="dragStart(event,'tasks','${t.id}','${ownerId}','${parentId}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'tasks','${t.id}','${ownerId}','${parentId}')"`;
+  const progress=foldable?`<button class="parent-lock" aria-expanded="${state.expandedAccountTasks.has(t.id)}" aria-controls="children-${t.id}" onclick="toggleAccountChildren(this,'${t.id}')">${childProgress}</button>`:`<span class="parent-lock">${childProgress||'하위 숙제 0/0'}</span>`;
+  return`<div class="task-row ${quota?'quota-task':''} ${done?'done':''} ${inactive?'inactive':''}" id="task-${t.id}" ${dragAttrs}>
     <div class="task-main ${isChild?'child':''}">
       <div class="task-title">${iconImg(t.icon_url)}<span>${esc(t.name)}</span><span class="title-actions"><button class="mini-btn action-only action-copy" title="복제" onclick="openCopyTask('${t.id}',${isExp},'${ownerId}')">복제</button><button class="mini-btn action-only action-edit" title="수정" onclick="openEditTask('${t.id}',${isExp},'${ownerId}')">수정</button>${!isChild?`<button class="mini-btn action-only action-child" title="하위 숙제 추가" onclick="openCreateSubTask('${t.id}',${isExp},'${ownerId}')">하위 추가</button>`:''}<button class="mini-btn action-only action-pause" title="완료 집계와 초기화에서 제외" onclick="setTaskPaused('${t.id}',${isExp},'${ownerId}',true)">중지</button><button class="mini-btn danger action-only action-delete" title="삭제" onclick="smartDeleteTask('${t.id}',${isExp},'${ownerId}')">삭제</button></span></div>
       ${taskMetaHTML(t)}
     </div>
-    <div class="task-control">${children.length?`<span class="parent-lock">${childProgress||'하위 숙제 0/0'}</span>`:quota?quotaControl(t,isExp,ownerId):rest?restCountButtons(t,isExp,ownerId):step?stepDots(t,isExp,ownerId):`<button class="check square ${done?'on':''}" aria-label="숙제 체크" onclick="toggleTask('${t.id}',${isExp},'${ownerId}')"></button>`}</div>
+    <div class="task-control">${children.length?progress:quota?quotaControl(t,isExp,ownerId):rest?restCountButtons(t,isExp,ownerId):step?stepDots(t,isExp,ownerId):`<button class="check square ${done?'on':''}" aria-label="숙제 체크" onclick="toggleTask('${t.id}',${isExp},'${ownerId}')"></button>`}</div>
     ${rest?`<div class="task-rest-span">${restBox(t,isExp,ownerId)}</div>`:''}
   </div>`;
 }
@@ -3630,15 +3664,80 @@ async function persistOrder(table,list){
 function dragStart(event,type,id,ownerId='',groupKey=''){
   event.stopPropagation();
   state.dragCtx={type,id,ownerId,groupKey:groupKey||''};
+  if(type==='expedition_tasks')state.dragCtx.container=event.currentTarget.parentElement;
   event.dataTransfer.effectAllowed='move';
   event.dataTransfer.setData('text/plain',id);
 }
 function allowDrop(event){
+  if(state.dragCtx?.type==='expedition_tasks')return;
   event.preventDefault();
   event.currentTarget.classList.add('drag-over');
 }
+function clearAccountInsert(){
+  const marked=state.dragCtx?.marker;
+  if(marked)delete marked.dataset.insert;
+}
+function accountTaskDrop(event,ownerId){
+  const ctx=state.dragCtx;
+  if(ctx?.type!=='expedition_tasks')return;
+  event.stopPropagation();
+  const {container,groupKey}=ctx;
+  if(ctx.ownerId!==ownerId||!event.currentTarget.contains(container)||(groupKey&&!container.contains(event.target))){
+    clearAccountInsert();return;
+  }
+  event.preventDefault();
+  const items=[...container.querySelectorAll(':scope > [data-task-id]')];
+  const from=items.findIndex(el=>el.dataset.taskId===ctx.id);
+  if(items.length<2||from<0)return;
+  // Include the gutters and the unused space at the end of a wrapped row.
+  const vertical=!!groupKey||items[1].offsetTop!==items[0].offsetTop;
+  const x=event.clientX,y=event.clientY;
+  let closest=Infinity,target=0,after=false;
+  items.forEach((el,i)=>{
+    const r=el.getBoundingClientRect();
+    const distance=Math.max(r.left-x,0,x-r.right)**2+Math.max(r.top-y,0,y-r.bottom)**2;
+    if(distance>=closest)return;
+    closest=distance;target=i;
+    const delta=vertical?y-r.top-r.height/2:x-r.left-r.width/2;
+    after=Math.abs(delta)<3?i>from:delta>0;
+  });
+  const insertion=after?target+1:target;
+  const to=from<insertion?insertion-1:insertion;
+  const marker=items[target];
+  const edge=vertical?(after?'bottom':'top'):(after?'right':'left');
+  if(to===from||ctx.marker!==marker||marker.dataset.insert!==edge){
+    clearAccountInsert();
+    if(to!==from){ctx.marker=marker;marker.dataset.insert=edge;}
+  }
+  if(event.type!=='drop')return;
+  endDrag();
+  if(to!==from)return reorderAccountTasks(ctx,items.map(el=>el.dataset.taskId),from,to);
+}
+async function reorderAccountTasks({ownerId,groupKey},ids,from,to){
+  const tree=buildTaskTree(getTaskList(true,ownerId));
+  const siblings=groupKey?tree.children[groupKey]:tree.roots;
+  const visible=new Set(ids);
+  const moving=siblings?.filter(t=>visible.has(t.id));
+  if(!moving||moving.length!==ids.length||moving.some((t,i)=>t.id!==ids[i]))return;
+  const [item]=moving.splice(from,1);
+  moving.splice(to,0,item);
+  // The RPC renumbers every supplied sibling. Keep filtered tasks and other periods in their slots.
+  let index=0;
+  const ordered=siblings.map(t=>visible.has(t.id)?moving[index++]:t);
+  const key='exp-order:'+ownerId+':'+groupKey;
+  if(!withBusy(key))return;
+  try{
+    if(!isTestMode()){
+      const {error}=await persistOrder('expedition_tasks',ordered);
+      if(error)throw error;
+    }
+    ordered.forEach((t,i)=>t.sort_order=i);
+    render();
+  }catch(error){toast('순서 저장 실패');console.warn(error);}
+  finally{clearBusy(key);}
+}
 function clearDragMarks(){document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));}
-function endDrag(){clearDragMarks();state.dragCtx=null;}
+function endDrag(){clearAccountInsert();clearDragMarks();state.dragCtx=null;}
 async function dropOn(event,type,targetId,ownerId='',groupKey=''){
   event.preventDefault();
   const ctx=state.dragCtx;
@@ -3653,9 +3752,8 @@ async function dropOn(event,type,targetId,ownerId='',groupKey=''){
   }else if(type==='characters'){
     table='characters';list=selectedCharsForAccount().slice();
     commit=ordered=>{state.chars=state.chars.filter(c=>c.account_id!==state.selectedAccount).concat(ordered).sort((a,b)=>(a.account_id||'').localeCompare(b.account_id||'')||(a.sort_order||0)-(b.sort_order||0));};
-  }else if(type==='tasks'||type==='expedition_tasks'){
-    table=type;
-    const isExp=type==='expedition_tasks',all=getTaskList(isExp,ownerId);
+  }else if(type==='tasks'){
+    const all=getTaskList(false,ownerId);
     list=all.filter(x=>String(x.parent_id||'')===String(groupKey||'')).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
     commit=ordered=>{ordered.forEach((x,i)=>x.sort_order=i);};
   }else if(type==='raid_tasks'){
