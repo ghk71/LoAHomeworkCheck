@@ -3340,3 +3340,8 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - `supabase/20261223_homework_update.sql`에 20261104 다중 개최 요일과 20261223 계정 단계 기록을 묶었다. 기존 이벤트 백업 및 통합은 명시적으로 on으로 설정할 때만 실행한다.
 - PGlite에서 선행 RPC 누락 시 중단, 부분 적용 환경, 기본/선택 반복 실행, 원본 백업 및 완료·진행 보존 확인. 네 HTML 대체 검사 통과. 운영 DB에는 실행하지 않았다.
+
+### 캐릭터 숨김 버튼 구분
+
+- 일일 숙제 섹션 옆의 숨기기 버튼을 캐릭터 헤더의 + 아래로 이동했다. 일일 및 일회용 카드에서 캐릭터 숨기기 / 캐릭터 표시로 표기한다. 기존 탭별 저장 키와 복구 경로를 유지한다.
+- tools/test-account-panels-and-records.js에서 카드 전체 숨김, 계정 및 주간 카드 유지, 복구 후 숙제 보존과 새로고침 후 독립 저장을 확인했다. DB 변경 없음.

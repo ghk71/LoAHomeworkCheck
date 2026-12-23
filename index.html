@@ -417,7 +417,10 @@ body.manage-active .mode-done{display:inline-flex}
 .account-tiles .task-title>span:not(.title-actions){white-space:normal;overflow-wrap:anywhere}
 .account-tiles .task-title{flex-wrap:wrap}
 .account-tiles .task-title>.task-icon{flex:none}
-.daily-actions{display:flex;align-items:center;gap:8px}
+.char-head.daily-head{height:auto;min-height:68px;padding-block:7px}
+.daily-head-actions{display:grid;justify-items:end;gap:4px;flex:none}
+.char-visibility{white-space:nowrap}
+.hidden-owner .char-visibility{color:var(--gold);border-color:currentColor}
 .char-card.hidden-owner{border-color:var(--gold)}
 .account-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,rgba(39,47,58,.9),rgba(31,38,48,.9));flex:none}
 .account-title{font-weight:950;color:var(--text);font-size:.9rem;min-width:0;overflow-wrap:anywhere}
@@ -2603,10 +2606,12 @@ function closeSkillSettings(){
 function charHeader(ch,tasks,hot=false,complete=false){
   const done=tasks.filter(isDone).length,total=tasks.length;
   const azena=ch.azena_blessing===true;
-  return`<div class="char-head">
+  const daily=state.mode==='daily';
+  const tools=`<div class="card-tools">${complete?'<span class="char-done-badge">완료</span>':''}<span class="tag ${complete?'green':''}">${done}/${total}</span><button class="btn icon" title="이 캐릭터에 숙제 추가" onclick="openCreateTask('char','${ch.id}','${daily?'daily':'weekly'}')">+</button><button class="mini-btn action-only action-edit" onclick="openCharacterModal('${ch.id}')">정보</button><button class="mini-btn danger action-only action-delete" onclick="deleteCharacter('${ch.id}')">삭제</button></div>`;
+  return`<div class="char-head ${daily?'daily-head':''}">
     <button type="button" class="avatar skill-trigger" title="스킬 세팅" aria-label="${esc(ch.name)} 스킬 세팅" onclick="openSkillSettings('${ch.id}')">${ch.icon_url?`<img src="${esc(ch.icon_url)}" alt="">`:'검'}</button>
     <div class="char-meta"><div class="char-name"><span class="char-name-text">${esc(ch.name)}</span>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/goods/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${ch.combat_power?`<span class="char-power">${Number(ch.combat_power).toLocaleString()}</span>`:''}</div></div>
-    <div class="card-tools">${complete?'<span class="char-done-badge">완료</span>':''}<span class="tag ${complete?'green':''}">${done}/${total}</span><button class="btn icon" title="이 캐릭터에 숙제 추가" onclick="openCreateTask('char','${ch.id}','${state.mode==='daily'?'daily':'weekly'}')">+</button><button class="mini-btn action-only action-edit" onclick="openCharacterModal('${ch.id}')">정보</button><button class="mini-btn danger action-only action-delete" onclick="deleteCharacter('${ch.id}')">삭제</button></div>
+    ${daily?`<div class="daily-head-actions">${tools}${characterVisibilityButton(ch.id,ch.name,true)}</div>`:tools}
   </div>`;
 }
 function buildTaskTree(list){
@@ -2630,6 +2635,12 @@ function oneTimeBucket(ownerType,ownerId){
   return map[ownerId]||[];
 }
 function toggleShowHiddenOneTimeChars(){state.showHiddenOneTimeChars=!state.showHiddenOneTimeChars;render();}
+function characterVisibilityButton(id,name,daily){
+  const hidden=(daily?state.hiddenDailyChars:state.hiddenOneTimeChars).has(id);
+  const action=daily?'toggleDailyCharacterHidden':'toggleOneTimeCharacterHidden';
+  const label=hidden?'캐릭터 표시':'캐릭터 숨기기';
+  return `<button type="button" class="mini-btn char-visibility" title="${daily?'일일':'일회용'} 숙제 탭에서만 ${esc(name)} ${label}" onclick="${action}('${id}')">${label}</button>`;
+}
 function toggleDailyCharacterHidden(charId){
   const hidden=state.hiddenDailyChars;
   if(hidden.has(charId))hidden.delete(charId);
@@ -2650,15 +2661,16 @@ function renderOneTimeOwnerBlock(ownerType,ownerId,title='일회용 숙제',subt
   const safeType=ownerType==='account'?'account':'character';
   const inputId=`one-time-input-${safeType}-${ownerId}`;
   const ownerHidden=safeType==='character'&&state.hiddenOneTimeChars.has(ownerId);
+  const visibility=safeType==='character'?characterVisibilityButton(ownerId,title,false):'';
   const ownerMain=`<span class="one-time-owner-main"><span class="one-time-avatar">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:safeType==='character'?'검':'계'}</span><span class="one-time-title"><span class="one-time-owner">${esc(title)}</span>${subtitle?`<span class="one-time-sub">${esc(subtitle)}</span>`:''}</span></span>`;
   if(!state.oneTimeAvailable){
     return`<aside class="one-time-block ${ownerHidden?'hidden-owner':''}">
-      <div class="one-time-head">${ownerMain}<span class="one-time-head-actions"><span class="one-time-count">SQL 필요</span>${safeType==='character'?`<button class="mini-btn" onclick="toggleOneTimeCharacterHidden('${ownerId}')">${ownerHidden?'표시':'숨기기'}</button>`:''}</span></div>
+      <div class="one-time-head">${ownerMain}<span class="one-time-head-actions"><span class="one-time-count">SQL 필요</span>${visibility}</span></div>
       <div class="one-time-missing">Supabase SQL Editor에 <b>one_time_tasks</b> 테이블을 먼저 적용해야 합니다.</div>
     </aside>`;
   }
   return`<aside class="one-time-block ${ownerHidden?'hidden-owner':''}">
-    <div class="one-time-head">${ownerMain}<span class="one-time-head-actions"><span class="one-time-count">${list.length}</span>${safeType==='character'?`<button class="mini-btn" onclick="toggleOneTimeCharacterHidden('${ownerId}')">${ownerHidden?'표시':'숨기기'}</button>`:''}</span></div>
+    <div class="one-time-head">${ownerMain}<span class="one-time-head-actions"><span class="one-time-count">${list.length}</span>${visibility}</span></div>
     <div class="one-time-input-row">
       <input id="${inputId}" class="one-time-input" type="text" maxlength="80" placeholder="체크리스트 추가" onkeydown="if(event.key==='Enter')addOneTimeTask('${safeType}','${ownerId}')">
       <button class="btn icon" title="일회용 숙제 추가" onclick="addOneTimeTask('${safeType}','${ownerId}')">+</button>
@@ -2696,7 +2708,7 @@ function renderDailyCard(ch){
     <div class="card-body">
       <div class="card-main">
         <div class="card-section">
-          <div class="section-label"><span>일일 숙제</span><span class="daily-actions">${progress.done}/${progress.total}<button class="mini-btn" title="일일 숙제에서만 ${esc(ch.name)} ${hidden?'표시':'숨기기'}" onclick="toggleDailyCharacterHidden('${ch.id}')">${hidden?'표시':'숨기기'}</button></span></div>
+          <div class="section-label"><span>일일 숙제</span><span>${progress.done}/${progress.total}</span></div>
           ${renderTaskGroups(allTasks,false,ch.id,isDaily)}
         </div>
         ${renderCustomNotesBlock(ch)}
