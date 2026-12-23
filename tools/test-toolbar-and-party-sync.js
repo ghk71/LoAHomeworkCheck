@@ -90,8 +90,8 @@ const {chromium}=require('playwright');
     });
     assert.deepEqual(await page.evaluate(()=>[state.tasks.c1[0].name,state.tasks.c2[0].name,state.tasks.ch[0].name,state.tasks.ce[0].name]),['전체 수정 결과','전체 수정 결과','선택 일일 숙제','선택 일일 숙제']);
     assert.deepEqual(await page.evaluate(()=>taskCatalogGroups().flatMap(g=>g.entries.map(e=>e.ownerId))),['c1','c2']);
-    for(const [mode,id,scope] of [['weekly','c2','char'],['account','b','account']]){
-      await page.evaluate(mode=>{setMode(mode);openGlobalTaskCreate();},mode);
+    for(const [mode,id,scope] of [['weekly','c2','char'],['weekly','b','account']]){
+      await page.evaluate(([mode,scope])=>{setMode(mode);openGlobalTaskCreate(scope==='account');},[mode,scope]);
       assert.deepEqual(await page.evaluate(()=>[state.createTarget.scope,document.getElementById('task-reset').value]),[scope,'weekly']);
       await page.locator('#task-name').fill('주기별 생성');await page.locator('#task-submit-btn').click();
       assert.equal(await page.locator('#task-draft-targets').getByText(/숨김 계정|숨김 캐릭터|필터 제외/).count(),0);

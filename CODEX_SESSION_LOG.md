@@ -3327,3 +3327,16 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 선택 SQL: supabase/migrations/20261104_merge_account_event_tasks_optional.sql. 요일 접미사가 있는 단순 계정 숙제만 원본 백업 후 대표 항목으로 통합하고 나머지는 일시중지합니다. 오늘 완료는 보존하며 영구 삭제하지 않습니다. 하위/휴식/횟수/이미 중지한 항목은 자동 통합하지 않습니다.
 - tools/test-task-active-days.js: PGlite에서 반복 SQL 적용, 양쪽 테이블의 생성/수정/복제/진행 보존과 잘못된 요일 거부, 선택 통합의 백업/반복 실행을 검증했습니다. 격리 Playwright에서 두 요일 프리셋 전체 주간, KST06 경계, 완료 초기화, 비활성 보기, 수정 복원, 빈 요일 검증, Discord 판정 일치, 1280/390px 표시를 확인했습니다.
 - 기존 tools/test-task-batch-ui.js 회귀 통과. 네 HTML 인라인 JS/CSS 변수/후행 코드 및 git diff --check 대체 검증. 금지된 check-project.js는 실행하지 않았고 운영 데이터 변경/배포는 하지 않았습니다.
+
+## 2026-12-23 - 계정 숙제 통합과 단계 기록
+
+- 일일/주간·월간 캐릭터 카드 위에 계정별 전폭 숙제 구역을 추가하고 계정 숙제 탭을 기록으로 변경했다. 기존 계정 데이터, 하위 트리, 개별/일괄 추가, 구조 점검 경로를 유지한다.
+- 일일과 일회용 캐릭터 숨김은 localStorage에 각각 저장한다. 숨긴 캐릭터를 다시 표시할 수 있고 레이드 메타 조회에는 카드 필터를 적용하지 않는다.
+- 기록 탭에서 계정별 파견/가디언 프론티어/기타의 단계와 목표를 관리한다. 수동 시즌 변경과 이전 시즌 보관을 단일 행 갱신으로 처리하고 revision 충돌 시 최신 내용을 다시 조회한다. 테스트 모드는 메모리에서만 변경한다.
+- 신규 SQL: supabase/migrations/20261223_account_progress_records.sql. 리포지토리에만 반영했으며 운영 DB 변경 및 배포는 하지 않았다.
+- 검증: tools/test-account-panels-and-records.js (PGlite, 격리 Edge), 기존 다중 개최 요일 및 툴바 회귀 테스트, 4개 HTML 보조 검사. check-project.js는 생략했다.
+
+### 기존 DB용 SQL 통합
+
+- `supabase/20261223_homework_update.sql`에 20261104 다중 개최 요일과 20261223 계정 단계 기록을 묶었다. 기존 이벤트 백업 및 통합은 명시적으로 on으로 설정할 때만 실행한다.
+- PGlite에서 선행 RPC 누락 시 중단, 부분 적용 환경, 기본/선택 반복 실행, 원본 백업 및 완료·진행 보존 확인. 네 HTML 대체 검사 통과. 운영 DB에는 실행하지 않았다.

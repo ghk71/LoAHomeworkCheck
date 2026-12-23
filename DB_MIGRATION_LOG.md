@@ -1,5 +1,15 @@
 # DB Migration Log
 
+## 기존 DB용 통합 실행: 다중 개최 요일 + 계정 기록
+
+- 숙제 일괄 관리 RPC가 있는 기존 DB는 아래 두 개별 필수 SQL 대신 `supabase/20261223_homework_update.sql` 하나를 SQL Editor에서 실행할 수 있다. 신규 DB 설치용 schema.sql과는 별개다.
+- 기본 `loa.merge_events = 'off'`는 기존 숙제를 그대로 유지한다. `'on'`으로 바꿔 실행하면 아래 선택 통합도 같은 트랜잭션에서 수행한다. 결과의 converted_tasks는 전환된 대표 숙제 수, paused_tasks는 일시중지된 수다. Discord 반영은 별도 재배포가 필요하다.
+
+## 2026-12-23 - 계정 단계 기록
+
+- 기록 탭은 `supabase/migrations/20261223_account_progress_records.sql` 전체 실행 필요. 기존 accounts를 참조하는 account_progress_records에 현재 단계, 목표, 이전 시즌 내역 및 동시 편집 확인용 revision을 저장한다. 계정 삭제 시 소속 기록도 삭제된다.
+- 일일/주간 상단의 계정 숙제는 기존 expedition_tasks를 재사용한다. 데이터 이동, 재등록 또는 Edge Function 재배포는 필요 없다.
+
 ## 2026-11-04 - 여러 개최 요일 숙제
 
 - 필수: `supabase/migrations/20261104_task_active_days.sql` 전체 실행. 기존 숙제 일괄 관리(20261008) SQL 적용 환경 기준이며 tasks/expedition_tasks에 nullable int[] `active_days`를 추가하고 공통 설정 RPC의 허용 컬럼을 확장합니다. null은 기존 활성화 규칙 유지, 배열은 일일 초기화에만 사용합니다.

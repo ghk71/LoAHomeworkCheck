@@ -57,7 +57,7 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
     await page.route('**/*',r=>r.fulfill({contentType:r.request().url()==='http://localhost/index.html'?'text/html':'text/javascript',body:r.request().url()==='http://localhost/index.html'?html:r.request().url().includes('supabase.min.js')?'window.supabase={createClient:()=>({})}':''}));
     await page.goto('http://localhost/index.html');
     await page.evaluate(()=>{
-      state.accounts=[{id:'a',name:'계정'}];state.chars=[];state.tasks={};state.expTasks={a:[]};state.selectedAccount='a';state.mode='account';
+      state.accounts=[{id:'a',name:'계정'}];state.chars=[];state.tasks={};state.expTasks={a:[]};state.selectedAccount='a';state.mode='daily';
       document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');
       localStorage.setItem('la_test_now',String(Date.parse('2026-11-05T06:00:00+09:00')));render();openCreateTask('account','a','daily');
     });

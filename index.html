@@ -403,10 +403,45 @@ body.manage-active .mode-done{display:inline-flex}
 .note-link:hover{color:#c9f6ff}
 .modal-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .empty{padding:14px;border:1px dashed var(--line-2);border-radius:8px;color:var(--dim);text-align:center;font-size:.82rem}
-.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
-.account-card{min-height:0}
+.grid+.grid{margin-top:26px}
+.account-card{grid-column:1/-1;min-width:0}
+.account-card .card-body{grid-template-columns:minmax(0,1fr)}
+.account-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.account-tiles .task-group{min-width:0;margin-bottom:0;display:flex;flex-direction:column;justify-content:center}
+.account-tiles>.empty{grid-column:1/-1;padding:8px}
+.account-tiles .task-row{align-items:center;min-width:0}
+.account-tiles .quota-task,.account-tiles .task-row:has(.step-wrap,.count-wrap){grid-template-columns:minmax(0,1fr)}
+.account-tiles .quota-wrap{width:100%;min-width:0}
+.account-tiles .step-wrap,.account-tiles .count-wrap{flex-wrap:wrap}
+.account-tiles .task-control{transform:none}
+.account-tiles .task-title>span:not(.title-actions){white-space:normal;overflow-wrap:anywhere}
+.account-tiles .task-title{flex-wrap:wrap}
+.account-tiles .task-title>.task-icon{flex:none}
+.daily-actions{display:flex;align-items:center;gap:8px}
+.char-card.hidden-owner{border-color:var(--gold)}
 .account-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,rgba(39,47,58,.9),rgba(31,38,48,.9));flex:none}
-.account-title{font-weight:1000;color:var(--gold);font-size:1rem}
+.account-title{font-weight:950;color:var(--text);font-size:.9rem;min-width:0;overflow-wrap:anywhere}
+.account-title strong{color:var(--gold);margin-right:10px}
+.record-section+.record-section{margin-top:24px}
+.record-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.record-tile{min-width:0;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;--meter:var(--accent)}
+.record-tile.frontier{--meter:var(--gold)}
+.record-tile.custom{--meter:var(--purple)}
+.record-tile.finished{--meter:var(--green);border-color:rgba(40,229,154,.42)}
+.record-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.record-kind{color:var(--meter);font-size:.78rem;font-weight:850}
+.record-name{margin:10px 0 14px;font-size:1rem;overflow-wrap:anywhere}
+.record-stage{display:flex;align-items:baseline;gap:5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.record-stage strong{color:var(--text);font-size:1.5rem}
+.record-meter{display:block;width:100%;height:7px;border:0;border-radius:4px;overflow:hidden;background:var(--bg);accent-color:var(--meter);margin:10px 0}
+.record-meter::-webkit-progress-bar{background:var(--bg)}
+.record-meter::-webkit-progress-value{background:var(--meter)}
+.record-history{font-size:.78rem;color:var(--muted);margin-top:10px}
+.record-history summary{cursor:pointer}
+.record-history .record-line{padding-top:7px;overflow-wrap:anywhere}
+#modal-record .modal{width:min(430px,100%)}
+#modal-record .field{min-width:0}
+#record-delete{margin-right:auto}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f1217;border:1px solid var(--line-2);border-radius:999px;padding:9px 14px;color:var(--text);box-shadow:var(--shadow);z-index:200;opacity:0;pointer-events:none;transition:.18s}
 .toast.show{opacity:1;bottom:26px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
@@ -461,7 +496,7 @@ body.manage-active .mode-done{display:inline-flex}
 @media(max-width:760px){
   .create-grid{grid-template-columns:minmax(0,1fr)}
   .form-grid.compact{grid-template-columns:1fr 1fr}
-  .grid,.account-grid{grid-template-columns:1fr}
+  .grid{grid-template-columns:minmax(0,1fr)}
   .one-time-grid{grid-template-columns:1fr}
   .tool-row{align-items:flex-start;flex-direction:column}
   .tool-actions{position:relative;width:100%}
@@ -499,9 +534,9 @@ body.manage-active .mode-done{display:inline-flex}
 <main class="app" id="app">
   <div class="topbar">
     <div class="mode-tabs">
-      <button class="mode-tab active" data-mode="daily" onclick="setMode('daily')">캐릭터 숙제</button>
+      <button class="mode-tab active" data-mode="daily" onclick="setMode('daily')">일일 숙제</button>
       <button class="mode-tab" data-mode="weekly" onclick="setMode('weekly')">주간/월간 숙제</button>
-      <button class="mode-tab" data-mode="account" onclick="setMode('account')">계정 숙제</button>
+      <button class="mode-tab" data-mode="records" onclick="setMode('records')">기록</button>
       <button class="mode-tab" data-mode="onetime" onclick="setMode('onetime')">일회용 숙제</button>
       <span class="tiny" id="clock"></span>
       <span class="test-badge" id="test-badge">TEST MODE</span>
@@ -520,7 +555,7 @@ body.manage-active .mode-done{display:inline-flex}
       <div class="tiny" id="mode-help"></div>
       <div class="tool-actions">
         <div class="tool-menu">
-          <button class="btn" onclick="toggleToolMenu('options')">보기 옵션</button>
+          <button class="btn" id="task-view-options" onclick="toggleToolMenu('options')">보기 옵션</button>
           <div class="tool-pop" id="options-panel">
             <label class="tool-toggle-row"><span>완료 숙제 보이기</span><button class="switch" role="switch" aria-label="완료 숙제 보이기" id="hide-done-switch" onclick="toggleHideCompleted()"></button></label>
             <label class="tool-toggle-row"><span>비활성 숙제 보이기</span><button class="switch" role="switch" aria-label="비활성 숙제 보이기" id="show-inactive-switch" onclick="toggleShowInactive()"></button></label>
@@ -531,6 +566,7 @@ body.manage-active .mode-done{display:inline-flex}
           <button class="btn primary" onclick="toggleToolMenu('add')">+ 추가</button>
           <div class="tool-pop" id="add-panel">
             <button class="btn primary" id="add-current-task" onclick="openGlobalTaskCreate()">+ 숙제</button>
+            <button class="btn" id="add-account-task" onclick="openGlobalTaskCreate(true)">+ 계정 숙제</button>
             <button class="btn" onclick="openAccountModal()">+ 계정</button>
             <button class="btn" onclick="openCharacterModal()">+ 캐릭터</button>
           </div>
@@ -541,7 +577,7 @@ body.manage-active .mode-done{display:inline-flex}
             <button class="btn" onclick="openPausedTaskManager()">일시중지 관리</button>
             <button class="btn" onclick="openTaskCatalog()">같은 숙제 모아보기</button>
             <button class="btn" onclick="openAccountSettings()">계정 설정</button>
-            <details class="tool-advanced"><summary>고급 관리</summary><button class="btn" onclick="openTaskParentRepair()">숙제 구조 점검</button></details>
+            <details class="tool-advanced"><summary>고급 관리</summary><button class="btn" onclick="openTaskParentRepair()">캐릭터 숙제 구조 점검</button><button class="btn" onclick="openTaskParentRepair(true)">계정 숙제 구조 점검</button></details>
           </div>
         </div>
         <button class="btn gold" onclick="openCharacterApiUpdateModal()">캐릭 업데이트</button>
@@ -670,12 +706,26 @@ body.manage-active .mode-done{display:inline-flex}
   </div>
 </div>
 
+<div class="overlay" id="modal-record">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="record-title">
+    <div class="modal-head"><div class="modal-title" id="record-title">기록 추가</div><button type="button" class="btn" onclick="closeModal('modal-record')">닫기</button></div>
+    <div class="modal-body form-grid">
+      <div class="field full"><label for="record-account">계정</label><select class="select" id="record-account"></select></div>
+      <div class="field full"><label for="record-kind">분류</label><select class="select" id="record-kind" onchange="syncRecordKind()"><option value="dispatch">파견</option><option value="frontier">가디언 프론티어</option><option value="custom">기타</option></select></div>
+      <div class="field full"><label for="record-name">기록명</label><input id="record-name" class="input" maxlength="80" placeholder="파견 이름"></div>
+      <div class="field"><label for="record-stage">현재 단계</label><input class="input" type="number" id="record-stage" min="0" step="1"></div>
+      <div class="field"><label for="record-goal">목표 단계</label><input class="input" type="number" id="record-goal" min="1" max="99999" step="1"></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn danger" id="record-delete" onclick="deleteProgressRecord()">삭제</button><button type="button" class="btn primary" id="record-save" onclick="saveProgressRecord()">저장</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="modal-account-settings">
   <div class="modal" style="width:min(560px,100%)">
     <div class="modal-head">
       <div>
         <div class="modal-title">계정 표시 설정</div>
-        <div class="tiny">숨김 처리한 계정은 계정 선택과 계정 숙제 화면에서 제외됩니다.</div>
+        <div class="tiny">숨긴 계정은 계정 선택과 전체 보기에서 제외됩니다.</div>
       </div>
       <button class="btn" onclick="closeModal('modal-account-settings')">닫기</button>
     </div>
@@ -996,6 +1046,9 @@ const state={
   chars:[],
   tasks:{},
   expTasks:{},
+  records:[],
+  recordStatus:'idle',
+  recordEditor:null,
   oneTimeTasks:{character:{},account:{}},
   oneTimeAvailable:true,
   raidTasks:{},
@@ -1007,6 +1060,8 @@ const state={
   hideCompleteCharsAll:localStorage.getItem('la_hide_complete_chars_all')==='1',
   hiddenOneTimeChars:new Set(safeJson('la_onetime_hidden_chars',[])),
   showHiddenOneTimeChars:false,
+  hiddenDailyChars:new Set(safeJson('la_daily_hidden_chars',[])),
+  showHiddenDailyChars:false,
   showHiddenAccounts:false,
   collapsedCurrency:new Set(safeJson('la_redesign_collapsed_currency',[])),
   collapsedRaid:new Set(safeJson('la_redesign_collapsed_raid',[])),
@@ -1072,6 +1127,7 @@ function ensureClock(){
 }
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){
+  if(id==='modal-record'&&state.busy.has('records'))return;
   if(id==='modal-skill-settings'&&!closeSkillSettings())return;
   document.getElementById(id).classList.remove('open');
 }
@@ -1094,7 +1150,11 @@ function toggleToolMenu(menu){
 }
 function applyActionMode(){
   document.querySelectorAll('[name="task-action-mode"]').forEach(input=>input.checked=input.value===state.actionMode);
-  document.getElementById('add-current-task').textContent='+ '+({daily:'캐릭터 숙제',weekly:'주간/월간 숙제',account:'계정 숙제',onetime:'일회용 숙제'}[state.mode]||'숙제');
+  const records=state.mode==='records';
+  document.querySelector('.action-mode-picker').classList.toggle('hidden',records);
+  document.getElementById('task-view-options').classList.toggle('hidden',records);
+  document.getElementById('add-current-task').textContent=records?'+ 기록':state.mode==='onetime'?'+ 일회용 숙제':'+ 캐릭터 숙제';
+  document.getElementById('add-account-task').classList.toggle('hidden',records||state.mode==='onetime');
   document.body.classList.toggle('action-copy',state.actionMode==='copy');
   document.body.classList.toggle('action-edit',state.actionMode==='edit');
   document.body.classList.toggle('action-child',state.actionMode==='child');
@@ -1402,12 +1462,19 @@ function isCharCompleteForMode(ch,mode=state.mode){
 }
 function visibleChars(){
   const chars=selectedCharsForAccount();
-  if(state.selectedAccount===ALL_ACCOUNTS_ID&&state.hideCompleteCharsAll&&(state.mode==='daily'||state.mode==='weekly')){
-    return chars.filter(ch=>!isCharCompleteForMode(ch,state.mode));
-  }
-  return chars;
+  const hideDone=state.selectedAccount===ALL_ACCOUNTS_ID&&state.hideCompleteCharsAll&&(state.mode==='daily'||state.mode==='weekly');
+  return chars.filter(ch=>{
+    if(state.mode==='daily'&&state.hiddenDailyChars.has(ch.id))return state.showHiddenDailyChars;
+    return !hideDone||!isCharCompleteForMode(ch);
+  });
 }
-function setMode(mode){if(mode===state.mode)return;saveViewScroll(state.mode);state.mode=mode;state.selectedChar='all';render();}
+function setMode(mode){
+  if(mode===state.mode)return;
+  saveViewScroll(state.mode);
+  state.mode=mode;state.selectedChar='all';state.openMenu=null;
+  if(mode==='records')loadProgressRecords();
+  else render();
+}
 async function selectAccount(id){state.selectedAccount=id;state.selectedChar='all';if(id)localStorage.setItem(LAST_ACCOUNT_KEY,id);try{await loadRaidMetaForCurrent();render();}catch(error){console.error(error);toast('레이드 정보 로딩 실패: '+(error.message||error));}}
 function selectChar(id){state.selectedChar=id;render();}
 async function showPartyLinkPopup(presetId,taskId,charId){
@@ -1617,7 +1684,7 @@ async function openIntegrityCheck(){
   }
 }
 async function loadRaidMetaForCurrent(){
-  const chars=visibleChars();
+  const chars=selectedCharsForAccount();
   const charIds=chars.map(c=>c.id);
   chars.forEach(ch=>(state.raidTasks[ch.id]||[]).forEach(t=>{t.has_party_link=false;}));
   const ids=[...new Set(chars.flatMap(ch=>(state.raidTasks[ch.id]||[]).map(t=>t.preset_id).filter(Boolean)))];
@@ -2119,7 +2186,7 @@ function taskMetaHTML(t){
   return '';
 }
 function taskCardKey(t,isExp,ownerId){
-  if(isExp)return`account:${ownerId}`;
+  if(isExp)return`account:${state.mode}:${ownerId}`;
   return`${isDaily(t)?'daily':'weekly'}:${ownerId}`;
 }
 function scrollKeySelector(key){
@@ -2203,18 +2270,17 @@ function render(){
   renderCharTabs();
   const content=document.getElementById('content');
   if(!state.accounts.length){content.innerHTML='<div class="empty">계정이 없습니다. 기존 index.html에서 계정을 먼저 추가하세요.</div>';state.lastRenderedMode=state.mode;return;}
-  if(state.mode==='daily')renderDaily(content);
-  else if(state.mode==='weekly')renderWeekly(content);
-  else if(state.mode==='account')renderAccountTasks(content);
-  else renderOneTime(content);
+  if(state.mode==='records')renderProgressRecords(content);
+  else if(state.mode==='onetime')renderOneTime(content);
+  else renderRecurringTasks(content);
   restoreViewScroll(state.mode);
   state.lastRenderedMode=state.mode;
 }
 function accountCompleteForMode(accountId,mode=state.mode){
   if(mode!=='daily'&&mode!=='weekly')return false;
-  const chars=state.chars.filter(c=>c.account_id===accountId);
-  if(!chars.length)return false;
-  return chars.every(ch=>isCharCompleteForMode(ch,mode));
+  const chars=state.chars.filter(c=>c.account_id===accountId&&(mode!=='daily'||!state.hiddenDailyChars.has(c.id)));
+  const roots=activeTaskRoots(state.expTasks[accountId],mode==='daily'?isDaily:isWeeklyMonthly);
+  return (chars.length>0||roots.length>0)&&roots.every(isDone)&&chars.every(ch=>isCharCompleteForMode(ch,mode));
 }
 function toggleHideCompleteCharsAll(){
   state.hideCompleteCharsAll=!state.hideCompleteCharsAll;
@@ -2223,7 +2289,6 @@ function toggleHideCompleteCharsAll(){
 }
 function renderAccountTabs(){
   const el=document.getElementById('account-tabs');
-  if(state.mode==='account'){el.classList.add('hidden');return;}
   el.classList.remove('hidden');
   const accounts=visibleAccounts();
   const accountHtml=accounts.map((a,i)=>{
@@ -2232,34 +2297,162 @@ function renderAccountTabs(){
   }).join('');
   const allSelected=state.selectedAccount===ALL_ACCOUNTS_ID;
   const allTools=allSelected&&(state.mode==='daily'||state.mode==='weekly')?`<span class="all-account-tools">완료 캐릭 숨김 <button class="switch ${state.hideCompleteCharsAll?'on':''}" onclick="toggleHideCompleteCharsAll()" title="전체 보기에서 완료 캐릭터 숨김"></button></span>`:'';
-  el.innerHTML=`${accountHtml}<span class="account-chip"><button class="pill ${allSelected?'active':''}" onclick="selectAccount('${ALL_ACCOUNTS_ID}')">전체</button>${allTools}</span>`;
+  const hiddenCount=state.mode==='daily'?selectedCharsForAccount().filter(ch=>state.hiddenDailyChars.has(ch.id)).length:0;
+  const reveal=hiddenCount?`<button class="mini-btn" id="daily-reveal" aria-pressed="${state.showHiddenDailyChars}" onclick="state.showHiddenDailyChars=!state.showHiddenDailyChars;render()">${state.showHiddenDailyChars?'숨긴 캐릭터 감추기':`숨긴 캐릭터 ${hiddenCount}명 보기`}</button>`:'';
+  el.innerHTML=`${accountHtml}<span class="account-chip"><button class="pill ${allSelected?'active':''}" onclick="selectAccount('${ALL_ACCOUNTS_ID}')">전체</button>${allTools}</span>${reveal}`;
 }
 function renderCharTabs(){
   const el=document.getElementById('character-tabs');
   el.classList.add('hidden');
   el.innerHTML='';
 }
-function renderDaily(content){
-  document.getElementById('mode-help').textContent='선택한 계정의 모든 캐릭터 일일 숙제와 커스텀 노트를 한 화면에서 봅니다.';
-  const chars=visibleChars();
-  content.innerHTML=`<div class="grid">${chars.map(renderDailyCard).join('')||'<div class="empty">표시할 캐릭터가 없습니다</div>'}</div>`;
+function selectedAccounts(){
+  return visibleAccounts().filter(a=>state.selectedAccount===ALL_ACCOUNTS_ID||a.id===state.selectedAccount);
 }
-function renderWeekly(content){
-  document.getElementById('mode-help').textContent='선택한 계정의 캐릭터별 주간/월간 숙제, 재화 현황, 레이드 현황을 봅니다.';
+function renderRecurringTasks(content){
+  document.getElementById('mode-help').textContent='';
+  const card=state.mode==='daily'?renderDailyCard:renderWeeklyCard;
   const chars=visibleChars();
-  content.innerHTML=`<div class="grid">${chars.map(renderWeeklyCard).join('')||'<div class="empty">표시할 캐릭터가 없습니다</div>'}</div>`;
+  content.innerHTML=selectedAccounts().map(acc=>{
+    const cards=chars.filter(ch=>ch.account_id===acc.id).map(card).join('');
+    return `<div class="grid">${renderAccountCard(acc)}${cards}</div>`;
+  }).join('')||'<div class="empty">표시할 계정이 없습니다</div>';
 }
-function renderAccountTasks(content){
-  document.getElementById('mode-help').textContent='원정대 숙제를 계정별로 모아 봅니다.';
-  const accounts=visibleAccounts();
-  content.innerHTML=`<div class="account-grid">${accounts.map(renderAccountCard).join('')||'<div class="empty">계정이 없습니다</div>'}</div>`;
+const recordKinds={dispatch:'파견',frontier:'가디언 프론티어',custom:'기타'};
+async function loadProgressRecords(){
+  if(state.recordStatus==='loading'||state.busy.has('records')||(isTestMode()&&state.recordStatus==='ready')){render();return;}
+  state.recordStatus='loading';render();
+  try{
+    const {data,error}=await fetchAllPages((from,to)=>sb.from('account_progress_records').select('*').order('created_at').order('id').range(from,to));
+    if(error)throw error;
+    state.records=data;
+    state.recordStatus='ready';
+  }catch(error){
+    state.recordStatus=['42P01','PGRST205'].includes(error.code)?'missing':'error';
+    console.error('[records]',error);
+  }
+  if(state.mode==='records')render();
+}
+function renderProgressRecords(content){
+  document.getElementById('mode-help').textContent='';
+  if(state.recordStatus!=='ready'){
+    const loading=state.recordStatus==='loading';
+    const message=loading?'기록 불러오는 중…':state.recordStatus==='missing'?'Supabase에 20261223_account_progress_records.sql 적용이 필요합니다.':'기록을 불러오지 못했습니다.';
+    content.innerHTML=`<div class="empty">${message} ${loading?'':'<button class="btn" onclick="loadProgressRecords()">다시 시도</button>'}</div>`;
+    return;
+  }
+  content.innerHTML=selectedAccounts().map(acc=>{
+    const rows=state.records.filter(r=>r.account_id===acc.id);
+    return `<section class="record-section">
+      <div class="section-label"><div class="account-title"><strong>${esc(acc.name)}</strong>단계 기록</div><button class="btn" onclick="openProgressRecord('${acc.id}')">+ 기록 추가</button></div>
+      <div class="record-grid">${rows.map(progressTile).join('')||'<div class="empty">등록된 기록이 없습니다</div>'}</div>
+    </section>`;
+  }).join('')||'<div class="empty">표시할 계정이 없습니다</div>';
+}
+function progressTile(r){
+  const seasonal=r.kind==='frontier',done=r.stage===r.goal;
+  const previous=r.history.map((h,i)=>`<div class="record-line"><span>시즌 ${i+1} · ${esc(new Date(h.ended_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}))}</span><b>${Number(h.stage)} / ${Number(h.goal)}단계</b></div>`).reverse().join('');
+  return `<article class="record-tile ${r.kind} ${done?'finished':''}" data-record="${r.id}">
+    <div class="record-line"><span class="record-kind">${recordKinds[r.kind]}${seasonal?' · 시즌 '+(r.history.length+1):''}${done?' · 달성':''}</span><button class="mini-btn" onclick="openProgressRecord('${r.account_id}','${r.id}')">수정</button></div>
+    <h3 class="record-name">${esc(r.name)}</h3>
+    <div class="record-line">
+      <div class="record-stage"><strong>${r.stage}</strong> / ${r.goal}단계</div>
+      <div class="card-tools">
+        <button class="btn icon" aria-label="한 단계 내리기" onclick="changeRecordStage('${r.id}',-1)" ${r.stage===0?'disabled':''}>−</button>
+        <button class="btn icon" aria-label="한 단계 올리기" onclick="changeRecordStage('${r.id}',1)" ${done?'disabled':''}>+</button>
+      </div>
+    </div>
+    <progress class="record-meter" aria-label="${esc(r.name)} 진행도" max="${r.goal}" value="${r.stage}"></progress>
+    ${seasonal?`<button class="mini-btn" onclick="startRecordSeason('${r.id}')">새 시즌</button>`:''}
+    ${previous?`<details class="record-history"><summary>이전 시즌 ${r.history.length}개</summary>${previous}</details>`:''}
+  </article>`;
+}
+function syncRecordKind(){
+  const kind=document.getElementById('record-kind').value,goal=document.getElementById('record-goal');
+  goal.disabled=kind==='dispatch';
+  if(goal.disabled)goal.value='100';
+  const name=document.getElementById('record-name');
+  if(!name.value||name.value===recordKinds.frontier)name.value=kind==='frontier'?recordKinds.frontier:'';
+  name.placeholder=kind==='dispatch'?'파견 이름':'기록명';
+}
+function openProgressRecord(accountId=null,id=null){
+  if(state.recordStatus!=='ready'||state.busy.has('records')){toast('기록을 불러온 뒤 다시 시도하세요');return;}
+  const accounts=selectedAccounts(),row=state.records.find(r=>r.id===id);
+  if(!accounts.length||id&&!row){toast('대상을 확인하세요');return;}
+  state.recordEditor=row||null;
+  const account=document.getElementById('record-account'),kind=document.getElementById('record-kind');
+  account.innerHTML=accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  account.value=accountId||accounts[0].id;account.disabled=!!row||accounts.length===1;
+  document.getElementById('record-title').textContent=row?'기록 수정':'기록 추가';
+  document.getElementById('record-delete').classList.toggle('hidden',!row);
+  kind.value=row?.kind||'dispatch';kind.disabled=!!row;
+  document.getElementById('record-stage').value=row?.stage??0;
+  document.getElementById('record-goal').value=row?.goal??100;
+  document.getElementById('record-name').value='';
+  syncRecordKind();
+  if(row)document.getElementById('record-name').value=row.name;
+  openModal('modal-record');
+  document.getElementById(row?'record-stage':'record-name').select();
+}
+async function writeProgressRecord(row,values){
+  if(!withBusy('records'))return;
+  const editor=document.getElementById('modal-record');
+  const editing=editor.classList.contains('open');
+  const controls=[...document.querySelectorAll('#modal-record button:not(:disabled),#modal-record input:not(:disabled),#modal-record select:not(:disabled),.record-section button:not(:disabled)')];
+  controls.forEach(el=>el.disabled=true);
+  let conflict=false;
+  try{
+    const next=values?{...row,...values,revision:row?row.revision+1:0}:null;
+    let saved=next;
+    if(!isTestMode()){
+      const table=sb.from('account_progress_records');
+      // Compare revisions so a stale tab cannot overwrite a new season or its history.
+      const query=row?(next?table.update({...values,revision:next.revision}):table.delete()).eq('id',row.id).eq('revision',row.revision):table.insert(next);
+      const {data,error}=await query.select('*').maybeSingle();
+      if(error)throw error;
+      if(!data){conflict=true;throw new Error('다른 창에서 변경된 기록입니다. 최신 내용을 확인하세요.');}
+      saved=data;
+    }
+    if(!row)state.records.push(saved);
+    else if(!next)state.records=state.records.filter(r=>r.id!==row.id);
+    else state.records=state.records.map(r=>r.id===row.id?saved:r);
+    if(editing)editor.classList.remove('open');
+    if(state.mode==='records')render();
+  }catch(error){
+    toast(conflict?error.message:'기록 저장 실패: '+error.message,4500);
+  }finally{
+    controls.forEach(el=>el.disabled=false);clearBusy('records');
+    if(conflict){closeModal('modal-record');await loadProgressRecords();}
+  }
+}
+function saveProgressRecord(){
+  const row=state.recordEditor;
+  const account_id=document.getElementById('record-account').value;
+  const name=document.getElementById('record-name').value.trim(),kind=document.getElementById('record-kind').value;
+  const stage=document.getElementById('record-stage').valueAsNumber,goal=document.getElementById('record-goal').valueAsNumber;
+  if(!name||!selectedAccounts().some(a=>a.id===account_id)){toast('계정과 기록명을 확인하세요');return;}
+  if(!Number.isInteger(goal)||goal<1||goal>99999||!Number.isInteger(stage)||stage<0||stage>goal){toast('목표는 1~99999, 현재 단계는 0부터 목표까지 정수로 입력하세요');return;}
+  return writeProgressRecord(row,row?{name,stage,goal}:{id:crypto.randomUUID(),account_id,name,kind,stage,goal,history:[]});
+}
+function changeRecordStage(id,delta){
+  const row=state.records.find(r=>r.id===id);
+  if(row&&row.stage+delta>=0&&row.stage+delta<=row.goal)return writeProgressRecord(row,{stage:row.stage+delta});
+}
+function startRecordSeason(id){
+  const row=state.records.find(r=>r.id===id);
+  if(!row||row.kind!=='frontier'||!confirm(row.name+'의 현재 '+row.stage+'단계를 이전 시즌에 보관하고 0단계부터 시작할까요?'))return;
+  return writeProgressRecord(row,{stage:0,history:[...row.history,{stage:row.stage,goal:row.goal,ended_at:appNowIso()}]});
+}
+function deleteProgressRecord(){
+  const row=state.recordEditor;
+  if(row&&confirm(row.name+' 기록과 이전 시즌 내역을 모두 삭제할까요?'))return writeProgressRecord(row,null);
 }
 function renderOneTime(content){
   document.getElementById('mode-help').textContent='캐릭터별/계정별 일회용 체크리스트를 한 곳에서 관리합니다. 완료하면 숨겨지고 다음 일일 초기화 이후 삭제됩니다.';
   const allChars=visibleChars();
   const hiddenCount=allChars.filter(ch=>state.hiddenOneTimeChars.has(ch.id)).length;
   const chars=state.showHiddenOneTimeChars?allChars:allChars.filter(ch=>!state.hiddenOneTimeChars.has(ch.id));
-  const accounts=state.selectedAccount===ALL_ACCOUNTS_ID?visibleAccounts():visibleAccounts().filter(a=>a.id===state.selectedAccount);
+  const accounts=selectedAccounts();
   const charCards=chars.map(ch=>renderOneTimeOwnerBlock('character',ch.id,ch.name,[ch.class_name,ch.item_level?`Lv.${Number(ch.item_level).toLocaleString()}`:''].filter(Boolean).join(' · '),ch.icon_url||'')).join('');
   const accountCards=accounts.map(acc=>renderOneTimeOwnerBlock('account',acc.id,acc.name,'계정 일회용 숙제')).join('');
   content.innerHTML=`<div class="one-time-page">
@@ -2437,8 +2630,18 @@ function oneTimeBucket(ownerType,ownerId){
   return map[ownerId]||[];
 }
 function toggleShowHiddenOneTimeChars(){state.showHiddenOneTimeChars=!state.showHiddenOneTimeChars;render();}
+function toggleDailyCharacterHidden(charId){
+  const hidden=state.hiddenDailyChars;
+  if(hidden.has(charId))hidden.delete(charId);
+  else{hidden.add(charId);state.showHiddenDailyChars=false;}
+  if(!hidden.size)state.showHiddenDailyChars=false;
+  localStorage.setItem('la_daily_hidden_chars',JSON.stringify([...hidden]));
+  render();
+}
 function toggleOneTimeCharacterHidden(charId){
-  if(state.hiddenOneTimeChars.has(charId))state.hiddenOneTimeChars.delete(charId);else state.hiddenOneTimeChars.add(charId);
+  if(state.hiddenOneTimeChars.has(charId))state.hiddenOneTimeChars.delete(charId);
+  else{state.hiddenOneTimeChars.add(charId);state.showHiddenOneTimeChars=false;}
+  if(!state.hiddenOneTimeChars.size)state.showHiddenOneTimeChars=false;
   localStorage.setItem('la_onetime_hidden_chars',JSON.stringify([...state.hiddenOneTimeChars]));
   render();
 }
@@ -2484,15 +2687,16 @@ function taskGroup(t,children,isExp,ownerId,idx,tree){
 }
 function renderDailyCard(ch){
   const allTasks=state.tasks[ch.id]||[];
+  const hidden=state.hiddenDailyChars.has(ch.id);
   const activeRoots=activeTaskRoots(allTasks,isDaily);
   const progress=taskProgress(activeRoots);
   const dragAttrs=state.selectedAccount===ALL_ACCOUNTS_ID?'':` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
-  return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''}" data-scroll-key="daily:${ch.id}"${heldCardStyle(`daily:${ch.id}`)}${dragAttrs}>
+  return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''} ${hidden?'hidden-owner':''}" data-scroll-key="daily:${ch.id}"${heldCardStyle(`daily:${ch.id}`)}${dragAttrs}>
     ${charHeader(ch,activeRoots,progress.hot,progress.complete)}
     <div class="card-body">
       <div class="card-main">
         <div class="card-section">
-          <div class="section-label"><span>일일 숙제</span><span>${progress.done}/${progress.total}</span></div>
+          <div class="section-label"><span>일일 숙제</span><span class="daily-actions">${progress.done}/${progress.total}<button class="mini-btn" title="일일 숙제에서만 ${esc(ch.name)} ${hidden?'표시':'숨기기'}" onclick="toggleDailyCharacterHidden('${ch.id}')">${hidden?'표시':'숨기기'}</button></span></div>
           ${renderTaskGroups(allTasks,false,ch.id,isDaily)}
         </div>
         ${renderCustomNotesBlock(ch)}
@@ -2554,11 +2758,16 @@ function renderWeeklyCard(ch){
 }
 function renderAccountCard(acc){
   const all=state.expTasks[acc.id]||[];
-  const tasks=applyTaskFilters(all.filter(t=>!t.parent_id));
-  return`<section class="account-card" data-scroll-key="account:${acc.id}"${heldCardStyle(`account:${acc.id}`)} draggable="true" ondragstart="dragStart(event,'accounts','${acc.id}','')" ondragover="allowDrop(event)" ondrop="dropOn(event,'accounts','${acc.id}','')">
-    <div class="account-head"><div><div class="account-title">${esc(acc.name)}</div>${isAccountHidden(acc.id)?'<div class="tiny">숨김 처리된 계정</div>':''}</div><div class="card-tools"><span class="tag ${tasks.length&&tasks.every(isDone)?'green':''}">${tasks.filter(isDone).length}/${tasks.length}</span><button class="btn icon" onclick="openCreateTask('account','${acc.id}','weekly')">+</button></div></div>
+  const predicate=state.mode==='daily'?isDaily:isWeeklyMonthly;
+  const progress=taskProgress(activeTaskRoots(all,predicate));
+  const key=`account:${state.mode}:${acc.id}`;
+  return`<section class="account-card" data-scroll-key="${key}"${heldCardStyle(key)} draggable="true" ondragstart="dragStart(event,'accounts','${acc.id}','')" ondragover="allowDrop(event)" ondrop="dropOn(event,'accounts','${acc.id}','')">
+    <div class="account-head">
+      <div class="account-title"><strong>${esc(acc.name)}</strong>계정 숙제${isAccountHidden(acc.id)?' · 숨김':''}</div>
+      <div class="card-tools"><span class="tag ${progress.total&&progress.complete?'green':''}">${progress.done}/${progress.total}</span><button class="btn icon" title="이 계정에 숙제 추가" aria-label="${esc(acc.name)} 계정 숙제 추가" onclick="openCreateTask('account','${acc.id}','${state.mode}')">+</button></div>
+    </div>
     <div class="card-body">
-      <div class="card-main">${renderTaskGroups(all,true,acc.id,()=>true)}</div>
+      <div class="card-main account-tiles">${renderTaskGroups(all,true,acc.id,predicate)}</div>
     </div>
   </section>`;
 }
@@ -3648,18 +3857,18 @@ async function fetchTaskGroupRows(ctx){
   if(!result.data?.some(t=>t.id===ctx.id))throw new Error('원본이 삭제되었거나 그룹이 변경되었습니다. 다시 열어주세요.');
   return result.data;
 }
-function openGlobalTaskCreate(){
+function openGlobalTaskCreate(isExp=false){
   if(saveTaskDraft.busy||continueGlobalTaskCreate.busy)return;
   state.openMenu=null;applyActionMode();
+  if(state.mode==='records'){openProgressRecord();return;}
   if(state.mode!=='onetime'){
-    const isExp=state.mode==='account';
     openCreateTask(isExp?'account':'char',null,state.mode==='daily'?'daily':'weekly');
     state.taskDraft={isExp,ownerId:null,parentSourceId:null,nodes:[],selected:[],requestId:crypto.randomUUID()};
     document.getElementById('create-target').textContent='적용 대상 미선택';
     return;
   }
-  state.taskStart={mode:state.mode,isExp:state.mode==='account',selected:{character:[],account:[]},records:null};
-  document.getElementById('task-start-title').textContent=({daily:'캐릭터',weekly:'주간/월간',account:'계정',onetime:'일회용'}[state.mode])+' 숙제 추가';
+  state.taskStart={mode:state.mode,isExp:false,selected:{character:[],account:[]},records:null};
+  document.getElementById('task-start-title').textContent='일회용 숙제 추가';
   document.getElementById('task-start-onetime').classList.toggle('hidden',state.mode!=='onetime');
   document.getElementById('task-start-name').value='';
   document.querySelector('[name="task-start-owner"][value="character"]').checked=true;
@@ -3766,9 +3975,8 @@ async function taskStructureRequest(name,args){
   if(!isTestMode()){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data;}
   return simulateTaskStructure(name,args);
 }
-async function openTaskParentRepair(){
+async function openTaskParentRepair(isExp=false){
   if(isTestMode()){toast('구조 점검은 실제 DB 모드에서 가능합니다');return;}
-  const isExp=state.mode==='account';
   try{
     const {data,error}=await sb.rpc('repair_task_parent_links_atomic',{p_is_expedition:isExp,p_apply:false});if(error)throw error;
     state.taskParentRepair={isExp,rows:data.candidates||[]};

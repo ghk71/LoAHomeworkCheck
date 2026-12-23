@@ -1,0 +1,134 @@
+// Local PostgreSQL + isolated Edge. No production requests.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const assert=require('node:assert/strict');
+const {PGlite}=require('@electric-sql/pglite');
+const {chromium}=require('playwright');
+const migration=fs.readFileSync('supabase/migrations/20261223_account_progress_records.sql','utf8');
+assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migration.trim().replaceAll('\r','')));
+(async()=>{
+  const db=new PGlite();
+  try{
+    await db.exec('create role anon;create role authenticated;create table accounts(id uuid primary key);');
+    await db.exec(migration);await db.exec(migration);
+    const account=(await db.query('insert into accounts values(gen_random_uuid()) returning id')).rows[0].id;
+    const {rows:[row]}=await db.query("insert into account_progress_records(account_id,name,kind) values($1,'A','dispatch') returning *",[account]);
+    assert.equal(row.goal,100);
+    for(const stage of [-1,101])await assert.rejects(()=>db.query('update account_progress_records set stage=$1',[stage]));
+    await db.query('update account_progress_records set stage=78,revision=1 where revision=0');
+    assert.equal((await db.query('update account_progress_records set stage=2 where revision=0 returning id')).rows.length,0);
+    await db.query('delete from accounts where id=$1',[account]);
+    assert.equal((await db.query('select * from account_progress_records')).rows.length,0);
+  }finally{await db.close();}
+  const browser=await chromium.launch({channel:'msedge',headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+    page.setDefaultTimeout(4500);
+    await page.route('**/*',r=>{
+      const url=r.request().url();
+      if(url==='http://localhost/index.html')return r.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8')});
+      if(url.includes('supabase.min.js'))return r.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
+      return r.fulfill({body:''});
+    });
+    const el=s=>page.locator(s),click=s=>el(s).click(),tab=m=>click('[data-mode="'+m+'"]');
+    await page.goto('http://localhost/index.html');
+    await page.evaluate(()=>{
+      localStorage.setItem('la_test_now',String(Date.parse('2026-11-05T10:00:00+09:00')));
+      state.accounts=[{id:'a',name:'본계정'},{id:'b',name:'부계정'},{id:'c',name:'숨김'}];
+      state.hiddenAccounts=new Set(['c']);state.selectedAccount='a';
+      state.chars=['첫 캐릭터','두 번째','세 번째','네 번째'].map((name,i)=>({name,id:'c'+i,account_id:'a',class_name:'가디언나이트',item_level:1790,combat_power:6376,show_custom_notes:false}));
+      state.tasks={c0:[{id:'t',name:'가디언 토벌',reset_type:'daily'}]};
+      state.expTasks={a:[{id:'d',name:'카오스게이트',reset_type:'daily',active_days:[4,6,0,1]},{id:'d2',name:'필드보스',reset_type:'daily',active_days:[2,5,0]},{id:'d3',name:'매일 교환',reset_type:'daily'},{id:'w',name:'주간 상점',reset_type:'weekly'},{id:'ch',name:'하위 교환',parent_id:'w',reset_type:'daily'},{id:'m',name:'월간 상점',reset_type:'monthly'}],b:[]};
+      state.showInactive=false;state.hideCompleted=false;
+      document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');render();
+    });
+    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','기록','일회용 숙제']);
+    assert.equal(await el('.account-card .task-group').count(),2);
+    assert.ok(await el('.account-card').evaluate(e=>e.offsetWidth===e.parentElement.clientWidth&&e.nextElementSibling.offsetTop>=e.offsetTop+e.offsetHeight));
+    await click('#task-d .check');assert.equal(await el('.account-head .tag').textContent(),'1/2');
+    await page.evaluate(()=>{state.showInactive=true;state.hideCompleted=true;render();});
+    assert.equal(await el('#task-d').count(),0);assert.equal(await el('#task-d2').count(),1);
+    assert.equal(await el('.account-head .tag').textContent(),'1/2');
+    await page.evaluate(()=>{state.hideCompleted=false;render();});
+    await page.screenshot({path:path.join(os.tmpdir(),'loa-account-panel.png')});
+    await click('.account-head button');assert.equal(await el('#task-reset').inputValue(),'daily');
+    assert.deepEqual(await page.evaluate(()=>state.createTarget),{scope:'account',id:'a'});
+    await page.keyboard.press('Escape');
+    await click('[data-scroll-key="daily:c0"] .daily-actions button');
+    assert.equal(await el('.char-card').count(),3);
+    await tab('weekly');assert.equal(await el('.char-card').count(),4);
+    assert.equal(await el('#task-ch').count(),1);assert.equal(await el('#task-d').count(),0);
+    assert.equal(await el('.account-card .task-group').count(),2);
+    await click('.account-head button');assert.equal(await el('#task-reset').inputValue(),'weekly');await page.keyboard.press('Escape');
+    await tab('onetime');assert.equal(await el('#one-time-input-character-c0').count(),1);
+    await el('.one-time-head-actions button').nth(1).click();
+    assert.deepEqual(await page.evaluate(()=>['la_daily_hidden_chars','la_onetime_hidden_chars'].map(k=>JSON.parse(localStorage.getItem(k)))),[['c0'],['c1']]);
+    await tab('daily');await click('#daily-reveal');await click('.hidden-owner .daily-actions button');
+    assert.equal(await el('.char-card').count(),4);
+    await page.evaluate(()=>{state.selectedAccount=ALL_ACCOUNTS_ID;state.hideCompleteCharsAll=true;render();});
+    assert.equal(await el('.account-card').count(),2);assert.equal(await el('.char-card').count(),1);
+    await page.evaluate(()=>{
+      state.selectedAccount='a';window.store=[];window.writes=0;
+      sb={from:table=>{
+        if(table!=='account_progress_records')throw Error(table);
+        let vals,op,filters={};
+        return {select(){return this;},order(){return this;},range(){return {data:structuredClone(window.store)};},
+          insert(v){vals=v;op='insert';return this;},update(v){vals=v;op='update';return this;},delete(){op='delete';return this;},
+          eq(k,v){filters[k]=v;return this;},maybeSingle(){
+            window.writes++;
+            if(window.fail)return {error:{message:'mock failure'}};
+            if(op==='insert'){window.store.push(structuredClone(vals));return {data:vals};}
+            const i=window.store.findIndex(r=>r.id===filters.id&&r.revision===filters.revision);
+            if(i<0)return {data:null};
+            if(op==='delete')return {data:window.store.splice(i,1)[0]};
+            return {data:structuredClone(Object.assign(window.store[i],vals))};
+          }};
+      }};
+    });
+    await tab('records');
+    const add=async(kind,name,stage)=>{
+      await click('.record-section .section-label button');await el('#record-kind').selectOption(kind);
+      await el('#record-name').fill(name);await el('#record-stage').fill(String(stage));await click('#record-save');
+    };
+    await add('dispatch','테스트 파견',35);assert.equal(await page.evaluate(()=>window.writes),0);
+    await page.evaluate(()=>{localStorage.removeItem('la_test_now');return loadProgressRecords();});
+    await add('dispatch','첫 번째 파견',99);await add('dispatch','두 번째 파견',43);await add('frontier','가디언 프론티어',17);
+    await el('.dispatch [aria-label="한 단계 올리기"]').first().click();
+    assert.equal(await el('.finished').count(),1);
+    await click('.frontier > .mini-btn');await click('.record-history summary');
+    assert.ok((await el('.record-history').textContent()).includes('17 / 100'));
+    assert.deepEqual(await page.evaluate(()=>window.store.map(r=>r.stage)),[100,43,0]);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:path.join(os.tmpdir(),'loa-records-'+width+'.png')});
+    }
+    await tab('daily');await tab('records');assert.equal(await el('.record-tile').count(),3);
+    await click('.frontier .record-line .mini-btn');await el('#record-stage').fill('12');
+    await page.evaluate(()=>window.fail=true);await click('#record-save');
+    assert.equal(await el('#record-stage').inputValue(),'12');assert.ok(await el('#modal-record').isVisible());
+    await page.evaluate(()=>window.fail=false);await click('#record-save');
+    assert.equal(await page.evaluate(()=>window.store[2].stage),12);
+    await page.evaluate(()=>{window.store[2].revision++;window.store[2].stage=15;});
+    await click('.frontier [aria-label="한 단계 올리기"]');
+    assert.equal(await el('.frontier .record-stage strong').textContent(),'15');
+    await click('.frontier .record-line .mini-btn');await click('#record-delete');
+    assert.equal(await el('.record-tile').count(),2);
+    await page.evaluate(()=>{loadRaidMetaForCurrent=async()=>{};});
+    await el('#account-tabs .pill').nth(1).click();
+    assert.equal(await el('.record-tile').count(),0);
+    await add('dispatch','부계정 파견',8);
+    assert.equal(await page.evaluate(()=>window.store.at(-1).account_id),'b');
+    await el('#account-tabs .pill').last().click();
+    assert.equal(await el('.record-section').count(),2);
+    assert.equal(await el('.record-tile').count(),3);
+    await page.evaluate(()=>{state.hideCompleteCharsAll=false;state.expTasks.a.push({id:'long',name:'아주 긴 계정별 횟수 숙제입니다'.repeat(4),reset_type:'daily',count_max:12});});
+    await tab('daily');
+    assert.ok(await el('.account-tiles').first().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await click('[data-scroll-key="daily:c0"] .daily-actions button');
+    await page.reload();
+    assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[['c0'],['c1']]);
+    assert.deepEqual(errors,[]);
+    console.log('PASS: account tiles, cycles, nested tasks, filters, hide/restore, season history, test isolation, retry, concurrent edit, delete, SQL constraints');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
