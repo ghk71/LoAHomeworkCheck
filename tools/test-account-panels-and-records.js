@@ -65,7 +65,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       state.showInactive=false;state.hideCompleted=false;
       document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');render();
     });
-    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','기록','일회용 숙제']);
+    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','일회용 숙제']);
     assert.equal(await el('.account-card .task-group').count(),2);
     assert.ok(await el('.account-card').evaluate(e=>e.offsetWidth===e.parentElement.clientWidth&&e.nextElementSibling.offsetTop>=e.offsetTop+e.offsetHeight));
     await click('#task-d .check');assert.equal(await el('.account-head .tag').textContent(),'1/2');
@@ -100,61 +100,9 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.equal(await el('.char-card').count(),4);
     await page.evaluate(()=>{state.selectedAccount=ALL_ACCOUNTS_ID;state.hideCompleteCharsAll=true;render();});
     assert.equal(await el('.account-card').count(),2);assert.equal(await el('.char-card').count(),1);
-    await page.evaluate(()=>{
-      state.selectedAccount='a';window.store=[];window.writes=0;
-      sb={from:table=>{
-        if(table!=='account_progress_records')throw Error(table);
-        let vals,op,filters={};
-        return {select(){return this;},order(){return this;},range(){return {data:structuredClone(window.store)};},
-          insert(v){vals=v;op='insert';return this;},update(v){vals=v;op='update';return this;},delete(){op='delete';return this;},
-          eq(k,v){filters[k]=v;return this;},maybeSingle(){
-            window.writes++;
-            if(window.fail)return {error:{message:'mock failure'}};
-            if(op==='insert'){window.store.push(structuredClone(vals));return {data:vals};}
-            const i=window.store.findIndex(r=>r.id===filters.id&&r.revision===filters.revision);
-            if(i<0)return {data:null};
-            if(op==='delete')return {data:window.store.splice(i,1)[0]};
-            return {data:structuredClone(Object.assign(window.store[i],vals))};
-          }};
-      }};
-    });
-    await tab('records');
-    const add=async(kind,name,stage)=>{
-      await click('.record-section .section-label button');await el('#record-kind').selectOption(kind);
-      await el('#record-name').fill(name);await el('#record-stage').fill(String(stage));await click('#record-save');
-    };
-    await add('dispatch','테스트 파견',35);assert.equal(await page.evaluate(()=>window.writes),0);
-    await page.evaluate(()=>{localStorage.removeItem('la_test_now');return loadProgressRecords();});
-    await add('dispatch','첫 번째 파견',99);await add('dispatch','두 번째 파견',43);await add('frontier','가디언 프론티어',17);
-    await el('.dispatch [aria-label="한 단계 올리기"]').first().click();
-    assert.equal(await el('.finished').count(),1);
-    await click('.frontier > .mini-btn');await click('.record-history summary');
-    assert.ok((await el('.record-history').textContent()).includes('17 / 100'));
-    assert.deepEqual(await page.evaluate(()=>window.store.map(r=>r.stage)),[100,43,0]);
-    for(const width of [1440,390]){
-      await page.setViewportSize({width,height:900});
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      await page.screenshot({path:path.join(os.tmpdir(),'loa-records-'+width+'.png')});
-    }
-    await tab('daily');await tab('records');assert.equal(await el('.record-tile').count(),3);
-    await click('.frontier .record-line .mini-btn');await el('#record-stage').fill('12');
-    await page.evaluate(()=>window.fail=true);await click('#record-save');
-    assert.equal(await el('#record-stage').inputValue(),'12');assert.ok(await el('#modal-record').isVisible());
-    await page.evaluate(()=>window.fail=false);await click('#record-save');
-    assert.equal(await page.evaluate(()=>window.store[2].stage),12);
-    await page.evaluate(()=>{window.store[2].revision++;window.store[2].stage=15;});
-    await click('.frontier [aria-label="한 단계 올리기"]');
-    assert.equal(await el('.frontier .record-stage strong').textContent(),'15');
-    await click('.frontier .record-line .mini-btn');await click('#record-delete');
-    assert.equal(await el('.record-tile').count(),2);
-    await page.evaluate(()=>{loadRaidMetaForCurrent=async()=>{};});
-    await el('#account-tabs .pill').nth(1).click();
-    assert.equal(await el('.record-tile').count(),0);
-    await add('dispatch','부계정 파견',8);
-    assert.equal(await page.evaluate(()=>window.store.at(-1).account_id),'b');
-    await el('#account-tabs .pill').last().click();
-    assert.equal(await el('.record-section').count(),2);
-    assert.equal(await el('.record-tile').count(),3);
+    await page.evaluate(()=>{sb={};});
+    await tab('weekly');
+    await page.setViewportSize({width:390,height:900});
     await page.evaluate(()=>{state.hideCompleteCharsAll=false;state.expTasks.a.push({id:'long',name:'아주 긴 계정별 횟수 숙제입니다'.repeat(4),reset_type:'daily',count_max:12});});
     await tab('daily');
     assert.ok(await el('.account-tiles').first().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
@@ -280,6 +228,6 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[['c0'],['c1']]);
     assert.deepEqual(errors,[]);
-    console.log('PASS: account tiles, cycles, nested tasks, filters, hide/restore, season history, test isolation, retry, concurrent edit, delete, SQL constraints');
+    console.log('PASS: three homework tabs, account tiles, cycles, nested tasks, filters, hide/restore, guardian catalog, SQL constraints');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -448,17 +448,40 @@ body.manage-active .mode-done{display:inline-flex}
 .closing-title>div{flex:1;min-width:0}
 .closing-table small{display:block;color:var(--muted);font-size:.69rem;font-weight:600;margin-top:3px}
 .closing-table .check{margin:auto}
-.closing-table .check.on::before{width:6px;height:11px;background:none;border:solid var(--green);border-width:0 2px 2px 0;border-radius:0;transform:translateY(-1px) rotate(45deg)}
-.closing-table .check.partial::before{content:"";background:var(--accent);height:2px;width:12px}
+.closing-panel .check.on::before{width:6px;height:11px;background:none;border:solid var(--green);border-width:0 2px 2px 0;border-radius:0;transform:translateY(-1px) rotate(45deg)}
+.closing-panel .check.partial::before{content:"";background:var(--accent);height:2px;width:12px}
 .closing-table .finished{background:rgba(40,229,154,.055)}
 .closing-table .missing{color:var(--dim);background:rgba(0,0,0,.12)}
-.closing-table .upcoming .check{border-style:dashed}
-.closing-table .upcoming small{color:var(--gold)}
-.closing-table .check:disabled{opacity:.5;cursor:default}
+.closing-panel .upcoming .check{border-style:dashed}
+.closing-panel .check:disabled{opacity:.5;cursor:default}
 .closing-table tbody tr:hover{background:rgba(34,211,238,.04)}
 .closing-more{border:0;background:none;color:var(--muted);padding:3px;font-size:.72rem;text-decoration:underline}
 .closing-more:hover{color:var(--accent)}
+.closing-expand{display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0;color:var(--text);text-align:left;font-weight:850;overflow-wrap:anywhere}
+.closing-expand::after{content:"";width:6px;height:6px;flex:none;border:solid var(--accent);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.closing-expand[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.closing-table .closing-child th,.closing-table .closing-child td{padding-block:5px;font-size:.76rem;color:var(--muted)}
+.closing-child .closing-title{padding-left:14px;font-weight:700}
+.closing-child .check.square,.closing-sub .check.square{width:20px;min-width:20px;height:20px;border-radius:5px}
+.closing-accounts{padding:12px;border-top:1px solid var(--line)}
+.closing-accounts h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--accent);font-size:.82rem}
+.closing-accounts h4 span{color:var(--text)}
+.closing-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;align-items:start}
+.closing-card{min-width:0;background:#1d242d;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.closing-card>.closing-title{background:#222c37;padding:10px;font-size:.84rem;font-weight:850}
+.closing-card small{display:block;color:var(--muted);font-size:.69rem;margin-top:3px;font-weight:600}
+.closing-card .closing-title .check{order:1}
+.closing-card .closing-sub{display:flex;align-items:center;gap:6px;margin:0 10px;padding:8px 0;border-top:1px solid var(--line);font-size:.78rem}
+.closing-sub .closing-sub-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.closing-sub.finished .closing-sub-name{color:var(--dim);text-decoration:line-through}
+.closing-card .closing-owner{background:#202732;border-top:1px solid var(--line);padding:7px 10px;font-weight:850;font-size:.78rem}
+.closing-card .task-icon{width:18px;height:18px}
+.closing-card .closing-sub .task-icon{width:16px;height:16px}
+.closing-card .closing-sub .check{order:1}
+.closing-card .closing-title .task-icon{display:inline-flex}
 @media(max-width:600px){
+  .closing-cards:has(>.closing-card:nth-child(2)){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(84%,290px);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:6px}
+  .closing-card{scroll-snap-align:start}
   .closing-table th:first-child{min-width:146px;width:146px}
   .closing-table th,.closing-table td{min-width:80px;padding:7px 5px}
   .closing-title{gap:5px}
@@ -512,26 +535,6 @@ body.manage-active .mode-done{display:inline-flex}
 .account-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,rgba(39,47,58,.9),rgba(31,38,48,.9));flex:none}
 .account-title{font-weight:950;color:var(--text);font-size:.9rem;min-width:0;overflow-wrap:anywhere}
 .account-title strong{color:var(--gold);margin-right:10px}
-.record-section+.record-section{margin-top:24px}
-.record-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
-.record-tile{min-width:0;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;--meter:var(--accent)}
-.record-tile.frontier{--meter:var(--gold)}
-.record-tile.custom{--meter:var(--purple)}
-.record-tile.finished{--meter:var(--green);border-color:rgba(40,229,154,.42)}
-.record-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.record-kind{color:var(--meter);font-size:.78rem;font-weight:850}
-.record-name{margin:10px 0 14px;font-size:1rem;overflow-wrap:anywhere}
-.record-stage{display:flex;align-items:baseline;gap:5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.record-stage strong{color:var(--text);font-size:1.5rem}
-.record-meter{display:block;width:100%;height:7px;border:0;border-radius:4px;overflow:hidden;background:var(--bg);accent-color:var(--meter);margin:10px 0}
-.record-meter::-webkit-progress-bar{background:var(--bg)}
-.record-meter::-webkit-progress-value{background:var(--meter)}
-.record-history{font-size:.78rem;color:var(--muted);margin-top:10px}
-.record-history summary{cursor:pointer}
-.record-history .record-line{padding-top:7px;overflow-wrap:anywhere}
-#modal-record .modal{width:min(430px,100%)}
-#modal-record .field{min-width:0}
-#record-delete{margin-right:auto}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f1217;border:1px solid var(--line-2);border-radius:999px;padding:9px 14px;color:var(--text);box-shadow:var(--shadow);z-index:200;opacity:0;pointer-events:none;transition:.18s}
 .toast.show{opacity:1;bottom:26px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
@@ -626,7 +629,6 @@ body.manage-active .mode-done{display:inline-flex}
     <div class="mode-tabs">
       <button class="mode-tab active" data-mode="daily" onclick="setMode('daily')">일일 숙제</button>
       <button class="mode-tab" data-mode="weekly" onclick="setMode('weekly')">주간/월간 숙제</button>
-      <button class="mode-tab" data-mode="records" onclick="setMode('records')">기록</button>
       <button class="mode-tab" data-mode="onetime" onclick="setMode('onetime')">일회용 숙제</button>
       <span class="tiny" id="clock"></span>
       <span class="test-badge" id="test-badge">TEST MODE</span>
@@ -807,20 +809,6 @@ body.manage-active .mode-done{display:inline-flex}
     <div class="modal-body">
       <div class="preset-list" id="raid-preset-list"></div>
     </div>
-  </div>
-</div>
-
-<div class="overlay" id="modal-record">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="record-title">
-    <div class="modal-head"><div class="modal-title" id="record-title">기록 추가</div><button type="button" class="btn" onclick="closeModal('modal-record')">닫기</button></div>
-    <div class="modal-body form-grid">
-      <div class="field full"><label for="record-account">계정</label><select class="select" id="record-account"></select></div>
-      <div class="field full"><label for="record-kind">분류</label><select class="select" id="record-kind" onchange="syncRecordKind()"><option value="dispatch">파견</option><option value="frontier">가디언 프론티어</option><option value="custom">기타</option></select></div>
-      <div class="field full"><label for="record-name">기록명</label><input id="record-name" class="input" maxlength="80" placeholder="파견 이름"></div>
-      <div class="field"><label for="record-stage">현재 단계</label><input class="input" type="number" id="record-stage" min="0" step="1"></div>
-      <div class="field"><label for="record-goal">목표 단계</label><input class="input" type="number" id="record-goal" min="1" max="99999" step="1"></div>
-    </div>
-    <div class="modal-foot"><button type="button" class="btn danger" id="record-delete" onclick="deleteProgressRecord()">삭제</button><button type="button" class="btn primary" id="record-save" onclick="saveProgressRecord()">저장</button></div>
   </div>
 </div>
 
@@ -1144,9 +1132,6 @@ const state={
   chars:[],
   tasks:{},
   expTasks:{},
-  records:[],
-  recordStatus:'idle',
-  recordEditor:null,
   oneTimeTasks:{character:{},account:{}},
   oneTimeAvailable:true,
   raidTasks:{},
@@ -1169,6 +1154,7 @@ const state={
   closingPreview:false,
   closingFold:null,
   closingRows:[],
+  closingExpanded:new Set(),
   heldCardHeights:{},
   heldCardTimers:{},
   busy:new Set(),
@@ -1227,7 +1213,6 @@ function ensureClock(){
 }
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){
-  if(id==='modal-record'&&state.busy.has('records'))return;
   if(id==='modal-skill-settings'&&!closeSkillSettings())return;
   document.getElementById(id).classList.remove('open');
 }
@@ -1250,11 +1235,8 @@ function toggleToolMenu(menu){
 }
 function applyActionMode(){
   document.querySelectorAll('[name="task-action-mode"]').forEach(input=>input.checked=input.value===state.actionMode);
-  const records=state.mode==='records';
-  document.querySelector('.action-mode-picker').classList.toggle('hidden',records);
-  document.getElementById('task-view-options').classList.toggle('hidden',records);
-  document.getElementById('add-current-task').textContent=records?'+ 기록':state.mode==='onetime'?'+ 일회용 숙제':'+ 캐릭터 숙제';
-  document.getElementById('add-account-task').classList.toggle('hidden',records||state.mode==='onetime');
+  document.getElementById('add-current-task').textContent=state.mode==='onetime'?'+ 일회용 숙제':'+ 캐릭터 숙제';
+  document.getElementById('add-account-task').classList.toggle('hidden',state.mode==='onetime');
   document.body.classList.toggle('action-copy',state.actionMode==='copy');
   document.body.classList.toggle('action-edit',state.actionMode==='edit');
   document.body.classList.toggle('action-child',state.actionMode==='child');
@@ -1580,8 +1562,7 @@ function setMode(mode){
   if(mode===state.mode)return;
   saveViewScroll(state.mode);
   state.mode=mode;state.selectedChar='all';state.openMenu=null;
-  if(mode==='records')loadProgressRecords();
-  else render();
+  render();
 }
 async function selectAccount(id){state.selectedAccount=id;state.selectedChar='all';if(id)localStorage.setItem(LAST_ACCOUNT_KEY,id);try{await loadRaidMetaForCurrent();render();}catch(error){console.error(error);toast('레이드 정보 로딩 실패: '+(error.message||error));}}
 function selectChar(id){state.selectedChar=id;render();}
@@ -2389,7 +2370,7 @@ function restPredictionText(t){
 function saveViewScroll(mode=state.mode){
   const cardScrolls={};
   const closing={};
-  document.querySelectorAll('.closing-scroll').forEach(el=>closing[el.dataset.scope]=[el.scrollLeft,el.scrollTop]);
+  document.querySelectorAll('.closing-scroll,.closing-cards').forEach(el=>closing[el.dataset.scope]=[el.scrollLeft,el.scrollTop]);
   document.querySelectorAll('[data-scroll-key]').forEach(card=>{
     const body=card.querySelector('.card-body');
     if(body)cardScrolls[card.dataset.scrollKey]=body.scrollTop;
@@ -2401,7 +2382,7 @@ function restoreViewScroll(mode=state.mode){
   if(!saved)return;
   requestAnimationFrame(()=>{
     window.scrollTo({top:saved.windowY||0,left:0,behavior:'auto'});
-    document.querySelectorAll('.closing-scroll').forEach(el=>{
+    document.querySelectorAll('.closing-scroll,.closing-cards').forEach(el=>{
       const pos=saved.closing?.[el.dataset.scope];
       if(pos)el.scrollTo(...pos);
     });
@@ -2423,8 +2404,7 @@ function render(){
   renderCharTabs();
   const content=document.getElementById('content');
   if(!state.accounts.length){content.innerHTML='<div class="empty">계정이 없습니다. 기존 index.html에서 계정을 먼저 추가하세요.</div>';state.lastRenderedMode=state.mode;return;}
-  if(state.mode==='records')renderProgressRecords(content);
-  else if(state.mode==='onetime')renderOneTime(content);
+  if(state.mode==='onetime')renderOneTime(content);
   else renderRecurringTasks(content);
   if(document.getElementById('modal-closing-item').classList.contains('open'))renderClosingItem();
   restoreViewScroll(state.mode);
@@ -2484,7 +2464,7 @@ function closingTables(accounts){
   const tables=[];
   for(const isExp of [false,true]){
     const owners=isExp?accounts:selectedCharsForAccount();
-    const groups=new Map(),columns=[];
+    const groups=new Map(),columns=[],rows=[];
     for(const owner of owners){
       const list=getTaskList(isExp,owner.id),tree=buildTaskTree(list);
       let included=false;
@@ -2503,7 +2483,7 @@ function closingTables(accounts){
         let row=matches.find(r=>!r.cells.has(owner.id));
         if(!row){
           row={label,isExp,task:t,cells:new Map(),index:state.closingRows.length};
-          matches.push(row);state.closingRows.push(row);
+          matches.push(row);rows.push(row);state.closingRows.push(row);
         }
         row.cells.set(owner.id,{owner,task:t,tree,active,isExp});
         included=true;
@@ -2511,36 +2491,95 @@ function closingTables(accounts){
       for(const root of tree.roots)if(isWeeklyMonthly(root))visit(root,[]);
       if(included)columns.push(owner);
     }
-    if(columns.length)tables.push({columns,rows:[...groups.values()].flat(),isExp});
+    if(columns.length)tables.push({columns,rows,isExp});
   }
   return tables;
 }
-function closingTableHTML({columns,rows,isExp}){
-  const scope=isExp?'계정':'캐릭터';
-  const headers=columns.map(owner=>`<th scope="col">${esc(owner.name)}</th>`).join('');
-  const body=rows.map(row=>{
+function closingChildren(cell){
+  return (cell.tree.children[cell.task.id]||[]).filter(countsAsChild);
+}
+// Group within this parent only. Never infer a child's owner or identity from its column position.
+function closingChildRows(parent){
+  const groups=new Map(),result=[];
+  for(const cell of parent.cells.values()){
+    for(const task of closingChildren(cell)){
+      const key=JSON.stringify([task.clone_group_id||null,task.name]);
+      if(!groups.has(key))groups.set(key,[]);
+      const matches=groups.get(key);
+      let row=matches.find(item=>!item.cells.has(cell.owner.id));
+      if(!row){
+        row={task,label:task.name,isExp:parent.isExp,cells:new Map(),index:state.closingRows.length};
+        matches.push(row);result.push(row);state.closingRows.push(row);
+      }
+      row.cells.set(cell.owner.id,{...cell,task,root:cell.root||cell.task});
+    }
+  }
+  return result;
+}
+function closingBulkButton(row,done){
+  const complete=done===row.cells.size;
+  return `<button class="check square ${complete?'on':done?'partial':''}" aria-label="${esc(row.label)} 일괄 완료" title="미완료 ${row.cells.size-done}개 일괄 완료" ${complete?'disabled':''} onclick="completeClosing(${row.index})"></button>`;
+}
+function closingControls(row,cell,solo=false){
+  const t=cell.task,checked=isDone(t),children=closingChildren(cell);
+  const progress=children.length?children.filter(isDone).length+'/'+children.length:
+    t.count_max!=null||t.rest_enabled?effectiveCount(t)+'/'+(t.rest_enabled?t.rest_daily_limit||1:t.count_max):'';
+  const args=`${row.index},'${cell.owner.id}'`;
+  const label=solo&&!checked?row.label+' 일괄 완료':cell.owner.name+' '+row.label+(checked?' 완료 해제':' 완료');
+  return `<button class="check square ${checked?'on':''}" aria-pressed="${checked}" aria-label="${esc(label)}" onclick="completeClosing(${args})"></button>
+    ${progress?`<button class="closing-more" title="세부 진행 수정" onclick="openClosingItem(${args})">${progress}</button>`:''}`;
+}
+function closingAccountHTML({columns,rows}){
+  const solo=columns.length===1;
+  const cards=rows.map(row=>{
     const entries=[...row.cells.values()],done=entries.filter(c=>isDone(c.task)).length;
-    const complete=done===entries.length,label=esc(row.label);
-    const head=`<th scope="row"><div class="closing-title">
-      <button class="check square ${complete?'on':done?'partial':''}" aria-label="${label} 일괄 완료" title="미완료 ${entries.length-done}개 일괄 완료" ${complete?'disabled':''} onclick="completeClosing(${row.index})"></button>
-      ${iconImg(row.task.icon_url)}<div>${label}<small>${DAYS[row.task.activate_day]}요일 · ${done}/${entries.length}</small></div>
+    const first=entries[0],children=closingChildRows(row);
+    const controls=solo?closingControls(row,first,true):closingBulkButton(row,done);
+    const detail=entries.map(cell=>{
+      const owner=solo?'':`<div class="closing-title closing-owner ${cell.active?'':'upcoming'}"><div>${esc(cell.owner.name)}</div>${closingControls(row,cell)}</div>`;
+      const items=children.map(child=>{
+        const sub=child.cells.get(cell.owner.id);
+        if(!sub)return '';
+        return `<div class="closing-sub ${isDone(sub.task)?'finished':''}">${iconImg(sub.task.icon_url)}
+          <span class="closing-sub-name">${esc(child.label)}</span>${closingControls(child,sub)}</div>`;
+      }).join('');
+      return owner+items;
+    }).join('');
+    return `<div class="closing-card">
+      <div class="closing-title ${first.active?'':'upcoming'}">${iconImg(row.task.icon_url)}
+        <div>${esc(row.label)}<small>${DAYS[row.task.activate_day]}요일${solo?'':' · '+done+'/'+entries.length+'계정'}</small></div>${controls}
+      </div>${detail}</div>`;
+  }).join('');
+  return `<section class="closing-accounts"><h4>계정 숙제<span>${solo?esc(columns[0].name):columns.length+'계정'}</span></h4>
+    <div class="closing-cards" data-scope="계정:${state.selectedAccount}">${cards}</div></section>`;
+}
+function toggleClosingRow(index){
+  const id=state.closingRows[index].task.id;
+  if(state.closingExpanded.has(id))state.closingExpanded.delete(id);
+  else state.closingExpanded.add(id);
+  render();
+}
+function closingTableHTML({columns,rows,isExp}){
+  if(isExp)return closingAccountHTML({columns,rows});
+  const headers=columns.map(owner=>`<th scope="col">${esc(owner.name)}</th>`).join('');
+  function line(row,child=false){
+    const entries=[...row.cells.values()],done=entries.filter(c=>isDone(c.task)).length;
+    const expandable=!child&&entries.some(cell=>closingChildren(cell).length);
+    const expanded=expandable&&state.closingExpanded.has(row.task.id);
+    const title=expandable?`<button class="closing-expand" aria-expanded="${expanded}" onclick="toggleClosingRow(${row.index})">${esc(row.label)}</button>`:esc(row.label);
+    const head=`<th scope="row"><div class="closing-title">${closingBulkButton(row,done)}
+      ${iconImg(row.task.icon_url)}<div>${title}<small>${child?'':DAYS[row.task.activate_day]+'요일 · '}${done}/${entries.length}</small></div>
     </div></th>`;
     const cells=columns.map(owner=>{
       const cell=row.cells.get(owner.id);
       if(!cell)return '<td class="missing" title="등록된 숙제 없음" aria-label="해당 없음">—</td>';
-      const t=cell.task,checked=isDone(t),children=cell.tree.children[t.id]?.filter(countsAsChild);
-      const detail=children?children.filter(isDone).length+'/'+children.length:
-        hasDailyQuota(t)||t.count_max!=null||t.rest_enabled?effectiveCount(t)+'/'+(t.rest_enabled?t.rest_daily_limit||1:t.count_max):'';
-      const args=`${row.index},'${owner.id}'`;
-      return `<td class="${checked?'finished':''} ${cell.active?'':'upcoming'}">
-        <button class="check square ${checked?'on':''}" aria-pressed="${checked}" aria-label="${esc(owner.name)} ${label} ${checked?'완료 해제':'완료'}" onclick="completeClosing(${args})"></button>
-        ${detail?`<button class="closing-more" title="세부 진행 수정" onclick="openClosingItem(${args})">${detail}</button>`:''}
-        ${!cell.active?'<small>미리보기</small>':''}</td>`;
+      return `<td class="${isDone(cell.task)?'finished':''} ${cell.active?'':'upcoming'}">${closingControls(row,cell)}</td>`;
     }).join('');
-    return `<tr>${head}${cells}</tr>`;
-  }).join('');
-  return `<div class="closing-scroll" data-scope="${scope}"><table class="closing-table" aria-label="${scope} 마감 점검">
-    <thead><tr><th scope="col">${scope} 숙제</th>${headers}</tr></thead><tbody>${body}</tbody></table></div>`;
+    return `<tr class="${child?'closing-child':''}">${head}${cells}</tr>`+
+      (expanded?closingChildRows(row).map(sub=>line(sub,true)).join(''):'');
+  }
+  return `<div class="closing-scroll" data-scope="캐릭터"><table class="closing-table" aria-label="캐릭터 마감 점검">
+    <thead><tr><th scope="col">캐릭터 숙제</th>${headers}</tr></thead><tbody>${rows.map(row=>line(row)).join('')}</tbody></table></div>`;
 }
 function renderClosingPanel(accounts){
   state.closingRows=[];
@@ -2586,7 +2625,7 @@ async function completeClosing(index,ownerId=null){
     if(single&&owner.id!==ownerId)continue;
     const done=!isDone(task);
     if(!single&&!done)continue;
-    if(!countsAsChild(task)||(!state.closingPreview&&!isActive(task)))continue;
+    if(!countsAsChild(task)||(!state.closingPreview&&!isActive(cell.root||task)))continue;
     function plan(t){
       if(!countsAsChild(t)||isDone(t)===done)return;
       const children=tree.children[t.id];
@@ -2626,143 +2665,14 @@ function openClosingItem(index,ownerId){
   openModal('modal-closing-item');
 }
 function renderClosingItem(){
-  const {task,owner,isExp}=state.closingItem;
+  const {task,owner,isExp,root=task}=state.closingItem;
   const list=getTaskList(isExp,owner.id);
-  if(!list.includes(task)||!inClosingPanel(task)||isTaskPaused(task)||(!state.closingPreview&&!isActive(task))){
+  if(!list.includes(task)||!inClosingPanel(root)||!countsAsChild(task)||(!state.closingPreview&&!isActive(root))){
     closeModal('modal-closing-item');return;
   }
   const tree=buildTaskTree(list);
   document.getElementById('closing-item-title').textContent=owner.name+' · '+task.name;
   document.getElementById('closing-item-body').innerHTML=taskGroup(task,tree.children[task.id]||[],isExp,owner.id,0,tree,true);
-}
-const recordKinds={dispatch:'파견',frontier:'가디언 프론티어',custom:'기타'};
-async function loadProgressRecords(){
-  if(state.recordStatus==='loading'||state.busy.has('records')||(isTestMode()&&state.recordStatus==='ready')){render();return;}
-  state.recordStatus='loading';render();
-  try{
-    const {data,error}=await fetchAllPages((from,to)=>sb.from('account_progress_records').select('*').order('created_at').order('id').range(from,to));
-    if(error)throw error;
-    state.records=data;
-    state.recordStatus='ready';
-  }catch(error){
-    state.recordStatus=['42P01','PGRST205'].includes(error.code)?'missing':'error';
-    console.error('[records]',error);
-  }
-  if(state.mode==='records')render();
-}
-function renderProgressRecords(content){
-  document.getElementById('mode-help').textContent='';
-  if(state.recordStatus!=='ready'){
-    const loading=state.recordStatus==='loading';
-    const message=loading?'기록 불러오는 중…':state.recordStatus==='missing'?'Supabase에 20261223_account_progress_records.sql 적용이 필요합니다.':'기록을 불러오지 못했습니다.';
-    content.innerHTML=`<div class="empty">${message} ${loading?'':'<button class="btn" onclick="loadProgressRecords()">다시 시도</button>'}</div>`;
-    return;
-  }
-  content.innerHTML=selectedAccounts().map(acc=>{
-    const rows=state.records.filter(r=>r.account_id===acc.id);
-    return `<section class="record-section">
-      <div class="section-label"><div class="account-title"><strong>${esc(acc.name)}</strong>단계 기록</div><button class="btn" onclick="openProgressRecord('${acc.id}')">+ 기록 추가</button></div>
-      <div class="record-grid">${rows.map(progressTile).join('')||'<div class="empty">등록된 기록이 없습니다</div>'}</div>
-    </section>`;
-  }).join('')||'<div class="empty">표시할 계정이 없습니다</div>';
-}
-function progressTile(r){
-  const seasonal=r.kind==='frontier',done=r.stage===r.goal;
-  const previous=r.history.map((h,i)=>`<div class="record-line"><span>시즌 ${i+1} · ${esc(new Date(h.ended_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}))}</span><b>${Number(h.stage)} / ${Number(h.goal)}단계</b></div>`).reverse().join('');
-  return `<article class="record-tile ${r.kind} ${done?'finished':''}" data-record="${r.id}">
-    <div class="record-line"><span class="record-kind">${recordKinds[r.kind]}${seasonal?' · 시즌 '+(r.history.length+1):''}${done?' · 달성':''}</span><button class="mini-btn" onclick="openProgressRecord('${r.account_id}','${r.id}')">수정</button></div>
-    <h3 class="record-name">${esc(r.name)}</h3>
-    <div class="record-line">
-      <div class="record-stage"><strong>${r.stage}</strong> / ${r.goal}단계</div>
-      <div class="card-tools">
-        <button class="btn icon" aria-label="한 단계 내리기" onclick="changeRecordStage('${r.id}',-1)" ${r.stage===0?'disabled':''}>−</button>
-        <button class="btn icon" aria-label="한 단계 올리기" onclick="changeRecordStage('${r.id}',1)" ${done?'disabled':''}>+</button>
-      </div>
-    </div>
-    <progress class="record-meter" aria-label="${esc(r.name)} 진행도" max="${r.goal}" value="${r.stage}"></progress>
-    ${seasonal?`<button class="mini-btn" onclick="startRecordSeason('${r.id}')">새 시즌</button>`:''}
-    ${previous?`<details class="record-history"><summary>이전 시즌 ${r.history.length}개</summary>${previous}</details>`:''}
-  </article>`;
-}
-function syncRecordKind(){
-  const kind=document.getElementById('record-kind').value,goal=document.getElementById('record-goal');
-  goal.disabled=kind==='dispatch';
-  if(goal.disabled)goal.value='100';
-  const name=document.getElementById('record-name');
-  if(!name.value||name.value===recordKinds.frontier)name.value=kind==='frontier'?recordKinds.frontier:'';
-  name.placeholder=kind==='dispatch'?'파견 이름':'기록명';
-}
-function openProgressRecord(accountId=null,id=null){
-  if(state.recordStatus!=='ready'||state.busy.has('records')){toast('기록을 불러온 뒤 다시 시도하세요');return;}
-  const accounts=selectedAccounts(),row=state.records.find(r=>r.id===id);
-  if(!accounts.length||id&&!row){toast('대상을 확인하세요');return;}
-  state.recordEditor=row||null;
-  const account=document.getElementById('record-account'),kind=document.getElementById('record-kind');
-  account.innerHTML=accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
-  account.value=accountId||accounts[0].id;account.disabled=!!row||accounts.length===1;
-  document.getElementById('record-title').textContent=row?'기록 수정':'기록 추가';
-  document.getElementById('record-delete').classList.toggle('hidden',!row);
-  kind.value=row?.kind||'dispatch';kind.disabled=!!row;
-  document.getElementById('record-stage').value=row?.stage??0;
-  document.getElementById('record-goal').value=row?.goal??100;
-  document.getElementById('record-name').value='';
-  syncRecordKind();
-  if(row)document.getElementById('record-name').value=row.name;
-  openModal('modal-record');
-  document.getElementById(row?'record-stage':'record-name').select();
-}
-async function writeProgressRecord(row,values){
-  if(!withBusy('records'))return;
-  const editor=document.getElementById('modal-record');
-  const editing=editor.classList.contains('open');
-  const controls=[...document.querySelectorAll('#modal-record button:not(:disabled),#modal-record input:not(:disabled),#modal-record select:not(:disabled),.record-section button:not(:disabled)')];
-  controls.forEach(el=>el.disabled=true);
-  let conflict=false;
-  try{
-    const next=values?{...row,...values,revision:row?row.revision+1:0}:null;
-    let saved=next;
-    if(!isTestMode()){
-      const table=sb.from('account_progress_records');
-      // Compare revisions so a stale tab cannot overwrite a new season or its history.
-      const query=row?(next?table.update({...values,revision:next.revision}):table.delete()).eq('id',row.id).eq('revision',row.revision):table.insert(next);
-      const {data,error}=await query.select('*').maybeSingle();
-      if(error)throw error;
-      if(!data){conflict=true;throw new Error('다른 창에서 변경된 기록입니다. 최신 내용을 확인하세요.');}
-      saved=data;
-    }
-    if(!row)state.records.push(saved);
-    else if(!next)state.records=state.records.filter(r=>r.id!==row.id);
-    else state.records=state.records.map(r=>r.id===row.id?saved:r);
-    if(editing)editor.classList.remove('open');
-    if(state.mode==='records')render();
-  }catch(error){
-    toast(conflict?error.message:'기록 저장 실패: '+error.message,4500);
-  }finally{
-    controls.forEach(el=>el.disabled=false);clearBusy('records');
-    if(conflict){closeModal('modal-record');await loadProgressRecords();}
-  }
-}
-function saveProgressRecord(){
-  const row=state.recordEditor;
-  const account_id=document.getElementById('record-account').value;
-  const name=document.getElementById('record-name').value.trim(),kind=document.getElementById('record-kind').value;
-  const stage=document.getElementById('record-stage').valueAsNumber,goal=document.getElementById('record-goal').valueAsNumber;
-  if(!name||!selectedAccounts().some(a=>a.id===account_id)){toast('계정과 기록명을 확인하세요');return;}
-  if(!Number.isInteger(goal)||goal<1||goal>99999||!Number.isInteger(stage)||stage<0||stage>goal){toast('목표는 1~99999, 현재 단계는 0부터 목표까지 정수로 입력하세요');return;}
-  return writeProgressRecord(row,row?{name,stage,goal}:{id:crypto.randomUUID(),account_id,name,kind,stage,goal,history:[]});
-}
-function changeRecordStage(id,delta){
-  const row=state.records.find(r=>r.id===id);
-  if(row&&row.stage+delta>=0&&row.stage+delta<=row.goal)return writeProgressRecord(row,{stage:row.stage+delta});
-}
-function startRecordSeason(id){
-  const row=state.records.find(r=>r.id===id);
-  if(!row||row.kind!=='frontier'||!confirm(row.name+'의 현재 '+row.stage+'단계를 이전 시즌에 보관하고 0단계부터 시작할까요?'))return;
-  return writeProgressRecord(row,{stage:0,history:[...row.history,{stage:row.stage,goal:row.goal,ended_at:appNowIso()}]});
-}
-function deleteProgressRecord(){
-  const row=state.recordEditor;
-  if(row&&confirm(row.name+' 기록과 이전 시즌 내역을 모두 삭제할까요?'))return writeProgressRecord(row,null);
 }
 function renderOneTime(content){
   document.getElementById('mode-help').textContent='캐릭터별/계정별 일회용 체크리스트를 한 곳에서 관리합니다. 완료하면 숨겨지고 다음 일일 초기화 이후 삭제됩니다.';
@@ -4328,7 +4238,6 @@ async function fetchTaskGroupRows(ctx){
 function openGlobalTaskCreate(isExp=false){
   if(saveTaskDraft.busy||continueGlobalTaskCreate.busy)return;
   state.openMenu=null;applyActionMode();
-  if(state.mode==='records'){openProgressRecord();return;}
   if(state.mode!=='onetime'){
     openCreateTask(isExp?'account':'char',null,state.mode==='daily'?'daily':'weekly');
     state.taskDraft={isExp,ownerId:null,parentSourceId:null,nodes:[],selected:[],requestId:crypto.randomUUID()};

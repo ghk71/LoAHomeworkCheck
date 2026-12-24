@@ -40,7 +40,8 @@ const {chromium}=require('playwright');
     assert.equal(await el('.closing-panel').count(),0);
     await click('#task-view-options');await click('#closing-preview');
     await click('#task-view-options');
-    assert.equal(await el('.closing-table').count(),2);
+    assert.equal(await el('.closing-table').count(),1);
+    assert.equal(await el('.closing-card').count(),1);
     await byName('첫째 길드 상점 완료').click();
     await page.evaluate(()=>{state.closingPreview=false;window.at('10T06:00');});
     assert.ok(await byName('첫째 길드 상점 완료 해제').isVisible());
@@ -117,6 +118,52 @@ const {chromium}=require('playwright');
     await page.evaluate(()=>{finishActionMode();state.showInactive=true;setMode('daily');});
     assert.ok(await el('#task-hot .check').isDisabled());
     assert.match(await el('#task-hot .task-meta').innerText(),/2026-11-20/);
+    await page.evaluate(()=>{
+      state.selectedAccount='a';state.hideCompleteCharsAll=false;state.mode='weekly';
+      const root=(id,name)=>({id,name,reset_type:'weekly',activate_day:2});
+      const child=(id,name,parent_id)=>({id,name,parent_id,reset_type:'weekly'});
+      state.expTasks.a=[root('week','주간 체크'),root('alone','동료 원정대 체크'),root('store','주간 상점 체크'),
+        root('event','이벤트 체크'),root('companions','동료 원정대 체크'),
+        ...['연구','강화','토벌','파견'].map((name,i)=>child('w'+i,name,'week')),
+        child('s1','혈석 상점','store'),child('s2','길드 상점','store'),
+        ...['이벤트 상점','핫타임','보상 수령','교환','주간 미션','출석'].map((name,i)=>child('e'+i,name,'event')),
+        child('co1','파견','companions'),child('co2','동료 강화','companions'),
+        {...child('paused','일시중지','companions'),is_paused:true}];
+      state.expTasks.b=[root('bweek','주간 체크'),child('bw0','연구','bweek')];
+      state.tasks={c0:[root('r0','주간 체크'),child('a0','연구','r0'),child('a1','강화','r0')],
+        c1:[root('r1','주간 체크'),child('a2','강화','r1')],c2:[root('r2','주간 체크')]};
+      state.closingPreview=true;window.at('18T06:00');
+    });
+    await page.setViewportSize({width:1440,height:900});
+    const cards=el('.closing-card');
+    assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.querySelectorAll('.closing-sub').length)),[4,0,2,6,2]);
+    assert.equal((await cards.first().boundingBox()).y,(await cards.last().boundingBox()).y);
+    await cards.first().locator('.closing-sub .check').first().click();
+    assert.equal(await cards.first().locator('.closing-more').innerText(),'1/4');
+    assert.equal(await el('.closing-head .tag').textContent(),'0/8 완료');
+    await click('.closing-expand');
+    assert.equal(await el('.closing-child').count(),2);
+    assert.equal(await el('.closing-child').first().locator('.missing').count(),2);
+    await byName('강화 일괄 완료').click();
+    assert.deepEqual(await page.evaluate(()=>[isDone(state.tasks.c0[0]),isDone(state.tasks.c1[0]),isDone(state.tasks.c2[0])]),[false,true,false]);
+    await el('#toast').evaluate(e=>e.style.visibility='hidden');
+    await el('.closing-panel').screenshot({path:path.join(os.tmpdir(),'loa-closing-cards.png')});
+    await cards.last().locator('.closing-title .check').click();
+    assert.equal(await cards.last().locator('.closing-sub.finished').count(),2);
+    assert.equal(await cards.nth(1).locator('.check.on').count(),0);
+    await cards.last().locator('.closing-sub .check').first().click();
+    assert.equal(await cards.last().locator('.closing-more').innerText(),'1/2');
+    await page.evaluate(()=>{state.selectedAccount=ALL_ACCOUNTS_ID;render();});
+    assert.equal(await cards.first().locator('.closing-owner').count(),2);
+    await cards.first().locator('.closing-title .check').first().click();
+    assert.deepEqual(await page.evaluate(()=>[isDone(state.expTasks.a[0]),isDone(state.expTasks.b[0])]),[true,true]);
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.ok(await el('.closing-cards').evaluate(e=>e.scrollWidth>e.clientWidth));
+    await cards.last().scrollIntoViewIfNeeded();
+    await cards.last().locator('.closing-sub .check').first().click();
+    await page.waitForFunction(()=>document.querySelector('.closing-cards').scrollLeft>0);
+    await el('.closing-panel').screenshot({path:path.join(os.tmpdir(),'loa-closing-cards-mobile.png')});
     assert.deepEqual(errors,[]);
     console.log('PASS: preview, mixed registrations, day rollover, children, bulk, failure, mobile');
   }finally{await browser.close();}

@@ -3368,3 +3368,14 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 주간/월간 탭에서 기존 activate_day가 있는 주간·월간 숙제를 마감 점검 표로 분리했다. 선택 계정/전체, 미리보기, 행 일괄 완료와 개별 해제, 세부 진행 및 완료 시 접기를 지원한다. 기존 apply_task_pause_atomic을 재사용하고 테스트 모드에서는 저장하지 않는다.
 - 날짜 지정 항목을 비활성 보기에서 확인할 수 있도록 표시와 활성 판정을 분리했다. 일요일 초기화 값 0을 유지한다.
 - tools/test-closing-review.js, tools/test-account-panels-and-records.js, tools/test-task-active-days.js를 격리 Edge 및 로컬 PGlite에서 실행했다. 체크 요청은 모의 RPC로 검증했다. 추가 SQL과 운영 DB 변경은 없다.
+
+### 마감 점검 가로 카드와 하위 체크
+
+- 마감 점검 계정 숙제는 가로 카드로 배치하고 실제 하위 항목을 카드에 표시한다. 모바일에서는 카드 구역만 좌우 스크롤하며 체크 후 위치를 유지한다.
+- 캐릭터 표의 숙제명으로 하위 행을 펼쳐 개별·일괄 완료할 수 있다. 미등록 칸, 중지, 지정일 외 항목을 제외하고 상위 진행률에 중복 합산하지 않는다.
+- tools/test-closing-review.js 격리 Edge에서 동일 이름의 별도 숙제, 하위 유무 혼합, 기존 순서, 전체 계정, 완료/해제와 모바일 스크롤을 검증했다. DB 변경 없음.
+
+### 기록 탭 제거
+
+- index.html에서 계정별 기록 탭과 전용 편집 창, 조회 및 저장 로직을 제거했다. 일일, 주간/월간, 일회용 숙제 탭만 표시한다.
+- 기존 account_progress_records 데이터와 캐릭터별 가디언 프론티어는 유지했다. 세 탭 기준으로 화면 테스트를 갱신했다.
