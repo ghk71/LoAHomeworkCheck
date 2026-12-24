@@ -432,6 +432,38 @@ body.manage-active .mode-done{display:inline-flex}
 .modal-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .empty{padding:14px;border:1px dashed var(--line-2);border-radius:8px;color:var(--dim);text-align:center;font-size:.82rem}
 .grid+.grid{margin-top:26px}
+.closing-panel{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:8px;background:#191e26;overflow:hidden}
+.closing-panel+.grid{margin-top:20px}
+.closing-head{display:flex;align-items:center;gap:10px;width:100%;padding:12px 15px;background:#232b35;color:var(--text);font-weight:900;border:0;flex-wrap:wrap}
+.closing-head::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 3px 3px}
+.closing-head[aria-expanded=true]::after{transform:rotate(225deg);margin:3px 3px 0}
+.closing-head .tag{margin-left:auto}
+.closing-scroll{max-height:420px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
+.closing-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.82rem}
+.closing-table th,.closing-table td{padding:8px;border-top:1px solid var(--line);text-align:center;min-width:96px}
+.closing-table thead th{position:sticky;top:0;z-index:2;background:#202731;color:var(--muted);overflow-wrap:anywhere}
+.closing-table th:first-child{position:sticky;left:0;z-index:1;background:#1c222b;text-align:left;border-right:1px solid var(--line);min-width:205px;width:235px}
+.closing-table thead th:first-child{z-index:3;color:var(--accent);padding-left:14px}
+.closing-title{display:flex;gap:7px;align-items:center;overflow-wrap:anywhere}
+.closing-title>div{flex:1;min-width:0}
+.closing-table small{display:block;color:var(--muted);font-size:.69rem;font-weight:600;margin-top:3px}
+.closing-table .check{margin:auto}
+.closing-table .check.on::before{width:6px;height:11px;background:none;border:solid var(--green);border-width:0 2px 2px 0;border-radius:0;transform:translateY(-1px) rotate(45deg)}
+.closing-table .check.partial::before{content:"";background:var(--accent);height:2px;width:12px}
+.closing-table .finished{background:rgba(40,229,154,.055)}
+.closing-table .missing{color:var(--dim);background:rgba(0,0,0,.12)}
+.closing-table .upcoming .check{border-style:dashed}
+.closing-table .upcoming small{color:var(--gold)}
+.closing-table .check:disabled{opacity:.5;cursor:default}
+.closing-table tbody tr:hover{background:rgba(34,211,238,.04)}
+.closing-more{border:0;background:none;color:var(--muted);padding:3px;font-size:.72rem;text-decoration:underline}
+.closing-more:hover{color:var(--accent)}
+@media(max-width:600px){
+  .closing-table th:first-child{min-width:146px;width:146px}
+  .closing-table th,.closing-table td{min-width:80px;padding:7px 5px}
+  .closing-title{gap:5px}
+  .closing-title .task-icon{display:none}
+}
 .account-card{grid-column:1/-1;min-width:0}
 .account-card .card-body{grid-template-columns:minmax(0,1fr)}
 .account-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -617,6 +649,7 @@ body.manage-active .mode-done{display:inline-flex}
           <div class="tool-pop" id="options-panel">
             <label class="tool-toggle-row"><span>완료 숙제 보이기</span><button class="switch" role="switch" aria-label="완료 숙제 보이기" id="hide-done-switch" onclick="toggleHideCompleted()"></button></label>
             <label class="tool-toggle-row"><span>비활성 숙제 보이기</span><button class="switch" role="switch" aria-label="비활성 숙제 보이기" id="show-inactive-switch" onclick="toggleShowInactive()"></button></label>
+            <label class="tool-toggle-row" id="closing-preview-option"><span>마감 점검 미리보기</span><button class="switch" role="switch" aria-label="마감 점검 미리보기" id="closing-preview" onclick="state.closingPreview=!state.closingPreview;render()"></button></label>
             <button class="btn" onclick="collapseAllSections()">모든 카드 접기</button>
           </div>
         </div>
@@ -651,6 +684,12 @@ body.manage-active .mode-done{display:inline-flex}
   <div class="content" id="content"></div>
 </main>
 
+<div class="overlay" id="modal-closing-item">
+  <div class="modal" style="width:min(480px,100%)">
+    <div class="modal-head"><div class="modal-title" id="closing-item-title"></div><button class="btn" onclick="closeModal('modal-closing-item')">닫기</button></div>
+    <div class="modal-body card-section" id="closing-item-body"></div>
+  </div>
+</div>
 <div class="overlay" id="modal-create">
   <div class="modal">
     <div class="modal-head">
@@ -1127,6 +1166,9 @@ const state={
   collapsedNotes:new Set(safeJson('la_redesign_collapsed_notes',[])),
   hideCompleted:localStorage.getItem('la_redesign_hide_done')==='1',
   showInactive:localStorage.getItem('la_redesign_show_inactive')==='1',
+  closingPreview:false,
+  closingFold:null,
+  closingRows:[],
   heldCardHeights:{},
   heldCardTimers:{},
   busy:new Set(),
@@ -1231,6 +1273,10 @@ function applyActionMode(){
   if(pop)pop.classList.add('open');
   const hd=document.getElementById('hide-done-switch');
   const ia=document.getElementById('show-inactive-switch');
+  document.getElementById('closing-preview-option').classList.toggle('hidden',state.mode!=='weekly');
+  const preview=document.getElementById('closing-preview');
+  preview.classList.toggle('on',state.closingPreview);
+  preview.setAttribute('aria-checked',String(state.closingPreview));
   if(hd){hd.classList.toggle('on',!state.hideCompleted);hd.setAttribute('aria-checked',String(!state.hideCompleted));}
   if(ia){ia.classList.toggle('on',state.showInactive);ia.setAttribute('aria-checked',String(state.showInactive));}
   const apiSave=document.getElementById('lostark-api-save-switch');
@@ -1524,6 +1570,9 @@ function visibleChars(){
   const hideDone=state.selectedAccount===ALL_ACCOUNTS_ID&&state.hideCompleteCharsAll&&(state.mode==='daily'||state.mode==='weekly');
   return chars.filter(ch=>{
     if(state.mode==='daily'&&state.hiddenDailyChars.has(ch.id))return state.showHiddenDailyChars;
+    if(hideDone&&state.showInactive&&state.mode==='daily'&&
+      (state.tasks[ch.id]||[]).some(t=>!t.parent_id&&isDaily(t)&&!isTaskPaused(t)&&!isActive(t)))return true;
+    if(hideDone&&state.mode==='weekly'&&state.actionMode!=='normal')return true;
     return !hideDone||!isCharCompleteForMode(ch);
   });
 }
@@ -2187,7 +2236,7 @@ async function autoResetRaidList(list){
   if(!error)stale.forEach(t=>{t.is_completed=false;t.last_completed_at=null;});
 }
 function countIsCurrent(t){
-  return !!(t.last_completed_at&&new Date(t.last_completed_at)>=getLastResetUTC(t.reset_type||'daily',t.reset_day||3));
+  return !!(t.last_completed_at&&new Date(t.last_completed_at)>=getLastResetUTC(t.reset_type||'daily',t.reset_day??3));
 }
 function effectiveCount(t){return countIsCurrent(t)?Number(t.count_current)||0:0;}
 function hasDailyQuota(t){return t&&t.count_daily_limit!=null&&Number(t.count_daily_limit)>0&&t.count_max!=null&&!t.rest_enabled;}
@@ -2229,7 +2278,7 @@ function isDone(t){
     if(current&&Number(t.count_current||0)>=max)return true;
   }
   if(t.count_max!=null&&current&&Number(t.count_current||0)>=Number(t.count_max||0))return true;
-  return !!(t.is_completed&&t.last_completed_at&&new Date(t.last_completed_at)>=getLastResetUTC(t.reset_type||'daily',t.reset_day||3));
+  return !!(t.is_completed&&t.last_completed_at&&new Date(t.last_completed_at)>=getLastResetUTC(t.reset_type||'daily',t.reset_day??3));
 }
 // KST 06:00 is UTC 21:00 on the preceding calendar day.
 function gameDate(ms=appNow().getTime()){return new Date(ms+3*3600000).toISOString().slice(0,10);}
@@ -2244,7 +2293,7 @@ function isActive(t){
   if(Array.isArray(t.active_days)&&!t.active_days.includes(new Date(getLastResetUTC('daily',3).getTime()+9*3600000).getUTCDay()))return false;
   if(t.rest_enabled&&Number(t.rest_current||0)<Number(t.rest_threshold||0))return false;
   if(Array.isArray(t.active_days)||t.activate_day==null)return true;
-  return getLastResetUTC('weekly',t.activate_day)>=getLastResetUTC(t.reset_type||'daily',t.reset_day||3);
+  return getLastResetUTC('weekly',t.activate_day)>=getLastResetUTC(t.reset_type||'daily',t.reset_day??3);
 }
 function isTaskPaused(t){return t?.is_paused===true;}
 function isTaskOrAncestorPaused(t,list,byId=null){
@@ -2263,7 +2312,13 @@ function isDaily(t){return (t.reset_type||'daily')==='daily';}
 function isWeeklyMonthly(t){return (t.reset_type||'daily')!=='daily';}
 function resetText(t){if(Array.isArray(t.active_dates))return '지정일 '+t.active_dates.join(', ');const type=t.reset_type||'daily';if(type==='daily')return Array.isArray(t.active_days)?`${[1,2,3,4,5,6,0].filter(d=>t.active_days.includes(d)).map(d=>DAYS[d]).join('·')} 06시`:'매일 06시';if(type==='monthly')return'매월 첫째 주 수요일 06시';return`매주 ${DAYS[t.reset_day??3]}요일`;}
 function taskMetaHTML(t){
-  if(Array.isArray(t.active_dates))return `<div class="task-meta"><span class="tag">지정일 · ${gameDate().slice(5).replace('-','/')}</span></div>`;
+  if(isClosingTask(t))return `<div class="task-meta"><span class="tag gold">마감 점검 · ${DAYS[t.activate_day]}요일</span></div>`;
+  if(Array.isArray(t.active_dates)){
+    const today=gameDate(),dates=t.active_dates;
+    const next=dates.find(d=>d>=today);
+    const label=next===today?'오늘':next?'다음 지정일':'마지막 지정일';
+    return `<div class="task-meta"><span class="tag" title="${esc(dates.join(', '))}">${label} · ${esc(next||dates.at(-1))}</span></div>`;
+  }
   if(Array.isArray(t.active_days))return`<div class="task-meta"><span class="tag">${resetText(t)}</span></div>`;
   if(hasDailyQuota(t)){
     const dailyMax=Math.max(1,Number(t.count_daily_limit)||1);
@@ -2302,7 +2357,12 @@ function holdTaskCardHeight(t,isExp,ownerId){
   },1000);
 }
 function shouldHideDone(t){return state.hideCompleted&&isDone(t);}
-function applyTaskFilters(list){return (list||[]).filter(t=>countsAsChild(t)&&(state.showInactive||isActive(t))&&!shouldHideDone(t));}
+function applyTaskFilters(list){
+  return (list||[]).filter(t=>!isTaskPaused(t)&&(
+    (state.mode==='weekly'&&state.actionMode!=='normal'&&isClosingTask(t))||
+    ((state.showInactive||isActive(t))&&!shouldHideDone(t))
+  ));
+}
 function applyDoneFilter(list){return (list||[]).filter(t=>!shouldHideDone(t));}
 function activeTaskRoots(list,predicate){return (list||[]).filter(t=>!t.parent_id&&!isTaskPaused(t)&&predicate(t)&&isActive(t));}
 function taskProgress(tasks){
@@ -2328,17 +2388,23 @@ function restPredictionText(t){
 }
 function saveViewScroll(mode=state.mode){
   const cardScrolls={};
+  const closing={};
+  document.querySelectorAll('.closing-scroll').forEach(el=>closing[el.dataset.scope]=[el.scrollLeft,el.scrollTop]);
   document.querySelectorAll('[data-scroll-key]').forEach(card=>{
     const body=card.querySelector('.card-body');
     if(body)cardScrolls[card.dataset.scrollKey]=body.scrollTop;
   });
-  state.viewScrolls[mode]={windowY:window.scrollY||0,cardScrolls};
+  state.viewScrolls[mode]={windowY:window.scrollY||0,cardScrolls,closing};
 }
 function restoreViewScroll(mode=state.mode){
   const saved=state.viewScrolls[mode];
   if(!saved)return;
   requestAnimationFrame(()=>{
     window.scrollTo({top:saved.windowY||0,left:0,behavior:'auto'});
+    document.querySelectorAll('.closing-scroll').forEach(el=>{
+      const pos=saved.closing?.[el.dataset.scope];
+      if(pos)el.scrollTo(...pos);
+    });
     document.querySelectorAll('[data-scroll-key]').forEach(card=>{
       const body=card.querySelector('.card-body');
       const y=saved.cardScrolls?.[card.dataset.scrollKey];
@@ -2360,6 +2426,7 @@ function render(){
   if(state.mode==='records')renderProgressRecords(content);
   else if(state.mode==='onetime')renderOneTime(content);
   else renderRecurringTasks(content);
+  if(document.getElementById('modal-closing-item').classList.contains('open'))renderClosingItem();
   restoreViewScroll(state.mode);
   state.lastRenderedMode=state.mode;
 }
@@ -2399,11 +2466,174 @@ function selectedAccounts(){
 function renderRecurringTasks(content){
   document.getElementById('mode-help').textContent='';
   const card=state.mode==='daily'?renderDailyCard:renderWeeklyCard;
-  const chars=visibleChars();
-  content.innerHTML=selectedAccounts().map(acc=>{
+  const chars=visibleChars(),accounts=selectedAccounts();
+  const closing=renderClosingPanel(accounts);
+  const all=state.selectedAccount===ALL_ACCOUNTS_ID;
+  const grids=accounts.map(acc=>{
     const cards=chars.filter(ch=>ch.account_id===acc.id).map(card).join('');
-    return `<div class="grid">${renderAccountCard(acc)}${cards}</div>`;
-  }).join('')||'<div class="empty">표시할 계정이 없습니다</div>';
+    return `<div class="grid">${renderAccountCard(acc)}${all?'':closing}${cards}</div>`;
+  }).join('');
+  content.innerHTML=(all?closing:'')+(grids||'<div class="empty">표시할 계정이 없습니다</div>');
+}
+// The existing weekday setting is the source of truth, including Sunday (0).
+function isClosingTask(t){return isWeeklyMonthly(t)&&t.activate_day!=null;}
+function inClosingPanel(t){
+  return state.mode==='weekly'&&state.actionMode==='normal'&&isClosingTask(t);
+}
+function closingTables(accounts){
+  const tables=[];
+  for(const isExp of [false,true]){
+    const owners=isExp?accounts:selectedCharsForAccount();
+    const groups=new Map(),columns=[];
+    for(const owner of owners){
+      const list=getTaskList(isExp,owner.id),tree=buildTaskTree(list);
+      let included=false;
+      function visit(t,path){
+        if(!countsAsChild(t)||path.includes(t))return;
+        if(!inClosingPanel(t)){
+          for(const child of tree.children[t.id]||[])visit(child,[...path,t]);
+          return;
+        }
+        const active=isActive(t);
+        if(!active&&!state.closingPreview)return;
+        const label=[...path,t].map(item=>item.name).join(' › ');
+        const key=JSON.stringify([t.clone_group_id||null,label,t.reset_type,t.reset_day??3,t.activate_day]);
+        if(!groups.has(key))groups.set(key,[]);
+        const matches=groups.get(key);
+        let row=matches.find(r=>!r.cells.has(owner.id));
+        if(!row){
+          row={label,isExp,task:t,cells:new Map(),index:state.closingRows.length};
+          matches.push(row);state.closingRows.push(row);
+        }
+        row.cells.set(owner.id,{owner,task:t,tree,active,isExp});
+        included=true;
+      }
+      for(const root of tree.roots)if(isWeeklyMonthly(root))visit(root,[]);
+      if(included)columns.push(owner);
+    }
+    if(columns.length)tables.push({columns,rows:[...groups.values()].flat(),isExp});
+  }
+  return tables;
+}
+function closingTableHTML({columns,rows,isExp}){
+  const scope=isExp?'계정':'캐릭터';
+  const headers=columns.map(owner=>`<th scope="col">${esc(owner.name)}</th>`).join('');
+  const body=rows.map(row=>{
+    const entries=[...row.cells.values()],done=entries.filter(c=>isDone(c.task)).length;
+    const complete=done===entries.length,label=esc(row.label);
+    const head=`<th scope="row"><div class="closing-title">
+      <button class="check square ${complete?'on':done?'partial':''}" aria-label="${label} 일괄 완료" title="미완료 ${entries.length-done}개 일괄 완료" ${complete?'disabled':''} onclick="completeClosing(${row.index})"></button>
+      ${iconImg(row.task.icon_url)}<div>${label}<small>${DAYS[row.task.activate_day]}요일 · ${done}/${entries.length}</small></div>
+    </div></th>`;
+    const cells=columns.map(owner=>{
+      const cell=row.cells.get(owner.id);
+      if(!cell)return '<td class="missing" title="등록된 숙제 없음" aria-label="해당 없음">—</td>';
+      const t=cell.task,checked=isDone(t),children=cell.tree.children[t.id]?.filter(countsAsChild);
+      const detail=children?children.filter(isDone).length+'/'+children.length:
+        hasDailyQuota(t)||t.count_max!=null||t.rest_enabled?effectiveCount(t)+'/'+(t.rest_enabled?t.rest_daily_limit||1:t.count_max):'';
+      const args=`${row.index},'${owner.id}'`;
+      return `<td class="${checked?'finished':''} ${cell.active?'':'upcoming'}">
+        <button class="check square ${checked?'on':''}" aria-pressed="${checked}" aria-label="${esc(owner.name)} ${label} ${checked?'완료 해제':'완료'}" onclick="completeClosing(${args})"></button>
+        ${detail?`<button class="closing-more" title="세부 진행 수정" onclick="openClosingItem(${args})">${detail}</button>`:''}
+        ${!cell.active?'<small>미리보기</small>':''}</td>`;
+    }).join('');
+    return `<tr>${head}${cells}</tr>`;
+  }).join('');
+  return `<div class="closing-scroll" data-scope="${scope}"><table class="closing-table" aria-label="${scope} 마감 점검">
+    <thead><tr><th scope="col">${scope} 숙제</th>${headers}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function renderClosingPanel(accounts){
+  state.closingRows=[];
+  if(state.mode!=='weekly'||state.actionMode!=='normal')return '';
+  const tables=closingTables(accounts);
+  if(!tables.length)return '';
+  const entries=state.closingRows.flatMap(row=>[...row.cells.values()]);
+  const done=entries.filter(c=>isDone(c.task)).length,complete=done===entries.length;
+  const key=[state.selectedAccount,gameDate(),state.closingPreview,complete].join(':');
+  if(state.closingFold?.key!==key)state.closingFold={key,open:!complete};
+  const open=state.closingFold.open;
+  return `<section class="closing-panel">
+    <button class="closing-head" aria-expanded="${open}" onclick="state.closingFold.open=!state.closingFold.open;render()">
+      마감 점검${state.closingPreview?'<span class="tiny">미리보기</span>':''}<span class="tag ${complete?'green':''}">${done}/${entries.length} 완료</span>
+    </button>
+    ${open?tables.map(closingTableHTML).join(''):''}
+  </section>`;
+}
+function closingLeafUpdate(t,done){
+  const max=t.rest_enabled?Math.max(1,Number(t.rest_daily_limit)||1):Number(t.count_max)||1;
+  const up={is_completed:done,last_completed_at:done?appNowIso():null};
+  if(t.rest_enabled||t.count_max!=null)up.count_current=done?max:0;
+  if(t.rest_enabled)Object.assign(up,applyRestCompletionChange(t,up.count_current));
+  if(hasDailyQuota(t)){
+    const total=effectiveCount(t),daily=effectiveDailyCount(t);
+    const delta=done?Math.min(max-total,Math.max(0,t.count_daily_limit-daily)):-1;
+    if(!delta)return null;
+    up.count_current=Math.max(0,total+delta);
+    up.count_daily_current=Math.max(0,daily+delta);
+    up.count_daily_last_reset_at=getLastResetUTC('daily',3).toISOString();
+    up.last_completed_at=up.count_current?appNowIso():null;
+    up.is_completed=up.count_current>=max;
+  }
+  return up;
+}
+async function completeClosing(index,ownerId=null){
+  const row=state.closingRows[index];
+  if(!row||state.busy.has('closing'))return;
+  const single=ownerId!=null,changes=[];
+  let limited=false;
+  for(const cell of row.cells.values()){
+    const {owner,task,tree}=cell;
+    if(single&&owner.id!==ownerId)continue;
+    const done=!isDone(task);
+    if(!single&&!done)continue;
+    if(!countsAsChild(task)||(!state.closingPreview&&!isActive(task)))continue;
+    function plan(t){
+      if(!countsAsChild(t)||isDone(t)===done)return;
+      const children=tree.children[t.id];
+      if(children){children.forEach(plan);return;}
+      const update=closingLeafUpdate(t,done);
+      if(!update||update.is_completed!==done)limited=true;
+      if(update)changes.push({t,owner,update});
+    }
+    plan(task);
+  }
+  if(!changes.length){toast(limited?'오늘 가능한 횟수를 모두 채웠습니다':'변경할 숙제가 없습니다');return;}
+  if(changes.some(({t})=>state.busy.has('task:'+t.id)))return;
+  state.busy.add('closing');
+  changes.forEach(({t})=>state.busy.add('task:'+t.id));
+  try{
+    if(!isTestMode()){
+      const {error}=await sb.rpc('apply_task_pause_atomic',{
+        p_is_expedition:row.isExp,p_changes:changes.map(({t,update})=>({id:t.id,update}))
+      });
+      if(error)throw error;
+    }
+    changes.forEach(({t,update})=>Object.assign(t,update));
+    changes.forEach(({t,owner})=>syncParentCompletionInMemory(t,getTaskList(row.isExp,owner.id)));
+    render();
+    if(limited)toast('오늘 가능한 횟수까지만 반영했습니다');
+    else if(!single)toast(row.label+' 일괄 완료');
+  }catch(error){
+    console.error('[closing]',error);toast('마감 점검 저장에 실패했습니다');
+  }finally{
+    clearBusy('closing');
+    changes.forEach(({t})=>clearBusy('task:'+t.id));
+  }
+}
+function openClosingItem(index,ownerId){
+  state.closingItem=state.closingRows[index]?.cells.get(ownerId);
+  renderClosingItem();
+  openModal('modal-closing-item');
+}
+function renderClosingItem(){
+  const {task,owner,isExp}=state.closingItem;
+  const list=getTaskList(isExp,owner.id);
+  if(!list.includes(task)||!inClosingPanel(task)||isTaskPaused(task)||(!state.closingPreview&&!isActive(task))){
+    closeModal('modal-closing-item');return;
+  }
+  const tree=buildTaskTree(list);
+  document.getElementById('closing-item-title').textContent=owner.name+' · '+task.name;
+  document.getElementById('closing-item-body').innerHTML=taskGroup(task,tree.children[task.id]||[],isExp,owner.id,0,tree,true);
 }
 const recordKinds={dispatch:'파견',frontier:'가디언 프론티어',custom:'기타'};
 async function loadProgressRecords(){
@@ -2710,7 +2940,11 @@ function buildTaskTree(list){
 }
 function renderTaskGroups(list,isExp,ownerId,predicate){
   const tree=buildTaskTree(list);
-  const roots=applyTaskFilters(tree.roots.filter(predicate));
+  const roots=applyTaskFilters(tree.roots.filter(t=>{
+    if(!predicate(t)||inClosingPanel(t))return false;
+    const children=tree.children[t.id]||[];
+    return !children.some(inClosingPanel)||children.some(child=>!isTaskPaused(child)&&!inClosingPanel(child));
+  }));
   if(!roots.length)return '<div class="empty">숙제가 없습니다</div>';
   const cards=items=>items.map((t,i)=>taskGroup(t,tree.children[t.id]||[],isExp,ownerId,i,tree)).join('');
   if(!isExp)return cards(roots);
@@ -2787,13 +3021,15 @@ function toggleAccountChildren(button,id){
 function accountTaskDragAttrs(task,ownerId){
   return `data-task-id="${task.id}" draggable="true" ondragstart="dragStart(event,'expedition_tasks','${task.id}','${ownerId}','${task.parent_id||''}')"`;
 }
-function taskGroup(t,children,isExp,ownerId,idx,tree){
+function taskGroup(t,children,isExp,ownerId,idx,tree,detail=false){
   const branch=(task,isChild,index,path=[])=>{
     if(path.includes(task.id))return '';
-    const descendants=tree?.children[task.id]||[],visible=applyTaskFilters(descendants);
-    const foldable=isExp&&!isChild&&visible.length>0;
+    const descendants=tree?.children[task.id]||[];
+    const visible=detail?descendants.filter(countsAsChild):applyTaskFilters(descendants).filter(child=>!inClosingPanel(child));
+    const foldable=!detail&&isExp&&!isChild&&visible.length>0;
     const listAttrs=foldable?` id="children-${task.id}"${state.expandedAccountTasks.has(task.id)?'':' hidden'}`:'';
-    return taskRow(task,isExp,ownerId,isChild,index,descendants,foldable)+(visible.length?`<div class="subtask-list"${listAttrs}>${visible.map((child,i)=>branch(child,true,i,[...path,task.id])).join('')}</div>`:'');
+    const childRows=visible.map((child,i)=>branch(child,true,i,[...path,task.id])).join('');
+    return taskRow(task,isExp,ownerId,isChild,index,descendants,foldable)+(visible.length?`<div class="subtask-list"${listAttrs}>${childRows}</div>`:'');
   };
   return`<div class="task-group" ${isExp?accountTaskDragAttrs(t,ownerId):''}>
     ${branch(t,false,idx)}
@@ -3009,14 +3245,15 @@ function taskRow(t,isExp,ownerId,isChild=false,idx=0,children=[],foldable=false)
   const childProgress=activeChildren.length?`하위 숙제 ${activeChildren.filter(isDone).length}/${activeChildren.length}`:'';
   const dragAttrs=isExp?(isChild?accountTaskDragAttrs(t,ownerId):''):
     `draggable="true" ondragstart="dragStart(event,'tasks','${t.id}','${ownerId}','${parentId}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'tasks','${t.id}','${ownerId}','${parentId}')"`;
-  const progress=foldable?`<button class="parent-lock" aria-expanded="${state.expandedAccountTasks.has(t.id)}" aria-controls="children-${t.id}" onclick="toggleAccountChildren(this,'${t.id}')">${childProgress}</button>`:`<span class="parent-lock">${childProgress||'하위 숙제 0/0'}</span>`;
+  const progressText=childProgress||'하위 숙제 0/0';
+  const progress=foldable?`<button class="parent-lock" aria-expanded="${state.expandedAccountTasks.has(t.id)}" aria-controls="children-${t.id}" onclick="toggleAccountChildren(this,'${t.id}')">${progressText}</button>`:`<span class="parent-lock">${progressText}</span>`;
   return`<div class="task-row ${quota?'quota-task':''} ${done?'done':''} ${inactive?'inactive':''}" id="task-${t.id}" ${dragAttrs}>
     <div class="task-main ${isChild?'child':''}">
       <div class="task-title">${iconImg(t.icon_url)}<span>${esc(t.name)}</span><span class="title-actions"><button class="mini-btn action-only action-copy" title="복제" onclick="openCopyTask('${t.id}',${isExp},'${ownerId}')">복제</button><button class="mini-btn action-only action-edit" title="수정" onclick="openEditTask('${t.id}',${isExp},'${ownerId}')">수정</button>${!isChild?`<button class="mini-btn action-only action-child" title="하위 숙제 추가" onclick="openCreateSubTask('${t.id}',${isExp},'${ownerId}')">하위 추가</button>`:''}<button class="mini-btn action-only action-pause" title="완료 집계와 초기화에서 제외" onclick="setTaskPaused('${t.id}',${isExp},'${ownerId}',true)">중지</button><button class="mini-btn danger action-only action-delete" title="삭제" onclick="smartDeleteTask('${t.id}',${isExp},'${ownerId}')">삭제</button></span></div>
       ${taskMetaHTML(t)}
     </div>
-    <div class="task-control">${children.length?progress:quota?quotaControl(t,isExp,ownerId):rest?restCountButtons(t,isExp,ownerId):step?stepDots(t,isExp,ownerId):`<button class="check square ${done?'on':''}" aria-label="숙제 체크" onclick="toggleTask('${t.id}',${isExp},'${ownerId}')"></button>`}</div>
-    ${rest?`<div class="task-rest-span">${restBox(t,isExp,ownerId)}</div>`:''}
+    <div class="task-control">${children.length?progress:!onTaskDate(t)?'<button class="check square" disabled title="지정일에 체크 가능" aria-label="지정일 대기"></button>':quota?quotaControl(t,isExp,ownerId):rest?restCountButtons(t,isExp,ownerId):step?stepDots(t,isExp,ownerId):`<button class="check square ${done?'on':''}" aria-label="숙제 체크" onclick="toggleTask('${t.id}',${isExp},'${ownerId}')"></button>`}</div>
+    ${rest&&onTaskDate(t)?`<div class="task-rest-span">${restBox(t,isExp,ownerId)}</div>`:''}
   </div>`;
 }
 function stepDots(t,isExp,ownerId){

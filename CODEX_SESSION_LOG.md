@@ -3362,3 +3362,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - 전체 계정에 공통인 슬롯별 이름·아이콘과 개인별 메인·주간·최고·최초 보상 단계를 분리했다. 기존 이미지 선택기를 연결하고 메인 단계 버튼을 데스크톱 21px, 모바일 24px로 조정했다.
 - tools/test-account-panels-and-records.js에서 기존 이름 이관, 반복 적용, 충돌 롤백, 아이콘 선택 및 표시, 캐릭터 간 독립성, 주간 초기화를 검증했다. 운영 DB에는 20261225_guardian_catalog.sql을 별도로 적용해야 한다.
+
+### 마감 점검 및 지정일 비활성 표시
+
+- 주간/월간 탭에서 기존 activate_day가 있는 주간·월간 숙제를 마감 점검 표로 분리했다. 선택 계정/전체, 미리보기, 행 일괄 완료와 개별 해제, 세부 진행 및 완료 시 접기를 지원한다. 기존 apply_task_pause_atomic을 재사용하고 테스트 모드에서는 저장하지 않는다.
+- 날짜 지정 항목을 비활성 보기에서 확인할 수 있도록 표시와 활성 판정을 분리했다. 일요일 초기화 값 0을 유지한다.
+- tools/test-closing-review.js, tools/test-account-panels-and-records.js, tools/test-task-active-days.js를 격리 Edge 및 로컬 PGlite에서 실행했다. 체크 요청은 모의 RPC로 검증했다. 추가 SQL과 운영 DB 변경은 없다.

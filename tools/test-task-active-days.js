@@ -118,7 +118,11 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       state.showInactive=true;state.hideCompleted=false;
       const boundaries=['05T05:59','05T06:00','06T05:59','06T06:00','07T06:00','08T06:00'].map(day=>{
         localStorage.setItem('la_test_now',String(Date.parse('2026-11-'+day+':00+09:00')));
-        render();return [!!document.getElementById('task-'+t.id),edge(t)];
+        state.showInactive=false;render();
+        const visible=!!document.getElementById('task-'+t.id);
+        state.showInactive=true;render();
+        const card=document.getElementById('task-'+t.id);
+        return [visible,edge(t),!!card,card?.querySelector('.check')?.disabled];
       });
       const parent={id:'parent',name:'이벤트',reset_type:'daily'},sibling={id:'other',name:'일반',parent_id:'parent',reset_type:'daily',is_completed:true,last_completed_at:appNowIso()};
       state.expTasks.a.push(parent,sibling);t.parent_id=parent.id;render();
@@ -128,7 +132,7 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       return {boundaries,done,dates:t.active_dates};
     },edgeActive);
     assert.deepEqual(dates.dates,['2026-11-05','2026-11-07']);assert.ok(dates.done);
-    assert.deepEqual(dates.boundaries,[false,true,true,false,true,false].map(v=>[v,v]));
+    assert.deepEqual(dates.boundaries,[false,true,true,false,true,false].map(v=>[v,v,true,!v]));
     assert.equal(await page.locator('#task-date-list button').count(),2);
     await page.locator('#task-date-list button').first().click();
     await page.locator('#task-submit-btn').click();
