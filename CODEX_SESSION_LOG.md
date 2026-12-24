@@ -3351,3 +3351,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 일일·주간/월간 계정 숙제 카드를 상단 정렬하고, 하위 숙제는 진행률 버튼으로 펼치거나 접도록 했다. 펼친 목록은 브라우저에 저장한다.
 - 계정은 헤더에서, 숙제는 카드에서 끌도록 분리했다. 여러 열에서는 좌우, 한 열 및 하위 목록에서는 상하 삽입선을 표시한다. 기존 정렬 RPC에 같은 계정·부모의 전체 순서를 전달하되 다른 주기와 숨긴 항목의 위치를 보존한다.
 - tools/test-account-panels-and-records.js 격리 Edge에서 1440/800/390px 배치, 하위 항목 이동, 저장 실패, 테스트 모드 및 주간·월간 정렬 검증 통과. 운영 DB 변경 없음.
+
+## 2026-12-24 - 가디언 프론티어, 날짜 지정 및 원정대 분리
+
+- 캐릭터 주간 재화 UI 및 조회를 가디언 3개와 메인 선택으로 교체했다. 수요일 KST 06시 주차 키로 주간 단계만 초기화하고 최고와 최초 보상 단계를 보존한다. 기존 currencies 데이터와 계정별 시즌 기록은 건드리지 않았다.
+- 일일 날짜 지정 및 관리 필터, 복제·그룹 설정과 미개최일 제외를 추가했다. 계정 숙제는 일반/하위 포함으로 나누고 정렬 대상을 구역별로 한정했다.
+- tools/test-account-panels-and-records.js 및 tools/test-task-active-days.js 격리 Edge/PGlite 통과. 운영 반영 시 20261224_guardian_frontier_dates.sql 실행 및 send-homework-discord 재배포가 필요하다. 운영 데이터 수정 및 배포는 하지 않았다.

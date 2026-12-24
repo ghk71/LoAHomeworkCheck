@@ -21,6 +21,9 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
     await db.exec(schema.slice(schema.indexOf('create or replace function apply_task_pause_atomic('),schema.indexOf('-- Run after 20261001_task_group_settings.sql.')));
     await db.exec(fs.readFileSync('supabase/migrations/20261008_task_batch_workflow.sql','utf8'));
     await db.exec(migration);await db.exec(migration);
+    const datesSql=fs.readFileSync('supabase/migrations/20261224_guardian_frontier_dates.sql','utf8');
+    assert.ok(schema.replaceAll('\r','').includes(datesSql.trim().replaceAll('\r','')));
+    await db.exec(datesSql);await db.exec(datesSql);
     const a=(await db.query("insert into accounts(name) values ('A') returning id")).rows[0].id;
     const b=(await db.query("insert into accounts(name) values ('B') returning id")).rows[0].id;
     const c=(await db.query("insert into characters(name,account_id) values ('C',$1) returning id",[a])).rows[0].id;
@@ -34,9 +37,17 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       const changed=(await db.query(`select * from ${table} where id=$1`,[row.id])).rows[0];
       assert.deepEqual(changed.active_days,[5,0,2]);assert.equal(changed.is_completed,true);
       for(const days of [[],[7],[null]])await assert.rejects(()=>db.query(`update ${table} set active_days=$1 where id=$2`,[days,row.id]));
+      const dated={name:'핫타임',reset_type:'daily',active_dates:['2026-11-05','2026-11-07']};
+      const event=(await db.query('select task_insert_node($1,$2,null,pg_catalog.gen_random_uuid(),$3) r',[exp,owner,JSON.stringify(dated)])).rows[0].r;
+      assert.deepEqual(event.active_dates,dated.active_dates);
+      await assert.rejects(()=>db.query(`update ${table} set active_days=array[1] where id=$1`,[event.id]));
+      await db.query('select save_task_settings_atomic($1,$2,$3,$4)',[exp,event.id,event.clone_group_id,JSON.stringify({...dated,active_dates:['2026-11-08']})]);
+      assert.deepEqual((await db.query(`select to_json(active_dates) d from ${table} where id=$1`,[event.id])).rows[0].d,['2026-11-08']);
       if(exp){
         await db.query('select clone_task_tree_atomic(true,$1,$2)',[row.id,[b]]);
         assert.deepEqual((await db.query('select active_days from expedition_tasks where account_id=$1',[b])).rows[0].active_days,[5,0,2]);
+        await db.query('select clone_task_tree_atomic(true,$1,$2)',[event.id,[b]]);
+        assert.deepEqual((await db.query('select to_json(active_dates) d from expedition_tasks where account_id=$1 and name=$2',[b,dated.name])).rows[0].d,['2026-11-08']);
       }
     }
     const old=[],legacyOwner=(await db.query("insert into accounts(name) values ('Legacy') returning id")).rows[0].id;
@@ -56,6 +67,7 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>r.fulfill({contentType:r.request().url()==='http://localhost/index.html'?'text/html':'text/javascript',body:r.request().url()==='http://localhost/index.html'?html:r.request().url().includes('supabase.min.js')?'window.supabase={createClient:()=>({})}':''}));
     await page.goto('http://localhost/index.html');
+    page.setDefaultTimeout(5000);
     await page.evaluate(()=>{
       state.accounts=[{id:'a',name:'계정'}];state.chars=[];state.tasks={};state.expTasks={a:[]};state.selectedAccount='a';state.mode='daily';
       document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');
@@ -92,6 +104,35 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       return results;
     },edgeActive);
     assert.ok(parity.every(Boolean),'weekday/Discord/rest/legacy parity');
+    await page.evaluate(()=>openCreateTask('account','a','weekly'));
+    await page.locator('#task-name').fill('핫타임');
+    await page.locator('#task-dates-enabled').check();
+    assert.equal(await page.locator('#task-reset').inputValue(),'daily');
+    await page.locator('#task-date-input').fill('2026-11-07');
+    await page.getByRole('button',{name:'날짜 추가',exact:true}).click();
+    await page.locator('#task-date-input').fill('2026-11-05');
+    await page.locator('#task-submit-btn').click();await page.locator('#task-draft-save').click();
+    const dates=await page.evaluate(source=>{
+      const edge=new Function('getLastResetUTC',source+';return isActive;')(getLastResetUTC);
+      const t=state.expTasks.a.find(t=>t.name==='핫타임');
+      state.showInactive=true;state.hideCompleted=false;
+      const boundaries=['05T05:59','05T06:00','06T05:59','06T06:00','07T06:00','08T06:00'].map(day=>{
+        localStorage.setItem('la_test_now',String(Date.parse('2026-11-'+day+':00+09:00')));
+        render();return [!!document.getElementById('task-'+t.id),edge(t)];
+      });
+      const parent={id:'parent',name:'이벤트',reset_type:'daily'},sibling={id:'other',name:'일반',parent_id:'parent',reset_type:'daily',is_completed:true,last_completed_at:appNowIso()};
+      state.expTasks.a.push(parent,sibling);t.parent_id=parent.id;render();
+      const done=isDone(parent);
+      delete t.parent_id;state.expTasks.a=state.expTasks.a.filter(x=>x!==parent&&x!==sibling);render();
+      openEditTask(t.id,true,'a');
+      return {boundaries,done,dates:t.active_dates};
+    },edgeActive);
+    assert.deepEqual(dates.dates,['2026-11-05','2026-11-07']);assert.ok(dates.done);
+    assert.deepEqual(dates.boundaries,[false,true,true,false,true,false].map(v=>[v,v]));
+    assert.equal(await page.locator('#task-date-list button').count(),2);
+    await page.locator('#task-date-list button').first().click();
+    await page.locator('#task-submit-btn').click();
+    assert.deepEqual(await page.evaluate(()=>state.expTasks.a.find(t=>t.name==='핫타임').active_dates),['2026-11-07']);
     await page.evaluate(id=>openEditTask(id,true,'a'),row.id);
     assert.equal(await page.locator('#task-days-enabled').isChecked(),true);
     await page.locator('#task-days-wrap').getByRole('button',{name:'필드보스',exact:true}).click();

@@ -77,7 +77,12 @@ function getResetBoundariesSince(task: any, latest: Date) {
     stack.unshift(new Date(b));
     b = getPreviousResetBoundary(type, b);
   }
-  return stack.filter((x) => x > cursor && x <= latest && (!Array.isArray(task.active_days) || task.active_days.includes(new Date(x.getTime() - 1 + 3 * 3600000).getUTCDay())));
+  return stack.filter((x) => {
+    const previousGameDay = new Date(x.getTime() - 1 + 3 * 3600000);
+    return x > cursor && x <= latest &&
+      (!Array.isArray(task.active_dates) || task.active_dates.includes(previousGameDay.toISOString().slice(0, 10))) &&
+      (!Array.isArray(task.active_days) || task.active_days.includes(previousGameDay.getUTCDay()));
+  });
 }
 
 function effectiveRestCurrent(task: any) {
@@ -110,6 +115,7 @@ function isDone(task: any) {
 }
 
 function isActive(task: any) {
+  if (Array.isArray(task.active_dates) && !task.active_dates.includes(new Date(getLastResetUTC("daily").getTime() + 9 * 3600000).toISOString().slice(0, 10))) return false;
   if (Array.isArray(task.active_days) && !task.active_days.includes(new Date(getLastResetUTC("daily").getTime() + 9 * 3600000).getUTCDay())) return false;
   if (task.rest_enabled && effectiveRestCurrent(task) < Number(task.rest_threshold || 0)) return false;
   if (Array.isArray(task.active_days) || task.activate_day == null) return true;
@@ -133,7 +139,7 @@ function sortRows(rows: any[]) {
 }
 
 function incompleteRootLabels(rows: any[], predicate: (task: any) => boolean) {
-  const filtered = rows.filter((task) => task.is_paused !== true && predicate(task));
+  const filtered = rows.filter((task) => task.is_paused !== true);
   const childrenByParent = new Map<string, any[]>();
   for (const task of filtered) {
     if (!task.parent_id) continue;
@@ -141,10 +147,12 @@ function incompleteRootLabels(rows: any[], predicate: (task: any) => boolean) {
     childrenByParent.get(task.parent_id)!.push(task);
   }
   const labels: string[] = [];
-  for (const root of sortRows(filtered.filter((task) => !task.parent_id))) {
-    if (!isActive(root) || isDone(root)) continue;
-    const children = sortRows((childrenByParent.get(root.id) || []).filter(isActive));
+  for (const root of sortRows(filtered.filter((task) => !task.parent_id && predicate(task)))) {
+    if (!isActive(root)) continue;
+    const allChildren = childrenByParent.get(root.id) || [];
+    const children = sortRows(allChildren.filter(isActive));
     const incompleteChildren = children.filter((child) => !isDone(child));
+    if (allChildren.some((child) => child.active_dates) ? !incompleteChildren.length : isDone(root)) continue;
     if (children.length && incompleteChildren.length) {
       labels.push(`${root.name}(${incompleteChildren.map((child) => child.name).join(", ")})`);
     } else {

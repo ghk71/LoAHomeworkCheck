@@ -120,7 +120,7 @@ body.manage-active .mode-done{display:inline-flex}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px;align-items:start}
 .char-card,.account-card{background:linear-gradient(180deg,rgba(29,34,42,.98),rgba(24,28,35,.98));border:1px solid var(--line);border-radius:8px;overflow:hidden;max-height:600px;min-height:0;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(255,255,255,.045) inset}
 .char-card.done{border-color:rgba(40,229,154,.42);box-shadow:inset 0 0 0 1px rgba(40,229,154,.12),0 0 0 1px rgba(40,229,154,.04)}
-.char-card[draggable=true],.account-card[draggable=true],.task-row[draggable=true],.raid-row[draggable=true],.currency-row[draggable=true],.note-row[draggable=true]{cursor:grab}
+.char-card[draggable=true],.account-card[draggable=true],.task-row[draggable=true],.raid-row[draggable=true],.note-row[draggable=true]{cursor:grab}
 .drag-over{outline:2px solid rgba(34,211,238,.55);outline-offset:2px}
 .char-head{height:58px;padding:10px 12px;background:linear-gradient(135deg,rgba(39,47,58,.86),rgba(31,38,48,.86));display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);flex:none;min-width:0}
 .char-card.hot .char-head{background:linear-gradient(135deg,rgba(30,117,133,.28),rgba(64,72,92,.28))}
@@ -150,14 +150,14 @@ body.manage-active .mode-done{display:inline-flex}
 .card-body::-webkit-scrollbar-thumb{background:rgba(174,182,194,.34);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
 .card-body::-webkit-scrollbar-track{background:transparent}
 .card-main{display:grid;gap:10px;min-width:0}
-.card-section,.currency-block,.collapse-block{border:1px solid rgba(197,207,220,.13);background:linear-gradient(180deg,rgba(27,32,39,.82),rgba(23,27,34,.82));border-radius:8px;padding:10px}
+.card-section,.collapse-block{border:1px solid rgba(197,207,220,.13);background:linear-gradient(180deg,rgba(27,32,39,.82),rgba(23,27,34,.82));border-radius:8px;padding:10px}
 .section-label{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;color:#b7d8fb;font-size:.86rem;font-weight:950;letter-spacing:.01em}
 .card-section .task-group,.account-card .task-group{position:relative;border:1px solid rgba(197,207,220,.13);background:linear-gradient(180deg,rgba(31,36,44,.92),rgba(25,30,37,.92));border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:inset 3px 0 0 rgba(34,211,238,.18)}
 .card-section .task-group:last-child,.account-card .task-group:last-child{margin-bottom:0}
 .card-section .task-group:hover,.account-card .task-group:hover{border-color:rgba(34,211,238,.24);background:linear-gradient(180deg,rgba(35,42,51,.98),rgba(29,34,42,.98))}
 .card-section .task-group>.task-row,.account-card .task-group>.task-row{padding:0;border-bottom:0}
-.task-row,.raid-row,.currency-row,.note-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-.task-row:last-child,.raid-row:last-child,.currency-row:last-child,.note-row:last-child{border-bottom:0}
+.task-row,.raid-row,.note-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.task-row:last-child,.raid-row:last-child,.note-row:last-child{border-bottom:0}
 .task-row.done,.raid-row.done{opacity:.48}
 .task-row.done .task-title,.raid-row.done .task-title{text-decoration:line-through}
 .task-row.inactive{opacity:.56;filter:grayscale(.55)}
@@ -176,6 +176,9 @@ body.manage-active .mode-done{display:inline-flex}
 .task-title>span:not(.title-actions){min-width:0;overflow:hidden;text-overflow:ellipsis}
 .task-icon{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;overflow:hidden;flex:none}
 .task-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;color:var(--dim);font-size:.69rem}
+.task-date-list{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin-top:6px}
+.task-date-list .mini-btn{height:28px;color:var(--accent)}
+#task-date-input{width:min(100%,180px)}
 .task-days{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .task-days label{display:flex;align-items:center;gap:5px;padding:8px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
 .task-days label:has(input:checked){background:var(--panel);border-color:var(--accent)}
@@ -249,16 +252,29 @@ body.manage-active .mode-done{display:inline-flex}
 .integrity-row.err{border-color:rgba(255,93,108,.30);background:rgba(255,93,108,.075)}
 .integrity-title{font-weight:950;color:#edf6ff}
 .integrity-detail{color:var(--muted);font-size:.74rem;line-height:1.45}
-.currency-row{grid-template-columns:1fr auto}
-.currency-block.collapsed .currency-items,.collapse-block.collapsed .collapse-items{display:none}
+.collapse-block.collapsed .collapse-items{display:none}
 .section-toggle{height:24px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font-size:.7rem;font-weight:860;padding:0 8px}
 .section-toggle:hover{border-color:rgba(34,211,238,.38);color:#bff6ff}
 .section-actions{display:inline-flex;align-items:center;gap:6px}
-.curr-main{display:flex;align-items:center;gap:7px;min-width:0}
-.curr-name{font-weight:820;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.curr-edit{display:flex;align-items:center;gap:7px}
-.curr-amount{min-width:34px;text-align:center;color:var(--text);font-weight:950;font-size:.92rem}
-.curr-actions{display:flex;gap:4px;align-items:center}
+.guardian-week{display:flex;align-items:center;gap:6px;padding:8px;background:rgba(34,211,238,.06);border-radius:6px;flex-wrap:wrap}
+.guardian-name{flex:1;min-width:64px;overflow-wrap:anywhere;font-weight:850}
+.guardian-week small{display:block;color:var(--accent);font-size:.7rem}
+.guardian-step{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.guardian-grid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 12px;align-items:center;margin-top:9px;font-size:.78rem;font-variant-numeric:tabular-nums}
+.guardian-grid>span:nth-child(3n+1){overflow-wrap:anywhere}
+.guardian-grid>span:not(:nth-child(3n+1)){text-align:right}
+.guardian-grid .main,.guardian-grid .main button{color:var(--gold);font-weight:900}
+.guardian-grid .mini-btn{margin-right:6px;min-width:27px}
+.guardian-form{display:grid;grid-template-columns:minmax(130px,1fr) repeat(3,minmax(68px,86px));gap:8px;align-items:end}
+.guardian-form+.guardian-form{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.guardian-choice{display:flex;gap:6px;align-items:center;min-width:0}
+.guardian-choice label{display:grid;justify-items:center;gap:3px;color:var(--muted);font-size:.72rem;flex:none}
+.guardian-form .input{min-width:0;padding:6px}
+.guardian-form input[type=radio]{width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:560px){
+  .guardian-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .guardian-form .guardian-choice{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+}
 .raid-title{display:flex;gap:6px;align-items:center;font-weight:900;min-width:0}
 .raid-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diff{font-weight:850}
@@ -369,7 +385,7 @@ body.manage-active .mode-done{display:inline-flex}
 .party-link-slot .slot-name{font-weight:820}
 .raid-row{border-radius:7px;padding:9px 8px;margin:0 -2px}
 .raid-row.unlinked{border:1px solid rgba(255,93,108,.32);background:linear-gradient(90deg,rgba(255,93,108,.13),rgba(255,255,255,.018));box-shadow:inset 3px 0 0 rgba(255,93,108,.78)}
-.raid-row:hover,.task-row:hover,.currency-row:hover,.note-row:hover{background:rgba(255,255,255,.025)}
+.raid-row:hover,.task-row:hover,.note-row:hover{background:rgba(255,255,255,.025)}
 .raid-row.unlinked:hover{background:linear-gradient(90deg,rgba(255,93,108,.18),rgba(255,255,255,.035))}
 .preset-list{display:grid;gap:8px;max-height:58vh;overflow:auto}
 .preset-group{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(255,255,255,.025)}
@@ -406,6 +422,16 @@ body.manage-active .mode-done{display:inline-flex}
 .grid+.grid{margin-top:26px}
 .account-card{grid-column:1/-1;min-width:0}
 .account-card .card-body{grid-template-columns:minmax(0,1fr)}
+.account-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.account-lane{min-width:0}
+.account-lane:only-child{grid-column:1/-1}
+.account-lane+.account-lane{border-left:1px solid var(--line);padding-left:16px}
+.account-lane h4{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:var(--muted);font-size:.78rem}
+.account-lane h4 span{color:var(--accent)}
+@media(max-width:760px){
+  .account-columns{grid-template-columns:minmax(0,1fr);gap:12px}
+  .account-lane+.account-lane{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}
+}
 .account-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));align-items:start}
 .account-head[draggable],.account-tiles>.task-group{cursor:grab}
 .account-tiles img{pointer-events:none;-webkit-user-drag:none}
@@ -640,7 +666,14 @@ body.manage-active .mode-done{display:inline-flex}
             <div class="field"><label>숙제 명</label><input id="task-name" class="input" placeholder="예: 쿠르잔 전선"></div>
             <div class="field"><label>초기화 주기</label><select id="task-reset" class="select" onchange="syncCreateReset()"><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매월</option></select></div>
             <div class="field" id="task-reset-day-wrap"><label>초기화 요일</label><select id="task-reset-day" class="select"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3" selected>수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div>
-            <div class="field full"><label><input type="checkbox" id="task-days-enabled" onchange="syncCreateActivate()"> 개최 요일 지정</label><div id="task-days-wrap" class="hidden"><div class="task-days"><label><input type="checkbox" value="1">월</label><label><input type="checkbox" value="2">화</label><label><input type="checkbox" value="3">수</label><label><input type="checkbox" value="4">목</label><label><input type="checkbox" value="5">금</label><label><input type="checkbox" value="6">토</label><label><input type="checkbox" value="0">일</label></div><div class="task-days"><button type="button" class="btn" onclick="setTaskDays([4,6,0,1])">카오스게이트</button><button type="button" class="btn" onclick="setTaskDays([5,0,2])">필드보스</button></div></div></div>
+            <div class="field full"><label><input type="checkbox" id="task-days-enabled" onchange="syncCreateActivate(this)"> 개최 요일 지정</label><div id="task-days-wrap" class="hidden"><div class="task-days"><label><input type="checkbox" value="1">월</label><label><input type="checkbox" value="2">화</label><label><input type="checkbox" value="3">수</label><label><input type="checkbox" value="4">목</label><label><input type="checkbox" value="5">금</label><label><input type="checkbox" value="6">토</label><label><input type="checkbox" value="0">일</label></div><div class="task-days"><button type="button" class="btn" onclick="setTaskDays([4,6,0,1])">카오스게이트</button><button type="button" class="btn" onclick="setTaskDays([5,0,2])">필드보스</button></div></div></div>
+            <div class="field full" id="task-date-field">
+              <label><input type="checkbox" id="task-dates-enabled" onchange="syncCreateActivate(this)"> 날짜 지정 · 일일 숙제 (06시 ~ 다음 날 06시)</label>
+              <div id="task-dates-wrap" class="hidden">
+                <div class="task-days"><input id="task-date-input" class="input" type="date" aria-label="개최 날짜" min="1000-01-01" max="9999-12-31"><button class="btn" type="button" onclick="addTaskDate()">날짜 추가</button></div>
+                <div class="task-date-list" id="task-date-list"></div>
+              </div>
+            </div>
             <div class="field full" id="task-activate-legacy"><label><input type="checkbox" id="task-activate-enabled" onchange="syncCreateActivate()"> 활성화 요일 사용</label></div>
             <div class="field hidden" id="task-activate-wrap"><label>활성화 요일</label><select id="task-activate-day" class="select"><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></div>
           </div>
@@ -827,7 +860,7 @@ body.manage-active .mode-done{display:inline-flex}
         <div class="field"><label>전투력</label><input id="character-combat" class="input" type="number" step="1"></div>
         <div class="field full"><label><input type="checkbox" id="character-azena"> 아제나의 축복 적용</label><div class="tiny">체크하면 캐릭터 카드에 아제나 축복 아이콘이 표시됩니다.</div></div>
         <div class="field full"><label><input type="checkbox" id="character-show-raid" checked> 레이드 현황 표시</label></div>
-        <div class="field full"><label><input type="checkbox" id="character-show-currency" checked> 재화 현황 표시</label></div>
+        <div class="field full"><label><input type="checkbox" id="character-show-guardian" checked> 가디언 프론티어 표시</label></div>
         <div class="field full"><label><input type="checkbox" id="character-show-note" checked> 커스텀 노트 표시</label></div>
       </div>
     </div>
@@ -874,18 +907,12 @@ body.manage-active .mode-done{display:inline-flex}
   </div>
 </div>
 
-<div class="overlay" id="modal-currency">
-  <div class="modal" style="width:min(520px,100%)">
-    <div class="modal-head"><div><div class="modal-title" id="currency-modal-title">재화 추가</div><div class="tiny" id="currency-modal-sub"></div></div><button class="btn" onclick="closeModal('modal-currency')">닫기</button></div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="field"><label>재화명</label><input id="currency-name" class="input"></div>
-        <div class="field"><label>수량</label><input id="currency-amount" class="input" type="number"></div>
-        <div class="field full"><label>아이콘</label><div class="icon-control"><div class="icon-preview" id="currency-icon-preview">돈</div><button class="btn" onclick="openCurrencyIconPicker()">선택</button><button class="btn" onclick="setCurrencyIcon(null)">제거</button></div></div>
-      </div>
-    </div>
-    <div class="modal-foot"><button class="btn danger" id="currency-delete-btn" onclick="deleteCurrencyFromModal()">삭제</button><button class="btn" onclick="closeModal('modal-currency')">취소</button><button class="btn primary" onclick="saveCurrencyModal()">저장</button></div>
-  </div>
+<div class="overlay" id="modal-guardian">
+  <form class="modal" style="width:min(630px,100%)" onsubmit="event.preventDefault();saveGuardianEditor()">
+    <div class="modal-head"><div><div class="modal-title">가디언 프론티어</div><div class="tiny" id="guardian-character"></div></div><button class="btn" type="button" onclick="closeModal('modal-guardian')">닫기</button></div>
+    <div class="modal-body" id="guardian-fields"></div>
+    <div class="modal-foot"><button class="btn" type="button" onclick="closeModal('modal-guardian')">취소</button><button class="btn primary" type="submit">저장</button></div>
+  </form>
 </div>
 
 <div class="overlay" id="modal-note-viewer">
@@ -963,7 +990,7 @@ body.manage-active .mode-done{display:inline-flex}
     <div class="task-manager-filters">
       <div class="field task-manager-search"><label for="task-catalog-search">검색</label><input class="input" id="task-catalog-search" type="search" placeholder="숙제 · 캐릭터 · 계정" oninput="renderTaskCatalog()"></div>
       <div class="field"><label for="task-catalog-scope">대상</label><select class="select" id="task-catalog-scope" onchange="renderTaskCatalog()"><option value="all">전체 숙제</option><option value="char">캐릭터 숙제</option><option value="account">계정 숙제</option></select></div>
-      <div class="field"><label for="task-catalog-kind">묶음</label><select class="select" id="task-catalog-kind" onchange="renderTaskCatalog()"><option value="linked">복제 그룹</option><option value="all">개별 숙제 포함</option><option value="single">개별 숙제만</option></select></div>
+      <div class="field"><label for="task-catalog-kind">묶음</label><select class="select" id="task-catalog-kind" onchange="renderTaskCatalog()"><option value="linked">복제 그룹</option><option value="all">개별 숙제 포함</option><option value="single">개별 숙제만</option><option value="dates">날짜 지정 숙제</option></select></div>
     </div>
     <div class="modal-body"><div class="task-catalog-list" id="task-catalog-list"></div></div>
     <div class="modal-foot"><div class="task-catalog-controls"><button class="btn" onclick="expandTaskCatalog(true)">모두 펼치기</button><button class="btn" onclick="expandTaskCatalog(false)">모두 접기</button></div><button class="btn" onclick="closeModal('modal-task-catalog')">닫기</button></div>
@@ -1072,7 +1099,6 @@ const state={
   oneTimeTasks:{character:{},account:{}},
   oneTimeAvailable:true,
   raidTasks:{},
-  currencies:{},
   notes:{},
   presets:{},
   raidGroupSettings:{},
@@ -1084,7 +1110,7 @@ const state={
   expandedAccountTasks:new Set(safeJson('la_expanded_account_tasks',[])),
   showHiddenDailyChars:false,
   showHiddenAccounts:false,
-  collapsedCurrency:new Set(safeJson('la_redesign_collapsed_currency',[])),
+  collapsedGuardian:new Set(safeJson('la_collapsed_guardian',[])),
   collapsedRaid:new Set(safeJson('la_redesign_collapsed_raid',[])),
   collapsedNotes:new Set(safeJson('la_redesign_collapsed_notes',[])),
   hideCompleted:localStorage.getItem('la_redesign_hide_done')==='1',
@@ -1103,9 +1129,7 @@ const state={
   raidAddCharId:null,
   editAccountId:null,
   editCharacterId:null,
-  editCurrencyId:null,
-  editCurrencyCharId:null,
-  currencyIconUrl:null,
+  guardianEdit:null,
   viewNoteId:null,
   viewNoteCharId:null,
   editBlocks:[],
@@ -1358,10 +1382,9 @@ async function sendDiscordHomeworkSummary(){
 async function loadAccountData(){
   const charIds=state.chars.map(c=>c.id);
   const accIds=state.accounts.map(a=>a.id);
-  const [taskRes,raidRes,currencyRes,noteRes,expRes,oneCharRes,oneAccRes]=await Promise.all([
+  const [taskRes,raidRes,noteRes,expRes,oneCharRes,oneAccRes]=await Promise.all([
     fetchRowsByOwner('tasks','character_id',charIds),
     fetchRowsByOwner('raid_tasks','character_id',charIds),
-    fetchRowsByOwner('currencies','character_id',charIds),
     fetchRowsByOwner('custom_popups','character_id',charIds),
     fetchRowsByOwner('expedition_tasks','account_id',accIds),
     fetchOneTimeRows('character',charIds),
@@ -1372,7 +1395,6 @@ async function loadAccountData(){
   state.raidTasks={};
   Object.entries(raidRes.buckets||{}).forEach(([charId,rows])=>{state.raidTasks[charId]=(rows||[]).filter(t=>!t.temp_week_start_date||t.temp_week_start_date===raidWeek);});
   const currentRaidRows=(raidRes.rows||[]).filter(t=>!t.temp_week_start_date||t.temp_week_start_date===raidWeek);
-  state.currencies=currencyRes.buckets;
   state.notes=noteRes.buckets;
   state.expTasks=expRes.buckets;
   state.oneTimeTasks={character:oneCharRes.buckets,account:oneAccRes.buckets};
@@ -1898,7 +1920,7 @@ async function setTaskPaused(id,isExp,ownerId,paused=true){
     if(!parentId)return;
     const parent=list.find(row=>row.id===parentId),children=list.filter(row=>row.parent_id===parentId);
     if(!parent||!children.length)return;
-    const activeChildren=children.filter(row=>!isTaskPaused(row));
+    const activeChildren=children.filter(countsAsChild);
     const done=activeChildren.length>0&&activeChildren.every(isDone);
     queueChange(parent,{is_completed:done,last_completed_at:done?appNowIso():null});
   };
@@ -1944,9 +1966,10 @@ async function toggleHideAccount(event,id){
   render();
   renderAccountSettings();
 }
-function toggleCurrencyCollapse(charId){
-  if(state.collapsedCurrency.has(charId))state.collapsedCurrency.delete(charId);else state.collapsedCurrency.add(charId);
-  localStorage.setItem('la_redesign_collapsed_currency',JSON.stringify([...state.collapsedCurrency]));
+function toggleGuardianCollapse(id){
+  const set=state.collapsedGuardian;
+  if(set.has(id))set.delete(id);else set.add(id);
+  localStorage.setItem('la_collapsed_guardian',JSON.stringify([...set]));
   render();
 }
 function toggleSectionCollapse(kind,charId){
@@ -1958,18 +1981,11 @@ function toggleSectionCollapse(kind,charId){
 }
 function collapseAllSections(){
   const chars=visibleChars().map(c=>c.id);
-  if(state.mode==='daily'){
-    const allCollapsed=chars.every(id=>state.collapsedCurrency.has(id));
-    chars.forEach(id=>allCollapsed?state.collapsedCurrency.delete(id):state.collapsedCurrency.add(id));
-    localStorage.setItem('la_redesign_collapsed_currency',JSON.stringify([...state.collapsedCurrency]));
-  }else if(state.mode==='weekly'){
-    const allCollapsed=chars.every(id=>state.collapsedRaid.has(id)&&state.collapsedNotes.has(id));
-    chars.forEach(id=>{
-      if(allCollapsed){state.collapsedRaid.delete(id);state.collapsedNotes.delete(id);}
-      else{state.collapsedRaid.add(id);state.collapsedNotes.add(id);}
-    });
-    localStorage.setItem('la_redesign_collapsed_raid',JSON.stringify([...state.collapsedRaid]));
-    localStorage.setItem('la_redesign_collapsed_notes',JSON.stringify([...state.collapsedNotes]));
+  const sets=state.mode==='weekly'?[[state.collapsedGuardian,'la_collapsed_guardian'],[state.collapsedRaid,'la_redesign_collapsed_raid']]:[[state.collapsedNotes,'la_redesign_collapsed_notes']];
+  const expand=chars.every(id=>sets.every(([set])=>set.has(id)));
+  for(const [set,key] of sets){
+    chars.forEach(id=>expand?set.delete(id):set.add(id));
+    localStorage.setItem(key,JSON.stringify([...set]));
   }
   render();
 }
@@ -2044,7 +2060,8 @@ function getResetBoundariesSince(t,latest){
     b=getPreviousResetBoundary(type,b);
   }
   // A reset charges the previous game day, and only if the event was open then.
-  return stack.filter(x=>x>cursor&&x<=latest&&(!Array.isArray(t.active_days)||t.active_days.includes(new Date(x.getTime()-1+3*3600000).getUTCDay())));
+  return stack.filter(x=>x>cursor&&x<=latest&&onTaskDate(t,x.getTime()-1)&&
+    (!Array.isArray(t.active_days)||t.active_days.includes(new Date(x.getTime()-1+3*3600000).getUTCDay())));
 }
 function getPreviousResetBoundary(type,boundary){
   const prev=new Date(boundary);
@@ -2163,7 +2180,29 @@ function dailyCountIsCurrent(t){
 }
 function effectiveDailyCount(t){return dailyCountIsCurrent(t)?Number(t.count_daily_current)||0:0;}
 function isRaidTaskRecord(t){return !!(t&&('preset_id' in t||'clear_gold' in t||'bound_gold' in t||'bonus_gold' in t));}
+// A dated child can enter or leave the checklist without any database writes.
+let calendarChildren=new WeakMap();
+function indexCalendarChildren(){
+  calendarChildren=new WeakMap();
+  for(const list of [...Object.values(state.tasks),...Object.values(state.expTasks)]){
+    if(!list.some(t=>t.parent_id&&t.active_dates))continue;
+    const byId=new Map(list.map(t=>[t.id,t])),{children}=buildTaskTree(list);
+    for(const task of list){
+      if(!task.active_dates)continue;
+      let parent=byId.get(task.parent_id);
+      while(parent&&!calendarChildren.has(parent)){
+        calendarChildren.set(parent,children[parent.id]);
+        parent=byId.get(parent.parent_id);
+      }
+    }
+  }
+}
 function isDone(t){
+  const children=calendarChildren.get(t);
+  if(children){
+    const today=children.filter(countsAsChild);
+    return today.length>0&&today.every(isDone);
+  }
   if(isRaidTaskRecord(t))return !!(t.is_completed&&t.last_completed_at&&new Date(t.last_completed_at)>=getLastResetUTC('weekly',t.reset_day??3));
   const current=countIsCurrent(t);
   if(hasDailyQuota(t)){
@@ -2176,7 +2215,16 @@ function isDone(t){
   if(t.count_max!=null&&current&&Number(t.count_current||0)>=Number(t.count_max||0))return true;
   return !!(t.is_completed&&t.last_completed_at&&new Date(t.last_completed_at)>=getLastResetUTC(t.reset_type||'daily',t.reset_day||3));
 }
+// KST 06:00 is UTC 21:00 on the preceding calendar day.
+function gameDate(ms=appNow().getTime()){return new Date(ms+3*3600000).toISOString().slice(0,10);}
+function onTaskDate(t,ms){return !Array.isArray(t.active_dates)||t.active_dates.includes(gameDate(ms));}
+function countsAsChild(t){
+  if(isTaskPaused(t)||!onTaskDate(t))return false;
+  const children=calendarChildren.get(t);
+  return !children||children.some(countsAsChild);
+}
 function isActive(t){
+  if(!countsAsChild(t))return false;
   if(Array.isArray(t.active_days)&&!t.active_days.includes(new Date(getLastResetUTC('daily',3).getTime()+9*3600000).getUTCDay()))return false;
   if(t.rest_enabled&&Number(t.rest_current||0)<Number(t.rest_threshold||0))return false;
   if(Array.isArray(t.active_days)||t.activate_day==null)return true;
@@ -2197,8 +2245,9 @@ function isTaskOrAncestorPaused(t,list,byId=null){
 }
 function isDaily(t){return (t.reset_type||'daily')==='daily';}
 function isWeeklyMonthly(t){return (t.reset_type||'daily')!=='daily';}
-function resetText(t){const type=t.reset_type||'daily';if(type==='daily')return Array.isArray(t.active_days)?`${[1,2,3,4,5,6,0].filter(d=>t.active_days.includes(d)).map(d=>DAYS[d]).join('·')} 06시`:'매일 06시';if(type==='monthly')return'매월 첫째 주 수요일 06시';return`매주 ${DAYS[t.reset_day??3]}요일`;}
+function resetText(t){if(Array.isArray(t.active_dates))return '지정일 '+t.active_dates.join(', ');const type=t.reset_type||'daily';if(type==='daily')return Array.isArray(t.active_days)?`${[1,2,3,4,5,6,0].filter(d=>t.active_days.includes(d)).map(d=>DAYS[d]).join('·')} 06시`:'매일 06시';if(type==='monthly')return'매월 첫째 주 수요일 06시';return`매주 ${DAYS[t.reset_day??3]}요일`;}
 function taskMetaHTML(t){
+  if(Array.isArray(t.active_dates))return `<div class="task-meta"><span class="tag">지정일 · ${gameDate().slice(5).replace('-','/')}</span></div>`;
   if(Array.isArray(t.active_days))return`<div class="task-meta"><span class="tag">${resetText(t)}</span></div>`;
   if(hasDailyQuota(t)){
     const dailyMax=Math.max(1,Number(t.count_daily_limit)||1);
@@ -2237,7 +2286,7 @@ function holdTaskCardHeight(t,isExp,ownerId){
   },1000);
 }
 function shouldHideDone(t){return state.hideCompleted&&isDone(t);}
-function applyTaskFilters(list){return (list||[]).filter(t=>!isTaskPaused(t)&&(state.showInactive||isActive(t))&&!shouldHideDone(t));}
+function applyTaskFilters(list){return (list||[]).filter(t=>countsAsChild(t)&&(state.showInactive||isActive(t))&&!shouldHideDone(t));}
 function applyDoneFilter(list){return (list||[]).filter(t=>!shouldHideDone(t));}
 function activeTaskRoots(list,predicate){return (list||[]).filter(t=>!t.parent_id&&!isTaskPaused(t)&&predicate(t)&&isActive(t));}
 function taskProgress(tasks){
@@ -2282,6 +2331,7 @@ function restoreViewScroll(mode=state.mode){
   });
 }
 function render(){
+  indexCalendarChildren();
   saveViewScroll(state.lastRenderedMode||state.mode);
   document.querySelectorAll('.mode-tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
   applyActionMode();
@@ -2646,7 +2696,12 @@ function renderTaskGroups(list,isExp,ownerId,predicate){
   const tree=buildTaskTree(list);
   const roots=applyTaskFilters(tree.roots.filter(predicate));
   if(!roots.length)return '<div class="empty">숙제가 없습니다</div>';
-  return roots.map((t,i)=>taskGroup(t,tree.children[t.id]||[],isExp,ownerId,i,tree)).join('');
+  const cards=items=>items.map((t,i)=>taskGroup(t,tree.children[t.id]||[],isExp,ownerId,i,tree)).join('');
+  if(!isExp)return cards(roots);
+  const lane=(title,items)=>items.length?`<div class="account-lane" ondragover="accountTaskDrop(event,'${ownerId}')" ondrop="accountTaskDrop(event,'${ownerId}')" ondragleave="if(!this.contains(event.relatedTarget))clearAccountInsert()">
+    <h4>${title}<span>${items.length}</span></h4><div class="card-main account-tiles">${cards(items)}</div>
+  </div>`:'';
+  return `<div class="account-columns">${lane('일반 숙제',roots.filter(t=>!tree.children[t.id]))}${lane('하위 숙제 포함',roots.filter(t=>tree.children[t.id]))}</div>`;
 }
 function oneTimeBucket(ownerType,ownerId){
   const map=state.oneTimeTasks?.[ownerType]||{};
@@ -2747,17 +2802,95 @@ function renderDailyCard(ch){
     </div>
   </section>`;
 }
-function renderCurrencyBlock(ch){
-  if(ch.show_currencies===false)return '';
-  const curr=state.currencies[ch.id]||[];
-  const currCollapsed=state.collapsedCurrency.has(ch.id);
-  return`<div class="currency-block ${currCollapsed?'collapsed':''}">
-    <div class="section-label">
-      <span>재화 현황</span>
-      <span class="section-actions"><button class="btn icon" title="재화 추가" onclick="openCurrencyModal('${ch.id}')">+</button><button class="section-toggle" onclick="toggleCurrencyCollapse('${ch.id}')">${currCollapsed?'펼치기':'접기'}</button></span>
+// Each guardian keeps its own weekly stage. A week change never writes over first rewards.
+function guardianData(ch){
+  const stored=ch.guardian_frontier||{},week=getRaidWeekKey();
+  const rows=[0,1,2].map(i=>{
+    const row=stored.rows?.[i]||{};
+    return {name:row.name||'가디언 '+(i+1),stage:stored.week===week?row.stage||0:0,best:row.best||0,reward:row.reward||0};
+  });
+  return {main:stored.main||0,week,rows};
+}
+function renderGuardianBlock(ch){
+  if(ch.show_guardian_frontier===false)return '';
+  const {rows,main}=guardianData(ch),current=rows[main],collapsed=state.collapsedGuardian.has(ch.id);
+  return `<div class="collapse-block guardian-block ${collapsed?'collapsed':''}">
+    <div class="section-label"><span>가디언 프론티어</span><span class="section-actions">
+      <button class="mini-btn" onclick="openGuardianEditor('${ch.id}')">설정</button>
+      <button class="section-toggle" onclick="toggleGuardianCollapse('${ch.id}')">${collapsed?'펼치기':'접기'}</button>
+    </span></div>
+    <div class="guardian-week">
+      <div class="guardian-name"><small>이번 주 · 메인</small>${esc(current.name)}</div>
+      <div class="guardian-step">
+        <button class="btn icon" aria-label="이번 주 한 단계 내리기" onclick="changeGuardian('${ch.id}',-1)" ${current.stage?'':'disabled'}>−</button>
+        <button class="mini-btn" title="단계 직접 수정" onclick="openGuardianEditor('${ch.id}')">${current.stage}단계</button>
+        <button class="btn icon" aria-label="이번 주 한 단계 올리기" onclick="changeGuardian('${ch.id}',1)">+</button>
+      </div>
     </div>
-    <div class="currency-items">${curr.length?curr.map(c=>currencyRow(c,ch.id)).join(''):'<div class="empty">재화가 없습니다</div>'}</div>
+    <div class="collapse-items"><div class="guardian-grid">
+      <span class="tiny">가디언</span><span class="tiny">최고</span><span class="tiny">최초 보상</span>
+      ${rows.map((row,i)=>`<span class="${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${esc(row.name)}</span>
+        <span>${row.best}단계</span><span>${row.reward}단계</span>`).join('')}
+    </div></div>
   </div>`;
+}
+function openGuardianEditor(id){
+  const ch=state.chars.find(c=>c.id===id);if(!ch)return;
+  const {main,week,rows}=guardianData(ch);
+  state.guardianEdit={ch,week,original:ch.guardian_frontier};
+  document.getElementById('guardian-character').textContent=ch.name+' · '+week+' 주차';
+  document.getElementById('guardian-fields').innerHTML=rows.map((row,i)=>`
+    <div class="guardian-form">
+      <div class="guardian-choice"><label>메인<input type="radio" name="guardian-main" value="${i}" ${main===i?'checked':''}></label>
+      <input class="input" aria-label="가디언 ${i+1} 이름" value="${esc(row.name)}" maxlength="40" required></div>
+      ${[['stage','이번 주'],['best','최고 단계'],['reward','최초 보상']].map(([key,label])=>`
+        <label class="field tiny">${label}<input class="input" type="number" name="${key}" value="${row[key]}" min="0" max="2147483647" required></label>`).join('')}
+    </div>`).join('');
+  openModal('modal-guardian');
+}
+async function saveGuardianEditor(){
+  const ctx=state.guardianEdit;
+  if(!ctx)return;
+  const rows=[...document.querySelectorAll('#guardian-fields .guardian-form')].map(el=>{
+    const stage=el.querySelector('[name=stage]').valueAsNumber,reward=el.querySelector('[name=reward]').valueAsNumber;
+    return {name:el.querySelector('.guardian-choice .input').value.trim(),stage,reward,best:Math.max(stage,reward,el.querySelector('[name=best]').valueAsNumber)};
+  });
+  if(rows.some(row=>!row.name)){toast('가디언 이름을 입력하세요');return;}
+  const main=Number(document.querySelector('[name=guardian-main]:checked').value);
+  if(await persistGuardian(ctx.ch,{main,week:ctx.week,rows},ctx.original)&&ctx===state.guardianEdit)closeModal('modal-guardian');
+}
+function changeGuardian(id,delta,main=null){
+  const ch=state.chars.find(c=>c.id===id);if(!ch)return;
+  const data=guardianData(ch);
+  if(main!==null){
+    if(main===data.main)return;
+    data.main=main;
+  }else{
+    const row=data.rows[data.main];
+    row.stage=Math.max(0,row.stage+delta);
+    row.best=Math.max(row.stage,row.best);
+  }
+  return persistGuardian(ch,data,ch.guardian_frontier);
+}
+async function persistGuardian(ch,data,original){
+  if(data.week!==getRaidWeekKey()||ch.guardian_frontier!==original||!state.chars.includes(ch)){
+    toast('주차 또는 기록이 변경됐습니다. 설정을 다시 열어주세요');render();return false;
+  }
+  const key='guardian:'+ch.id;
+  if(!withBusy(key))return false;
+  try{
+    if(!isTestMode()){
+      const {data:saved,error}=await sb.from('characters').update({guardian_frontier:data}).eq('id',ch.id)
+        .eq('guardian_frontier',JSON.stringify(original||{})).select('id').maybeSingle();
+      if(error)throw error;
+      if(!saved){toast('다른 창에서 기록이 변경됐습니다. 새로고침 후 다시 시도하세요');return false;}
+    }
+    ch.guardian_frontier=data;
+    render();return true;
+  }catch(error){
+    toast(/guardian_frontier/.test(error.message)?'가디언 프론티어 SQL을 먼저 적용해주세요':'가디언 기록 저장 실패');
+    console.error(error);return false;
+  }finally{clearBusy(key);}
 }
 function renderCustomNotesBlock(ch){
   if(ch.show_custom_notes===false)return '';
@@ -2787,7 +2920,7 @@ function renderWeeklyCard(ch){
           <div class="section-label"><span>주간/월간 숙제</span><span>${progress.done}/${progress.total}</span></div>
           ${renderTaskGroups(allTasks,false,ch.id,isWeeklyMonthly)}
         </div>
-        ${renderCurrencyBlock(ch)}
+        ${renderGuardianBlock(ch)}
         ${showRaid?`<div class="collapse-block ${raidCollapsed?'collapsed':''}">
           <div class="section-label">
             <span>레이드 현황</span>
@@ -2809,8 +2942,8 @@ function renderAccountCard(acc){
       <div class="account-title"><strong>${esc(acc.name)}</strong>계정 숙제${isAccountHidden(acc.id)?' · 숨김':''}</div>
       <div class="card-tools"><span class="tag ${progress.total&&progress.complete?'green':''}">${progress.done}/${progress.total}</span><button class="btn icon" title="이 계정에 숙제 추가" aria-label="${esc(acc.name)} 계정 숙제 추가" onclick="openCreateTask('account','${acc.id}','${state.mode}')">+</button></div>
     </div>
-    <div class="card-body" ondragover="accountTaskDrop(event,'${acc.id}')" ondrop="accountTaskDrop(event,'${acc.id}')" ondragleave="if(!this.contains(event.relatedTarget)) clearAccountInsert()">
-      <div class="card-main account-tiles">${renderTaskGroups(all,true,acc.id,predicate)}</div>
+    <div class="card-body">
+      ${renderTaskGroups(all,true,acc.id,predicate)}
     </div>
   </section>`;
 }
@@ -2818,7 +2951,7 @@ function taskRow(t,isExp,ownerId,isChild=false,idx=0,children=[],foldable=false)
   const done=isDone(t),quota=hasDailyQuota(t),step=t.count_max!=null&&!quota,rest=!!t.rest_enabled;
   const inactive=!isActive(t);
   const parentId=t.parent_id||'';
-  const activeChildren=children.filter(child=>!isTaskPaused(child));
+  const activeChildren=children.filter(countsAsChild);
   const childProgress=activeChildren.length?`하위 숙제 ${activeChildren.filter(isDone).length}/${activeChildren.length}`:'';
   const dragAttrs=isExp?(isChild?accountTaskDragAttrs(t,ownerId):''):
     `draggable="true" ondragstart="dragStart(event,'tasks','${t.id}','${ownerId}','${parentId}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'tasks','${t.id}','${ownerId}','${parentId}')"`;
@@ -2923,13 +3056,6 @@ function noteRow(n,charId,idx){
     <span class="tag">노트</span>
   </div>`;
 }
-function currencyRow(c,charId){
-  return`<div class="currency-row" draggable="true" ondragstart="dragStart(event,'currencies','${c.id}','${charId}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'currencies','${c.id}','${charId}')">
-    <div class="curr-main">${c.icon_url?iconImg(c.icon_url,'task-icon'):`<span class="task-icon">${esc(c.icon||'돈')}</span>`}<span class="curr-name">${esc(c.name)}</span></div>
-    <div class="curr-edit"><button class="btn icon" onclick="adjustCurrency('${c.id}','${charId}',-1)">-</button><span class="curr-amount">${Number(c.amount)||0}</span><button class="btn icon" onclick="adjustCurrency('${c.id}','${charId}',1)">+</button><span class="curr-actions"><button class="mini-btn action-only action-edit" onclick="openCurrencyModal('${charId}','${c.id}')">수정</button><button class="mini-btn danger action-only action-delete" onclick="deleteCurrency('${charId}','${c.id}')">삭제</button></span></div>
-  </div>`;
-}
-
 function ensureOneTimeBucket(ownerType,ownerId){
   if(!state.oneTimeTasks[ownerType])state.oneTimeTasks[ownerType]={};
   if(!state.oneTimeTasks[ownerType][ownerId])state.oneTimeTasks[ownerType][ownerId]=[];
@@ -3112,7 +3238,7 @@ function parentCompletionPlan(task,list){
   if(!task?.parent_id)return null;
   const parentId=task.parent_id,children=list.filter(t=>t.parent_id===parentId),parent=list.find(t=>t.id===parentId);
   if(!parent||!children.length)return null;
-  const activeChildren=children.filter(t=>!isTaskPaused(t));
+  const activeChildren=children.filter(countsAsChild);
   const done=activeChildren.length>0&&activeChildren.every(isDone);
   const completedAt=done?(isDone(parent)&&parent.last_completed_at?parent.last_completed_at:appNowIso()):null;
   const up={is_completed:done,last_completed_at:completedAt};
@@ -3172,19 +3298,6 @@ async function toggleRaid(id,charId){
   clearBusy(key);
   if(error){Object.assign(t,prev);render();}
   if(error){toast('저장 실패');return;}
-}
-async function adjustCurrency(id,charId,delta){
-  const c=(state.currencies[charId]||[]).find(x=>x.id===id);if(!c)return;
-  await setCurrency(id,charId,(Number(c.amount)||0)+delta);
-}
-async function setCurrency(id,charId,val){
-  const key=`curr:${id}`;if(!withBusy(key))return;
-  const c=(state.currencies[charId]||[]).find(x=>x.id===id);if(!c){clearBusy(key);return;}
-  const amount=Math.max(0,Number(val)||0),now=appNowIso();
-  const {error}=await sb.from('currencies').update({amount,updated_at:now}).eq('id',id);
-  clearBusy(key);
-  if(error){toast('재화 저장 실패');return;}
-  c.amount=amount;c.updated_at=now;render();
 }
 async function deleteTask(id,isExp,ownerId){
   await openBulkDelete(id,isExp,ownerId);
@@ -3312,7 +3425,7 @@ function openCharacterModal(id=null){
   document.getElementById('character-combat').value=ch?.combat_power||'';
   document.getElementById('character-azena').checked=ch?.azena_blessing===true;
   document.getElementById('character-show-raid').checked=ch?.show_raid_tasks!==false;
-  document.getElementById('character-show-currency').checked=ch?.show_currencies!==false;
+  document.getElementById('character-show-guardian').checked=ch?.show_guardian_frontier!==false;
   document.getElementById('character-show-note').checked=ch?.show_custom_notes!==false;
   document.getElementById('character-delete-btn').style.display=id?'inline-flex':'none';
   setCharacterIcon(ch?.icon_url||null);
@@ -3334,7 +3447,7 @@ async function saveCharacter(){
     icon_url:state.characterIconUrl||null,
     azena_blessing:document.getElementById('character-azena').checked,
     show_raid_tasks:document.getElementById('character-show-raid').checked,
-    show_currencies:document.getElementById('character-show-currency').checked,
+    show_guardian_frontier:document.getElementById('character-show-guardian').checked,
     show_custom_notes:document.getElementById('character-show-note').checked
   };
   if(!rec.name){toast('캐릭터명을 입력하세요');return;}
@@ -3518,48 +3631,6 @@ async function runCharacterApiUpdate(){
   toast(`캐릭터 업데이트 완료: 성공 ${ok}, 실패 ${fail}`);
 }
 
-function setCurrencyIcon(url){
-  state.currencyIconUrl=url||null;
-  const el=document.getElementById('currency-icon-preview');
-  if(el)el.innerHTML=state.currencyIconUrl?`<img src="${esc(state.currencyIconUrl)}" alt="">`:'돈';
-}
-function openCurrencyIconPicker(){openImagePicker(url=>setCurrencyIcon(url));}
-function openCurrencyModal(charId,id=null){
-  const ch=state.chars.find(c=>c.id===charId);if(!ch)return;
-  state.editCurrencyCharId=charId;state.editCurrencyId=id;
-  const c=id?(state.currencies[charId]||[]).find(x=>x.id===id):null;
-  document.getElementById('currency-modal-title').textContent=id?'재화 수정':'재화 추가';
-  document.getElementById('currency-modal-sub').textContent=`대상: ${ch.name}`;
-  document.getElementById('currency-name').value=c?.name||'';
-  document.getElementById('currency-amount').value=c?.amount??0;
-  setCurrencyIcon(c?.icon_url||null);
-  document.getElementById('currency-delete-btn').style.display=id?'inline-flex':'none';
-  openModal('modal-currency');
-}
-async function saveCurrencyModal(){
-  const charId=state.editCurrencyCharId;
-  const rec={name:document.getElementById('currency-name').value.trim(),amount:Number(document.getElementById('currency-amount').value)||0,icon_url:state.currencyIconUrl||null,updated_at:appNowIso()};
-  if(!rec.name){toast('재화명을 입력하세요');return;}
-  if(state.editCurrencyId){
-    const {error}=await sb.from('currencies').update(rec).eq('id',state.editCurrencyId);
-    if(error){toast('재화 저장 실패');return;}
-  }else{
-    rec.character_id=charId;rec.sort_order=(state.currencies[charId]||[]).length;
-    const {error}=await sb.from('currencies').insert(rec);
-    if(error){toast('재화 추가 실패');return;}
-  }
-  closeModal('modal-currency');await loadAccountData();render();
-}
-async function deleteCurrencyFromModal(){if(state.editCurrencyId)await deleteCurrency(state.editCurrencyCharId,state.editCurrencyId);}
-async function deleteCurrency(charId,id){
-  const c=(state.currencies[charId]||[]).find(x=>x.id===id);if(!c)return;
-  if(!confirm(`"${c.name}" 재화를 삭제하시겠습니까?`))return;
-  const {error}=await sb.from('currencies').delete().eq('id',id);
-  if(error){toast('재화 삭제 실패');return;}
-  state.currencies[charId]=(state.currencies[charId]||[]).filter(x=>x.id!==id);
-  closeModal('modal-currency');render();
-}
-
 function renderNoteContent(blocks){
   if(!blocks||!blocks.length)return '<div class="empty">내용이 없습니다. 수정 모드에서 내용을 추가하세요.</div>';
   return blocks.map(b=>{
@@ -3654,7 +3725,6 @@ function localListForMove(type,ownerId){
   if(type==='tasks')return{list:state.tasks[ownerId]||[],table:'tasks'};
   if(type==='expedition_tasks')return{list:state.expTasks[ownerId]||[],table:'expedition_tasks'};
   if(type==='raid_tasks')return{list:state.raidTasks[ownerId]||[],table:'raid_tasks'};
-  if(type==='currencies')return{list:state.currencies[ownerId]||[],table:'currencies'};
   if(type==='custom_popups')return{list:state.notes[ownerId]||[],table:'custom_popups'};
   return{list:[],table:type};
 }
@@ -3759,9 +3829,6 @@ async function dropOn(event,type,targetId,ownerId='',groupKey=''){
   }else if(type==='raid_tasks'){
     table='raid_tasks';list=(state.raidTasks[ownerId]||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
     commit=ordered=>{state.raidTasks[ownerId]=ordered;};
-  }else if(type==='currencies'){
-    table='currencies';list=(state.currencies[ownerId]||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
-    commit=ordered=>{state.currencies[ownerId]=ordered;};
   }else if(type==='custom_popups'){
     table='custom_popups';list=(state.notes[ownerId]||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
     commit=ordered=>{state.notes[ownerId]=ordered;};
@@ -4048,7 +4115,7 @@ function openDraftTaskNode(key=null,parentKey=null){
     const fields={'task-name':'name','task-reset':'reset_type','task-reset-day':'reset_day','step-max':'count_max','quota-total-max':'count_max','quota-daily-limit':'count_daily_limit','quota-total-current':'count_current','quota-daily-current':'count_daily_current','rest-max':'rest_max','rest-current':'rest_current','rest-charge':'rest_charge','rest-consume':'rest_consume','rest-threshold':'rest_threshold','rest-daily-limit':'rest_daily_limit'};
     Object.entries(fields).forEach(([id,prop])=>{if(rec[prop]!=null)document.getElementById(id).value=rec[prop];});
     setTaskIcon(rec.icon_url);
-    loadTaskDays(rec.active_days);
+    loadTaskDays(rec.active_days,rec.active_dates);
     document.getElementById('task-activate-enabled').checked=rec.activate_day!=null;
     if(rec.activate_day!=null)document.getElementById('task-activate-day').value=rec.activate_day;
     selectCreateType(rec.rest_enabled?'rest':hasDailyQuota(rec)?'weeklyQuota':rec.count_max!=null?'step':'check');
@@ -4218,7 +4285,7 @@ function openEditTask(id,isExp,ownerId,allGroup=false){
   setTaskIcon(t.icon_url||null);
   document.getElementById('task-reset').value=t.reset_type||'daily';
   document.getElementById('task-reset-day').value=String(t.reset_day??3);
-  loadTaskDays(t.active_days);
+  loadTaskDays(t.active_days,t.active_dates);
   document.getElementById('task-activate-enabled').checked=t.activate_day!=null;
   if(t.activate_day!=null)document.getElementById('task-activate-day').value=String(t.activate_day);
   document.getElementById('step-max').value=t.count_max??3;
@@ -4255,6 +4322,7 @@ function selectCreateType(type){
     syncCreateReset();
   }
   resetSelect.disabled=type==='weeklyQuota';
+  syncCreateActivate();
   document.querySelectorAll('.type-card').forEach(b=>b.classList.toggle('active',b.dataset.type===type));
   document.getElementById('config-rest').classList.toggle('hidden',type!=='rest');
   document.getElementById('config-check').classList.toggle('hidden',type!=='check');
@@ -4262,15 +4330,42 @@ function selectCreateType(type){
   document.getElementById('config-weekly-quota').classList.toggle('hidden',type!=='weeklyQuota');
 }
 function setTaskDays(days){document.querySelectorAll('#task-days-wrap input').forEach(el=>el.checked=days.includes(Number(el.value)));}
-function loadTaskDays(days){document.getElementById('task-days-enabled').checked=Array.isArray(days);setTaskDays(days||[]);}
+function loadTaskDays(days,dates){
+  document.getElementById('task-days-enabled').checked=Array.isArray(days);
+  setTaskDays(days||[]);
+  document.getElementById('task-dates-enabled').checked=Array.isArray(dates);
+  document.getElementById('task-date-input').value='';
+  state.taskDates=new Set(dates||[]);
+  renderTaskDates();
+}
+function renderTaskDates(){
+  document.getElementById('task-date-list').innerHTML=[...state.taskDates].sort().map(date=>
+    `<button class="mini-btn" type="button" aria-label="${esc(date)} 삭제" onclick="state.taskDates.delete(this.value);renderTaskDates()" value="${esc(date)}">${esc(date)} ×</button>`).join('');
+}
+function addTaskDate(){
+  const input=document.getElementById('task-date-input');
+  if(!input.value||!input.checkValidity()){toast('올바른 날짜를 선택하세요');return false;}
+  state.taskDates.add(input.value);input.value='';renderTaskDates();return true;
+}
 function syncCreateReset(){document.getElementById('task-reset-day-wrap').classList.toggle('hidden',document.getElementById('task-reset').value!=='weekly');syncCreateActivate();}
-function syncCreateActivate(){
-  const enabled=document.getElementById('task-days-enabled'),daily=document.getElementById('task-reset').value==='daily';
-  enabled.disabled=!daily;
-  const multi=daily&&enabled.checked;
-  document.getElementById('task-days-wrap').classList.toggle('hidden',!multi);
-  document.getElementById('task-activate-legacy').classList.toggle('hidden',multi);
-  document.getElementById('task-activate-wrap').classList.toggle('hidden',multi||!document.getElementById('task-activate-enabled').checked);
+function syncCreateActivate(changed){
+  const days=document.getElementById('task-days-enabled'),dates=document.getElementById('task-dates-enabled');
+  const reset=document.getElementById('task-reset');
+  if(changed===dates&&dates.checked&&reset.value!=='daily'){
+    reset.value='daily';
+    document.getElementById('task-reset-day-wrap').classList.add('hidden');
+  }
+  const daily=reset.value==='daily';
+  if(!daily)dates.checked=false;
+  if(changed===days&&days.checked)dates.checked=false;
+  if(changed===dates&&dates.checked)days.checked=false;
+  days.disabled=!daily;
+  dates.disabled=state.createType==='weeklyQuota';
+  document.getElementById('task-dates-wrap').classList.toggle('hidden',!daily||!dates.checked);
+  document.getElementById('task-days-wrap').classList.toggle('hidden',!daily||!days.checked);
+  const scheduled=daily&&(days.checked||dates.checked);
+  document.getElementById('task-activate-legacy').classList.toggle('hidden',scheduled);
+  document.getElementById('task-activate-wrap').classList.toggle('hidden',scheduled||!document.getElementById('task-activate-enabled').checked);
 }
 function renderRestPreview(){
   const fake={rest_enabled:true,rest_max:document.getElementById('rest-max').value,rest_current:document.getElementById('rest-current').value,rest_charge:document.getElementById('rest-charge').value,rest_consume:document.getElementById('rest-consume').value,rest_threshold:document.getElementById('rest-threshold').value};
@@ -4303,7 +4398,10 @@ async function submitCreatedTask(editGroup=false){
   const resetDay=resetType==='weekly'?Number(document.getElementById('task-reset-day').value):3;
   const activeDays=resetType==='daily'&&document.getElementById('task-days-enabled').checked?[...document.querySelectorAll('#task-days-wrap input:checked')].map(el=>Number(el.value)):null;
   if(activeDays&&!activeDays.length){toast('개최 요일을 하나 이상 선택하세요');return;}
-  const activateDay=!activeDays&&document.getElementById('task-activate-enabled').checked?Number(document.getElementById('task-activate-day').value):null;
+  const dated=resetType==='daily'&&document.getElementById('task-dates-enabled').checked;
+  if(dated&&document.getElementById('task-date-input').value&&!addTaskDate())return;
+  if(dated&&!state.taskDates.size){toast('날짜를 하나 이상 지정하세요');return;}
+  const activateDay=!activeDays&&!dated&&document.getElementById('task-activate-enabled').checked?Number(document.getElementById('task-activate-day').value):null;
   const rec={name,icon_url:state.taskIconUrl||null,reset_type:resetType,reset_day:resetDay,activate_day:activateDay,count_max:null,rest_enabled:false,rest_current:0,rest_max:200,rest_charge:20,rest_consume:40,rest_threshold:40,rest_daily_limit:1,rest_last_processed_at:null,rest_consumed_current_cycle:0};
   if(state.createType==='step'){rec.count_max=Math.max(2,Number(document.getElementById('step-max').value)||3);rec.count_current=0;}
   if(state.createType==='weeklyQuota'){
@@ -4333,6 +4431,7 @@ async function submitCreatedTask(editGroup=false){
   }
   const isExp=target.scope==='account';
   rec.active_days=activeDays;
+  rec.active_dates=dated?[...state.taskDates].sort():null;
   const table=isExp?'expedition_tasks':'tasks';
   if(state.editTarget?.allGroup){await openTaskGroupEdit(rec,true);return;}
   if(editGroup){await openTaskGroupEdit(rec);return;}
@@ -4367,7 +4466,7 @@ async function submitCreatedTask(editGroup=false){
   stageTaskDraft(rec);
 }
 
-const TASK_SHARED_SETTINGS=['name','icon_url','reset_type','reset_day','activate_day','active_days','count_max','count_daily_limit','rest_enabled','rest_max','rest_charge','rest_consume','rest_threshold','rest_daily_limit'];
+const TASK_SHARED_SETTINGS=['name','icon_url','reset_type','reset_day','activate_day','active_days','active_dates','count_max','count_daily_limit','rest_enabled','rest_max','rest_charge','rest_consume','rest_threshold','rest_daily_limit'];
 function sharedTaskSettings(rec){return Object.fromEntries(TASK_SHARED_SETTINGS.map(key=>[key,rec[key]??null]));}
 function taskCatalogGroups(){
   const groups=new Map(),accounts=new Map(state.accounts.map(a=>[a.id,a])),chars=new Map(state.chars.map(c=>[c.id,c]));
@@ -4403,7 +4502,7 @@ function renderTaskCatalog(){
   const el=document.getElementById('task-catalog-list');if(!el)return;
   const query=document.getElementById('task-catalog-search').value.trim().toLocaleLowerCase('ko');
   const scope=document.getElementById('task-catalog-scope').value,kind=document.getElementById('task-catalog-kind').value;
-  const all=taskCatalogGroups(),groups=all.filter(group=>(scope==='all'||(scope==='account')===group.isExp)&&(kind==='all'||(kind==='linked')===group.linked)&&(!query||group.entries.some(e=>[e.task.name,e.ownerName,e.account?.name,e.parent?.name].filter(Boolean).join(' ').toLocaleLowerCase('ko').includes(query))));
+  const all=taskCatalogGroups(),groups=all.filter(group=>(scope==='all'||(scope==='account')===group.isExp)&&(kind==='all'||(kind==='dates'?group.entries.some(e=>e.task.active_dates):(kind==='linked')===group.linked))&&(!query||group.entries.some(e=>[e.task.name,e.ownerName,e.account?.name,e.parent?.name].filter(Boolean).join(' ').toLocaleLowerCase('ko').includes(query))));
   document.getElementById('task-catalog-summary').textContent=`${groups.length}개 묶음 · 숙제 ${groups.reduce((sum,g)=>sum+g.entries.length,0)}개 · 숨김 계정 제외`;
   if(!groups.length){el.innerHTML='<div class="empty">조건에 맞는 숙제가 없습니다</div>';return;}
   el.innerHTML=groups.map(group=>{

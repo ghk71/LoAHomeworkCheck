@@ -1,5 +1,11 @@
 # DB Migration Log
 
+## 2026-12-24 - 가디언 프론티어와 지정일 숙제
+
+- 기존 다중 개최 요일 SQL 적용 후 `supabase/migrations/20261224_guardian_frontier_dates.sql` 전체를 한 번 실행하고 HTML을 배포한다. 미적용 환경에서는 먼저 `supabase/20261223_homework_update.sql`을 실행한다. 과거 SQL을 나중에 다시 실행했다면 이 마이그레이션을 마지막에 재실행한다.
+- characters.show_guardian_frontier, guardian_frontier(jsonb)와 두 숙제 테이블의 active_dates(date[])를 추가하고 task_shared_config 허용 목록을 갱신한다. currencies 및 계정 기록은 변경하지 않는다.
+- 지정일 및 휴식 충전을 알림에도 적용하려면 `send-homework-discord`를 재배포한다. 별도 주간 초기화 cron은 필요 없다.
+
 ## 기존 DB용 통합 실행: 다중 개최 요일 + 계정 기록
 
 - 숙제 일괄 관리 RPC가 있는 기존 DB는 아래 두 개별 필수 SQL 대신 `supabase/20261223_homework_update.sql` 하나를 SQL Editor에서 실행할 수 있다. 신규 DB 설치용 schema.sql과는 별개다.

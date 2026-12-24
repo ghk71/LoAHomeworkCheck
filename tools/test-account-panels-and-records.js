@@ -163,23 +163,27 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await tile('s0').dragTo(tile('s2'));
     assert.deepEqual(await el('#children-r3 > .task-row').evaluateAll(rows=>rows.map(r=>r.dataset.taskId)),['s1','s2','s0','s3','s4','s5']);
     await click('#task-r3 button.parent-lock');
-    await tile('r0').dragTo(tile('r3'),{sourcePosition:{x:5,y:6},targetPosition:{x:15,y:18}});
-    assert.deepEqual(await order(),['r2','r0','r3','r4']);
+    const lanes=await el('.account-lane').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().width));
+    assert.equal(lanes.length,2);assert.equal(lanes[0],lanes[1]);
+    await tile('r0').dragTo(tile('r3'));
+    assert.deepEqual(await order(),['r0','r2','r4','r3']);
+    await tile('r0').dragTo(tile('r2'),{sourcePosition:{x:5,y:6}});
+    assert.deepEqual(await order(),['r2','r0','r4','r3']);
     assert.deepEqual(await page.evaluate(()=>window.orders),[]);
     await page.evaluate(()=>localStorage.removeItem('la_test_now'));
     await tile('r4').dragTo(tile('r2'));
     assert.deepEqual(await order(),['r4','r2','r0','r3']);
-    assert.deepEqual(await page.evaluate(()=>window.orders),[['reorder_sort_order_atomic',{p_entity:'expedition_tasks',p_ids:['r4','r1','r2','r0','r3']}]]);
+    assert.deepEqual(await page.evaluate(()=>window.orders),[['reorder_sort_order_atomic',{p_entity:'expedition_tasks',p_ids:['r4','r1','r2','r3','r0']}]]);
     await page.setViewportSize({width:800,height:900});
-    await tile('r4').dragTo(tile('r3'));
-    assert.deepEqual(await order(),['r2','r0','r3','r4']);
+    await tile('r4').dragTo(tile('r0'));
+    assert.deepEqual(await order(),['r2','r0','r4','r3']);
     await page.setViewportSize({width:390,height:900});
     await tile('r2').dragTo(tile('r0'),{targetPosition:{x:15,y:41}});
-    assert.deepEqual(await order(),['r0','r2','r3','r4']);
+    assert.deepEqual(await order(),['r0','r2','r4','r3']);
     await page.evaluate(()=>window.fail=true);
     await tile('r4').dragTo(tile('r0'));
     assert.equal(await page.evaluate(()=>window.orders.length),4);
-    assert.deepEqual(await order(),['r0','r2','r3','r4']);
+    assert.deepEqual(await order(),['r0','r2','r4','r3']);
     assert.equal(await el('[data-insert]').count(),0);
     await page.evaluate(()=>{
       window.fail=false;
@@ -190,6 +194,52 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await tile('month').dragTo(tile('r1'));
     assert.deepEqual(await order(),['month','r1']);
     assert.deepEqual(await page.evaluate(()=>window.orders.at(-1)[1].p_ids),['r0','month','r2','r3','r4','paused','r1']);
+    await page.evaluate(()=>{
+      localStorage.setItem('la_test_now',String(Date.parse('2026-11-11T05:59:59+09:00')));
+      render();
+    });
+    const guardian=el('.guardian-block').first();
+    await guardian.getByText('설정').click();
+    assert.equal(await el('.guardian-form').count(),3);
+    assert.ok(await el('#modal-guardian .modal').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await el('.guardian-form [type=radio]').nth(1).check();
+    await el('.guardian-form [name=stage]').nth(1).fill('7');
+    await el('.guardian-form [name=reward]').nth(1).fill('5');
+    await el('.guardian-form [name=stage]').first().fill('3');
+    await el('#modal-guardian [type=submit]').click();
+    await guardian.getByLabel('이번 주 한 단계 올리기').click();
+    assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'8단계');
+    await guardian.getByLabel('가디언 1 메인 지정').click();
+    assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'3단계');
+    await guardian.getByLabel('가디언 2 메인 지정').click();
+    await guardian.screenshot({path:path.join(os.tmpdir(),'loa-guardian.png')});
+    const rollover=await page.evaluate(()=>{
+      localStorage.setItem('la_test_now',String(Date.parse('2026-11-11T06:00:00+09:00')));
+      render();return guardianData(state.chars[0]);
+    });
+    assert.equal(rollover.main,1);assert.deepEqual(rollover.rows.map(r=>r.stage),[0,0,0]);
+    assert.deepEqual(rollover.rows[1],{name:'가디언 2',stage:0,best:8,reward:5});
+    const writes=await page.evaluate(async()=>{
+      localStorage.removeItem('la_test_now');
+      const ch=state.chars[0],calls=[];
+      let current=ch.guardian_frontier;
+      sb.from=table=>({
+        update(payload){this.payload=payload;return this;},
+        eq(key,value){this[key]=value;return this;},
+        select(){return this;},
+        maybeSingle(){
+          calls.push([table,this.id,JSON.stringify(current)===this.guardian_frontier]);
+          if(!calls.at(-1)[2])return {data:null};
+          current=this.payload.guardian_frontier;return {data:{id:this.id}};
+        }
+      });
+      await changeGuardian(ch.id,1);
+      const previous=ch.guardian_frontier;
+      current={...current,main:2};
+      await changeGuardian(ch.id,1);
+      return {calls,protected:previous===ch.guardian_frontier};
+    });
+    assert.deepEqual(writes,{calls:[['characters','c0',true],['characters','c0',false]],protected:true});
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[['c0'],['c1']]);
     assert.deepEqual(errors,[]);
