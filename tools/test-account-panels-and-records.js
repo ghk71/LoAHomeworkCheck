@@ -98,12 +98,13 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await click(dailyToggle);
     assert.equal(await el('#task-t').count(),1);
     assert.equal(await el('.char-card').count(),4);
-    await page.evaluate(()=>{state.selectedAccount=ALL_ACCOUNTS_ID;state.hideCompleteCharsAll=true;render();});
-    assert.equal(await el('.account-card').count(),2);assert.equal(await el('.char-card').count(),1);
+    assert.equal(await el('#account-tabs .pill').count(),2);
+    assert.equal(await el('#account-tabs').getByText('전체',{exact:true}).count(),0);
+    assert.equal(await el('.account-card').count(),1);
     await page.evaluate(()=>{sb={};});
     await tab('weekly');
     await page.setViewportSize({width:390,height:900});
-    await page.evaluate(()=>{state.hideCompleteCharsAll=false;state.expTasks.a.push({id:'long',name:'아주 긴 계정별 횟수 숙제입니다'.repeat(4),reset_type:'daily',count_max:12});});
+    await page.evaluate(()=>{state.expTasks.a.push({id:'long',name:'아주 긴 계정별 횟수 숙제입니다'.repeat(4),reset_type:'daily',count_max:12});});
     await tab('daily');
     assert.ok(await el('.account-tiles').first().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.ok(await el('.daily-head').evaluateAll(heads=>heads.length>0&&heads.every(h=>h.scrollWidth<=h.clientWidth+1)));

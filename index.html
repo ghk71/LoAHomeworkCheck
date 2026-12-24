@@ -75,10 +75,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .test-badge.on{display:inline-flex}
 .pill.hidden-account{opacity:.5;border-style:dashed}
 .account-chip{display:inline-flex;align-items:center;gap:7px}
-.all-account-tools{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:999px;padding:4px 6px 4px 9px;color:var(--muted);font-size:.72rem;font-weight:850}
-.all-account-tools .switch{width:34px;height:20px}
-.all-account-tools .switch::after{width:14px;height:14px}
-.all-account-tools .switch.on::after{left:16px}
 .account-eye{height:22px;min-width:36px;padding:0 7px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.68rem;font-weight:820}
 .account-settings-list,.copy-list,.bulk-list{display:grid;gap:8px}
 .setting-row,.copy-row,.bulk-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:8px;padding:9px 10px}
@@ -474,7 +470,6 @@ body.manage-active .mode-done{display:inline-flex}
 .closing-card .closing-sub{display:flex;align-items:center;gap:6px;margin:0 10px;padding:8px 0;border-top:1px solid var(--line);font-size:.78rem}
 .closing-sub .closing-sub-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .closing-sub.finished .closing-sub-name{color:var(--dim);text-decoration:line-through}
-.closing-card .closing-owner{background:#202732;border-top:1px solid var(--line);padding:7px 10px;font-weight:850;font-size:.78rem}
 .closing-card .task-icon{width:18px;height:18px}
 .closing-card .closing-sub .task-icon{width:16px;height:16px}
 .closing-card .closing-sub .check{order:1}
@@ -817,7 +812,7 @@ body.manage-active .mode-done{display:inline-flex}
     <div class="modal-head">
       <div>
         <div class="modal-title">계정 표시 설정</div>
-        <div class="tiny">숨긴 계정은 계정 선택과 전체 보기에서 제외됩니다.</div>
+        <div class="tiny">숨긴 계정은 계정 선택에서 제외됩니다.</div>
       </div>
       <button class="btn" onclick="closeModal('modal-account-settings')">닫기</button>
     </div>
@@ -1112,7 +1107,6 @@ const {createClient}=supabase;
 let sb=null;
 const DAYS=['일','월','화','수','목','금','토'];
 const LAST_ACCOUNT_KEY='la_redesign_selected_account';
-const ALL_ACCOUNTS_ID='__all__';
 function safeJson(key,fallback){
   try{
     const raw=localStorage.getItem(key);
@@ -1139,7 +1133,6 @@ const state={
   presets:{},
   raidGroupSettings:{},
   hiddenAccounts:new Set(safeJson('la_hidden_accs',[])),
-  hideCompleteCharsAll:localStorage.getItem('la_hide_complete_chars_all')==='1',
   hiddenOneTimeChars:new Set(safeJson('la_onetime_hidden_chars',[])),
   showHiddenOneTimeChars:false,
   hiddenDailyChars:new Set(safeJson('la_daily_hidden_chars',[])),
@@ -1154,7 +1147,7 @@ const state={
   closingPreview:false,
   closingFold:null,
   closingRows:[],
-  closingExpanded:new Set(),
+  closingCollapsed:new Set(),
   heldCardHeights:{},
   heldCardTimers:{},
   busy:new Set(),
@@ -1378,9 +1371,10 @@ async function reloadAll(){
     state.chars=charRes.data||[];
     state.guardianCatalog=catalogRes.data||null;
     if(catalogRes.error)console.warn('[guardian_catalog]',catalogRes.error);
-    const firstVisible=visibleAccounts()[0]||state.accounts[0]||null;
-    if(state.selectedAccount!==ALL_ACCOUNTS_ID&&(!state.selectedAccount||!state.accounts.some(a=>a.id===state.selectedAccount)||(!state.showHiddenAccounts&&state.hiddenAccounts.has(state.selectedAccount))))state.selectedAccount=firstVisible?.id||null;
+    const available=visibleAccounts();
+    if(!available.some(a=>a.id===state.selectedAccount))state.selectedAccount=available[0]?.id||null;
     if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
+    else localStorage.removeItem(LAST_ACCOUNT_KEY);
     await loadAccountData();
     state.lastResetBoundaryKey=getOpenPageResetBoundaryKey();
     render();
@@ -1532,10 +1526,6 @@ function targetCharLabel(c){
   return`<span class="target-main">${esc(c.name)}</span>${level?`<span class="target-level">${level}</span>`:''}${c.class_name?`<span class="target-class">${esc(c.class_name)}</span>`:''}`;
 }
 function selectedCharsForAccount(){
-  if(state.selectedAccount===ALL_ACCOUNTS_ID){
-    const accIds=new Set(visibleAccounts().map(a=>a.id));
-    return state.chars.filter(c=>accIds.has(c.account_id));
-  }
   return state.chars.filter(c=>c.account_id===state.selectedAccount);
 }
 function charActiveRootsForMode(ch,mode=state.mode){
@@ -1549,14 +1539,8 @@ function isCharCompleteForMode(ch,mode=state.mode){
 }
 function visibleChars(){
   const chars=selectedCharsForAccount();
-  const hideDone=state.selectedAccount===ALL_ACCOUNTS_ID&&state.hideCompleteCharsAll&&(state.mode==='daily'||state.mode==='weekly');
-  return chars.filter(ch=>{
-    if(state.mode==='daily'&&state.hiddenDailyChars.has(ch.id))return state.showHiddenDailyChars;
-    if(hideDone&&state.showInactive&&state.mode==='daily'&&
-      (state.tasks[ch.id]||[]).some(t=>!t.parent_id&&isDaily(t)&&!isTaskPaused(t)&&!isActive(t)))return true;
-    if(hideDone&&state.mode==='weekly'&&state.actionMode!=='normal')return true;
-    return !hideDone||!isCharCompleteForMode(ch);
-  });
+  if(state.mode!=='daily'||state.showHiddenDailyChars)return chars;
+  return chars.filter(ch=>!state.hiddenDailyChars.has(ch.id));
 }
 function setMode(mode){
   if(mode===state.mode)return;
@@ -1995,7 +1979,7 @@ async function setTaskPaused(id,isExp,ownerId,paused=true){
 }
 async function toggleShowHiddenAccounts(){
   state.showHiddenAccounts=!state.showHiddenAccounts;
-  const first=visibleAccounts()[0]||state.accounts[0]||null;
+  const first=visibleAccounts()[0];
   if(!state.selectedAccount||(!state.showHiddenAccounts&&state.hiddenAccounts.has(state.selectedAccount)))state.selectedAccount=first?.id||null;
   if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
   await loadRaidMetaForCurrent();
@@ -2006,7 +1990,7 @@ async function toggleHideAccount(event,id){
   if(event)event.stopPropagation();
   if(state.hiddenAccounts.has(id))state.hiddenAccounts.delete(id);else state.hiddenAccounts.add(id);
   localStorage.setItem('la_hidden_accs',JSON.stringify([...state.hiddenAccounts]));
-  if(!state.showHiddenAccounts&&state.selectedAccount===id)state.selectedAccount=(visibleAccounts()[0]||state.accounts[0]||{}).id||null;
+  if(!state.showHiddenAccounts&&state.selectedAccount===id)state.selectedAccount=visibleAccounts()[0]?.id||null;
   if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
   await loadRaidMetaForCurrent();
   render();
@@ -2416,11 +2400,6 @@ function accountCompleteForMode(accountId,mode=state.mode){
   const roots=activeTaskRoots(state.expTasks[accountId],mode==='daily'?isDaily:isWeeklyMonthly);
   return (chars.length>0||roots.length>0)&&roots.every(isDone)&&chars.every(ch=>isCharCompleteForMode(ch,mode));
 }
-function toggleHideCompleteCharsAll(){
-  state.hideCompleteCharsAll=!state.hideCompleteCharsAll;
-  localStorage.setItem('la_hide_complete_chars_all',state.hideCompleteCharsAll?'1':'0');
-  render();
-}
 function renderAccountTabs(){
   const el=document.getElementById('account-tabs');
   el.classList.remove('hidden');
@@ -2429,11 +2408,9 @@ function renderAccountTabs(){
     const complete=accountCompleteForMode(a.id,state.mode);
     return`<span class="account-chip"><button class="pill ${a.id===state.selectedAccount?'active':''} ${complete?'complete':''} ${isAccountHidden(a.id)?'hidden-account':''}" draggable="true" ondragstart="dragStart(event,'accounts','${a.id}','')" ondragover="allowDrop(event)" ondrop="dropOn(event,'accounts','${a.id}','')" onclick="selectAccount('${a.id}')">${esc(a.name)}${complete?'<span title="활성 숙제 완료"> ✓</span>':''}${a.parent_account_id?'<span class="sub-account-mark" title="부계정">↳</span>':''}</button></span>`;
   }).join('');
-  const allSelected=state.selectedAccount===ALL_ACCOUNTS_ID;
-  const allTools=allSelected&&(state.mode==='daily'||state.mode==='weekly')?`<span class="all-account-tools">완료 캐릭 숨김 <button class="switch ${state.hideCompleteCharsAll?'on':''}" onclick="toggleHideCompleteCharsAll()" title="전체 보기에서 완료 캐릭터 숨김"></button></span>`:'';
   const hiddenCount=state.mode==='daily'?selectedCharsForAccount().filter(ch=>state.hiddenDailyChars.has(ch.id)).length:0;
   const reveal=hiddenCount?`<button class="mini-btn" id="daily-reveal" aria-pressed="${state.showHiddenDailyChars}" onclick="state.showHiddenDailyChars=!state.showHiddenDailyChars;render()">${state.showHiddenDailyChars?'숨긴 캐릭터 감추기':`숨긴 캐릭터 ${hiddenCount}명 보기`}</button>`:'';
-  el.innerHTML=`${accountHtml}<span class="account-chip"><button class="pill ${allSelected?'active':''}" onclick="selectAccount('${ALL_ACCOUNTS_ID}')">전체</button>${allTools}</span>${reveal}`;
+  el.innerHTML=accountHtml+reveal;
 }
 function renderCharTabs(){
   const el=document.getElementById('character-tabs');
@@ -2441,19 +2418,15 @@ function renderCharTabs(){
   el.innerHTML='';
 }
 function selectedAccounts(){
-  return visibleAccounts().filter(a=>state.selectedAccount===ALL_ACCOUNTS_ID||a.id===state.selectedAccount);
+  return visibleAccounts().filter(a=>a.id===state.selectedAccount);
 }
 function renderRecurringTasks(content){
   document.getElementById('mode-help').textContent='';
   const card=state.mode==='daily'?renderDailyCard:renderWeeklyCard;
   const chars=visibleChars(),accounts=selectedAccounts();
   const closing=renderClosingPanel(accounts);
-  const all=state.selectedAccount===ALL_ACCOUNTS_ID;
-  const grids=accounts.map(acc=>{
-    const cards=chars.filter(ch=>ch.account_id===acc.id).map(card).join('');
-    return `<div class="grid">${renderAccountCard(acc)}${all?'':closing}${cards}</div>`;
-  }).join('');
-  content.innerHTML=(all?closing:'')+(grids||'<div class="empty">표시할 계정이 없습니다</div>');
+  const acc=accounts[0];
+  content.innerHTML=acc?`<div class="grid">${renderAccountCard(acc)}${closing}${chars.map(card).join('')}</div>`:'<div class="empty">표시할 계정이 없습니다</div>';
 }
 // The existing weekday setting is the source of truth, including Sunday (0).
 function isClosingTask(t){return isWeeklyMonthly(t)&&t.activate_day!=null;}
@@ -2530,33 +2503,26 @@ function closingControls(row,cell,solo=false){
     ${progress?`<button class="closing-more" title="세부 진행 수정" onclick="openClosingItem(${args})">${progress}</button>`:''}`;
 }
 function closingAccountHTML({columns,rows}){
-  const solo=columns.length===1;
   const cards=rows.map(row=>{
-    const entries=[...row.cells.values()],done=entries.filter(c=>isDone(c.task)).length;
-    const first=entries[0],children=closingChildRows(row);
-    const controls=solo?closingControls(row,first,true):closingBulkButton(row,done);
-    const detail=entries.map(cell=>{
-      const owner=solo?'':`<div class="closing-title closing-owner ${cell.active?'':'upcoming'}"><div>${esc(cell.owner.name)}</div>${closingControls(row,cell)}</div>`;
-      const items=children.map(child=>{
-        const sub=child.cells.get(cell.owner.id);
-        if(!sub)return '';
-        return `<div class="closing-sub ${isDone(sub.task)?'finished':''}">${iconImg(sub.task.icon_url)}
-          <span class="closing-sub-name">${esc(child.label)}</span>${closingControls(child,sub)}</div>`;
-      }).join('');
-      return owner+items;
+    const first=row.cells.get(columns[0].id);
+    const controls=closingControls(row,first,true);
+    const detail=closingChildRows(row).map(child=>{
+      const sub=child.cells.get(first.owner.id);
+      return `<div class="closing-sub ${isDone(sub.task)?'finished':''}">${iconImg(sub.task.icon_url)}
+        <span class="closing-sub-name">${esc(child.label)}</span>${closingControls(child,sub)}</div>`;
     }).join('');
     return `<div class="closing-card">
       <div class="closing-title ${first.active?'':'upcoming'}">${iconImg(row.task.icon_url)}
-        <div>${esc(row.label)}<small>${DAYS[row.task.activate_day]}요일${solo?'':' · '+done+'/'+entries.length+'계정'}</small></div>${controls}
+        <div>${esc(row.label)}<small>${DAYS[row.task.activate_day]}요일</small></div>${controls}
       </div>${detail}</div>`;
   }).join('');
-  return `<section class="closing-accounts"><h4>계정 숙제<span>${solo?esc(columns[0].name):columns.length+'계정'}</span></h4>
+  return `<section class="closing-accounts"><h4>계정 숙제<span>${esc(columns[0].name)}</span></h4>
     <div class="closing-cards" data-scope="계정:${state.selectedAccount}">${cards}</div></section>`;
 }
 function toggleClosingRow(index){
   const id=state.closingRows[index].task.id;
-  if(state.closingExpanded.has(id))state.closingExpanded.delete(id);
-  else state.closingExpanded.add(id);
+  if(state.closingCollapsed.has(id))state.closingCollapsed.delete(id);
+  else state.closingCollapsed.add(id);
   render();
 }
 function closingTableHTML({columns,rows,isExp}){
@@ -2565,7 +2531,7 @@ function closingTableHTML({columns,rows,isExp}){
   function line(row,child=false){
     const entries=[...row.cells.values()],done=entries.filter(c=>isDone(c.task)).length;
     const expandable=!child&&entries.some(cell=>closingChildren(cell).length);
-    const expanded=expandable&&state.closingExpanded.has(row.task.id);
+    const expanded=expandable&&!state.closingCollapsed.has(row.task.id);
     const title=expandable?`<button class="closing-expand" aria-expanded="${expanded}" onclick="toggleClosingRow(${row.index})">${esc(row.label)}</button>`:esc(row.label);
     const head=`<th scope="row"><div class="closing-title">${closingBulkButton(row,done)}
       ${iconImg(row.task.icon_url)}<div>${title}<small>${child?'':DAYS[row.task.activate_day]+'요일 · '}${done}/${entries.length}</small></div>
@@ -2950,7 +2916,7 @@ function renderDailyCard(ch){
   const hidden=state.hiddenDailyChars.has(ch.id);
   const activeRoots=activeTaskRoots(allTasks,isDaily);
   const progress=taskProgress(activeRoots);
-  const dragAttrs=state.selectedAccount===ALL_ACCOUNTS_ID?'':` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
+  const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
   return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''} ${hidden?'hidden-owner':''}" data-scroll-key="daily:${ch.id}"${heldCardStyle(`daily:${ch.id}`)}${dragAttrs}>
     ${charHeader(ch,activeRoots,progress.hot,progress.complete)}
     <div class="card-body">
@@ -3111,7 +3077,7 @@ function renderWeeklyCard(ch){
   const raids=applyDoneFilter(state.raidTasks[ch.id]||[]);
   const raidCollapsed=state.collapsedRaid.has(ch.id);
   const showRaid=ch.show_raid_tasks!==false;
-  const dragAttrs=state.selectedAccount===ALL_ACCOUNTS_ID?'':` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
+  const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
   return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''}" data-scroll-key="weekly:${ch.id}"${heldCardStyle(`weekly:${ch.id}`)}${dragAttrs}>
     ${charHeader(ch,activeRoots,progress.hot,progress.complete)}
     <div class="card-body">

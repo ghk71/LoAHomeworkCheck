@@ -3379,3 +3379,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - index.html에서 계정별 기록 탭과 전용 편집 창, 조회 및 저장 로직을 제거했다. 일일, 주간/월간, 일회용 숙제 탭만 표시한다.
 - 기존 account_progress_records 데이터와 캐릭터별 가디언 프론티어는 유지했다. 세 탭 기준으로 화면 테스트를 갱신했다.
+
+### 전체 계정 탭 제거 및 마감 점검 기본 펼침
+
+- 숙제 화면에서 전체 계정 탭과 전용 스위치를 제거했다. 이전 전체 선택은 첫 표시 계정으로 대체하며 관리 창의 전체 선택은 유지한다.
+- 마감 점검 하위 행은 기본으로 열고 직접 접은 행만 접힌 상태를 유지한다. 계정 카드는 선택 계정만 표시한다.
+- 격리 Edge에서 test-closing-review.js 및 test-account-panels-and-records.js 통과. DB 변경 없음.
