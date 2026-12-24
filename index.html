@@ -259,21 +259,33 @@ body.manage-active .mode-done{display:inline-flex}
 .guardian-week{display:flex;align-items:center;gap:6px;padding:8px;background:rgba(34,211,238,.06);border-radius:6px;flex-wrap:wrap}
 .guardian-name{flex:1;min-width:64px;overflow-wrap:anywhere;font-weight:850}
 .guardian-week small{display:block;color:var(--accent);font-size:.7rem}
-.guardian-step{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.guardian-step{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.guardian-step .btn.icon{width:21px;height:21px;font-size:.78rem;background:transparent;border-color:var(--line);color:var(--muted)}
+.guardian-step .btn.icon:hover:not(:disabled){color:var(--accent);border-color:currentColor}
+.guardian-step .btn.icon:disabled{opacity:.4}
+.guardian-week .task-icon{width:30px;height:30px}
+.guardian-block img{-webkit-user-drag:none}
+.guardian-grid .guardian-label{display:flex;align-items:center;gap:5px;min-width:0}
+.guardian-label .task-icon{width:18px;height:18px}
 .guardian-grid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 12px;align-items:center;margin-top:9px;font-size:.78rem;font-variant-numeric:tabular-nums}
 .guardian-grid>span:nth-child(3n+1){overflow-wrap:anywhere}
 .guardian-grid>span:not(:nth-child(3n+1)){text-align:right}
 .guardian-grid .main,.guardian-grid .main button{color:var(--gold);font-weight:900}
-.guardian-grid .mini-btn{margin-right:6px;min-width:27px}
-.guardian-form{display:grid;grid-template-columns:minmax(130px,1fr) repeat(3,minmax(68px,86px));gap:8px;align-items:end}
+.guardian-grid .mini-btn{min-width:24px;padding:0 4px}
+.guardian-form{display:grid;grid-template-columns:minmax(175px,1fr) 36px repeat(3,minmax(68px,86px));gap:8px;align-items:end}
 .guardian-form+.guardian-form{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
-.guardian-choice{display:flex;gap:6px;align-items:center;min-width:0}
-.guardian-choice label{display:grid;justify-items:center;gap:3px;color:var(--muted);font-size:.72rem;flex:none}
+.guardian-choice{display:flex;gap:6px;align-items:end;min-width:0}
+.guardian-choice .field{flex:1;min-width:0}
+.guardian-choice .guardian-icon{width:34px;height:34px;flex:none;padding:0;border-style:dashed;color:var(--accent)}
+.guardian-choice .task-icon{width:28px;height:28px}
+.guardian-radio{display:grid;justify-items:center;gap:8px;color:var(--muted);font-size:.72rem;padding-bottom:7px}
 .guardian-form .input{min-width:0;padding:6px}
 .guardian-form input[type=radio]{width:18px;height:18px;accent-color:var(--accent)}
-@media(max-width:560px){
-  .guardian-form{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .guardian-form .guardian-choice{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+@media(max-width:600px){
+  .guardian-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+  .guardian-form .guardian-choice{grid-column:1/3}
+  .guardian-form .guardian-radio{justify-self:end}
+  .guardian-step .btn.icon{width:24px;height:24px}
 }
 .raid-title{display:flex;gap:6px;align-items:center;font-weight:900;min-width:0}
 .raid-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1130,6 +1142,7 @@ const state={
   editAccountId:null,
   editCharacterId:null,
   guardianEdit:null,
+  guardianCatalog:null,
   viewNoteId:null,
   viewNoteCharId:null,
   editBlocks:[],
@@ -1327,13 +1340,16 @@ function atomicRpcMissing(error){return /PGRST202|schema cache|function .* does 
 async function reloadAll(){
   toast('데이터를 불러오는 중...');
   try{
-    const [accRes,charRes]=await Promise.all([
+    const [accRes,charRes,catalogRes]=await Promise.all([
       fetchAllPages((from,to)=>sb.from('accounts').select('*').order('sort_order').order('created_at').order('id').range(from,to)),
-      fetchAllPages((from,to)=>sb.from('characters').select('*').order('sort_order').order('created_at').order('id').range(from,to))
+      fetchAllPages((from,to)=>sb.from('characters').select('*').order('sort_order').order('created_at').order('id').range(from,to)),
+      sb.from('guardian_catalog').select('slots,revision').eq('id',1).maybeSingle()
     ]);
     if(accRes.error||charRes.error)throw(accRes.error||charRes.error);
     state.accounts=accRes.data||[];
     state.chars=charRes.data||[];
+    state.guardianCatalog=catalogRes.data||null;
+    if(catalogRes.error)console.warn('[guardian_catalog]',catalogRes.error);
     const firstVisible=visibleAccounts()[0]||state.accounts[0]||null;
     if(state.selectedAccount!==ALL_ACCOUNTS_ID&&(!state.selectedAccount||!state.accounts.some(a=>a.id===state.selectedAccount)||(!state.showHiddenAccounts&&state.hiddenAccounts.has(state.selectedAccount))))state.selectedAccount=firstVisible?.id||null;
     if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
@@ -2807,7 +2823,9 @@ function guardianData(ch){
   const stored=ch.guardian_frontier||{},week=getRaidWeekKey();
   const rows=[0,1,2].map(i=>{
     const row=stored.rows?.[i]||{};
-    return {name:row.name||'가디언 '+(i+1),stage:stored.week===week?row.stage||0:0,best:row.best||0,reward:row.reward||0};
+    const slot=state.guardianCatalog?.slots[i];
+    return {name:slot?.name||row.name||'가디언 '+(i+1),icon_url:slot?.icon_url||null,
+      stage:stored.week===week?row.stage||0:0,best:row.best||0,reward:row.reward||0};
   });
   return {main:stored.main||0,week,rows};
 }
@@ -2820,6 +2838,7 @@ function renderGuardianBlock(ch){
       <button class="section-toggle" onclick="toggleGuardianCollapse('${ch.id}')">${collapsed?'펼치기':'접기'}</button>
     </span></div>
     <div class="guardian-week">
+      ${iconImg(current.icon_url)}
       <div class="guardian-name"><small>이번 주 · 메인</small>${esc(current.name)}</div>
       <div class="guardian-step">
         <button class="btn icon" aria-label="이번 주 한 단계 내리기" onclick="changeGuardian('${ch.id}',-1)" ${current.stage?'':'disabled'}>−</button>
@@ -2829,7 +2848,7 @@ function renderGuardianBlock(ch){
     </div>
     <div class="collapse-items"><div class="guardian-grid">
       <span class="tiny">가디언</span><span class="tiny">최고</span><span class="tiny">최초 보상</span>
-      ${rows.map((row,i)=>`<span class="${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${esc(row.name)}</span>
+      ${rows.map((row,i)=>`<span class="guardian-label ${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${iconImg(row.icon_url)}<span>${esc(row.name)}</span></span>
         <span>${row.best}단계</span><span>${row.reward}단계</span>`).join('')}
     </div></div>
   </div>`;
@@ -2837,27 +2856,43 @@ function renderGuardianBlock(ch){
 function openGuardianEditor(id){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
   const {main,week,rows}=guardianData(ch);
-  state.guardianEdit={ch,week,original:ch.guardian_frontier};
+  state.guardianEdit={ch,week,original:ch.guardian_frontier,catalog:state.guardianCatalog,
+    slots:rows.map(({name,icon_url})=>({name,icon_url})),progress:guardianProgress({main,week,rows})};
   document.getElementById('guardian-character').textContent=ch.name+' · '+week+' 주차';
   document.getElementById('guardian-fields').innerHTML=rows.map((row,i)=>`
     <div class="guardian-form">
-      <div class="guardian-choice"><label>메인<input type="radio" name="guardian-main" value="${i}" ${main===i?'checked':''}></label>
-      <input class="input" aria-label="가디언 ${i+1} 이름" value="${esc(row.name)}" maxlength="40" required></div>
+      <div class="guardian-choice">
+        <button class="btn guardian-icon" type="button" aria-label="가디언 ${i+1} 아이콘 선택" title="공통 아이콘 선택" onclick="pickGuardianIcon(${i},this)">${iconImg(row.icon_url)||'+'}</button>
+        <label class="field tiny">이름 · 아이콘 공통<input class="input" aria-label="가디언 ${i+1} 이름" value="${esc(row.name)}" maxlength="40" required></label>
+      </div>
+      <label class="guardian-radio">메인<input type="radio" name="guardian-main" value="${i}" ${main===i?'checked':''}></label>
       ${[['stage','이번 주'],['best','최고 단계'],['reward','최초 보상']].map(([key,label])=>`
         <label class="field tiny">${label}<input class="input" type="number" name="${key}" value="${row[key]}" min="0" max="2147483647" required></label>`).join('')}
     </div>`).join('');
   openModal('modal-guardian');
 }
+function pickGuardianIcon(i,button){
+  const ctx=state.guardianEdit;
+  openImagePicker(url=>{
+    if(ctx!==state.guardianEdit)return;
+    ctx.slots[i].icon_url=url||null;
+    button.innerHTML=iconImg(url)||'+';
+  });
+}
+function guardianProgress({main,week,rows}){
+  return {main,week,rows:rows.map(({stage,best,reward})=>({stage,best,reward}))};
+}
 async function saveGuardianEditor(){
   const ctx=state.guardianEdit;
   if(!ctx)return;
-  const rows=[...document.querySelectorAll('#guardian-fields .guardian-form')].map(el=>{
+  const rows=[...document.querySelectorAll('#guardian-fields .guardian-form')].map((el,i)=>{
     const stage=el.querySelector('[name=stage]').valueAsNumber,reward=el.querySelector('[name=reward]').valueAsNumber;
-    return {name:el.querySelector('.guardian-choice .input').value.trim(),stage,reward,best:Math.max(stage,reward,el.querySelector('[name=best]').valueAsNumber)};
+    ctx.slots[i].name=el.querySelector('.guardian-choice .input').value.trim();
+    return {stage,reward,best:Math.max(stage,reward,el.querySelector('[name=best]').valueAsNumber)};
   });
-  if(rows.some(row=>!row.name)){toast('가디언 이름을 입력하세요');return;}
+  if(ctx.slots.some(slot=>!slot.name)){toast('가디언 이름을 입력하세요');return;}
   const main=Number(document.querySelector('[name=guardian-main]:checked').value);
-  if(await persistGuardian(ctx.ch,{main,week:ctx.week,rows},ctx.original)&&ctx===state.guardianEdit)closeModal('modal-guardian');
+  if(await persistGuardian(ctx.ch,{main,week:ctx.week,rows},ctx.original,ctx)&&ctx===state.guardianEdit)closeModal('modal-guardian');
 }
 function changeGuardian(id,delta,main=null){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
@@ -2870,24 +2905,43 @@ function changeGuardian(id,delta,main=null){
     row.stage=Math.max(0,row.stage+delta);
     row.best=Math.max(row.stage,row.best);
   }
-  return persistGuardian(ch,data,ch.guardian_frontier);
+  return persistGuardian(ch,guardianProgress(data),ch.guardian_frontier);
 }
-async function persistGuardian(ch,data,original){
-  if(data.week!==getRaidWeekKey()||ch.guardian_frontier!==original||!state.chars.includes(ch)){
+async function persistGuardian(ch,data,original,editor=null){
+  if(!state.guardianCatalog&&!isTestMode()){
+    toast('공통 설정을 불러오지 못했습니다. 20261225_guardian_catalog.sql 적용 후 새로고침하세요');return false;
+  }
+  if(data.week!==getRaidWeekKey()||ch.guardian_frontier!==original||!state.chars.includes(ch)||(editor&&editor.catalog!==state.guardianCatalog)){
     toast('주차 또는 기록이 변경됐습니다. 설정을 다시 열어주세요');render();return false;
   }
   const key='guardian:'+ch.id;
   if(!withBusy(key))return false;
   try{
-    if(!isTestMode()){
+    const shared=editor&&editor.slots.some(({name,icon_url},i)=>{
+      const slot=editor.catalog?.slots[i];
+      return name!==slot?.name||icon_url!==slot?.icon_url;
+    });
+    const personal=!editor||JSON.stringify(editor.progress)!==JSON.stringify(data);
+    if(shared){
+      const revision=editor.catalog?.revision||0;
+      const slots=editor.slots.map(slot=>({...slot}));
+      if(!isTestMode()){
+        const {error}=await sb.rpc('save_guardian_catalog_atomic',{
+          p_revision:revision,p_slots:slots,p_character_id:ch.id,p_original:original||{},p_progress:personal?data:null
+        });
+        if(error)throw error;
+      }
+      state.guardianCatalog={slots,revision:revision+1};
+    }else if(personal&&!isTestMode()){
       const {data:saved,error}=await sb.from('characters').update({guardian_frontier:data}).eq('id',ch.id)
         .eq('guardian_frontier',JSON.stringify(original||{})).select('id').maybeSingle();
       if(error)throw error;
       if(!saved){toast('다른 창에서 기록이 변경됐습니다. 새로고침 후 다시 시도하세요');return false;}
     }
-    ch.guardian_frontier=data;
+    if(personal)ch.guardian_frontier=data;
     render();return true;
   }catch(error){
+    if(error.code==='40001'){toast('다른 창에서 가디언 설정이 변경됐습니다. 새로고침 후 다시 시도하세요');return false;}
     toast(/guardian_frontier/.test(error.message)?'가디언 프론티어 SQL을 먼저 적용해주세요':'가디언 기록 저장 실패');
     console.error(error);return false;
   }finally{clearBusy(key);}
@@ -4631,7 +4685,7 @@ const IMAGE_BASE='images/';
 const IMAGE_INDEX_FALLBACK={
   classes:["arkana.png","bard.png","battlemaster.png","berserker.png","blade.png","blaster.png","braker.png","changsool.png","demonic.png","destroyer.png","devilhunter.png","dohwaga.png","guardian.png","gun.png","hawkeye.png","hollyknight.png","hwansoo.png","infighter.png","kikongsa.png","kisang.png","reaper.png","scouter.png","slayer.png","sorcerer.png","souleater.png","striker.png","summoner.png","valkyrie.png","warode.png"],
   goods:["bokwon.png","bool.png","bracelet.png","egyr.png","eunchong.png","gasi.png","guild.png","hondol.png","jeongsoo.png","karma.png","neok.png","single.png","stone.png","teuksoo.png","woondol.png"],
-  homework:["chunsang.png","cube1.png","cube2.png","cube3.png","cube4.png","guardiantobal.png","halmosi.png","hell_key.png","hongoon.png","ipjang.png","jaeryon.png","jeungmyong.png","kage.png","koojeon.png","localgold.png","mission.png","pilbo.png","yeongji.png"],
+  homework:["chunsang.png","cube1.png","cube2.png","cube3.png","cube4.png","guardian_frontier.png","guardiantobal.png","halmosi.png","hell_key.png","hongoon.png","ipjang.png","jaeryon.png","jeungmyong.png","kage.png","koojeon.png","localgold.png","mission.png","pilbo.png","yeongji.png"],
   raid:["Armoche.png","Egir.png","Kazeroth.png","Seongdang.png","Serka.png"]
 };
 let pickerCallback=null;
@@ -4685,6 +4739,7 @@ function pickerRemoveIcon(){if(pickerCallback)pickerCallback(null);closeModal('m
 
 document.querySelectorAll('.overlay').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)closeModal(ov.id);}));
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.getElementById('modal-img-picker').classList.contains('open')){closeModal('modal-img-picker');return;}
   if(e.key==='Escape'){document.querySelectorAll('.overlay.open').forEach(o=>closeModal(o.id));return;}
   if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
   const tag=(e.target&&e.target.tagName)||'';

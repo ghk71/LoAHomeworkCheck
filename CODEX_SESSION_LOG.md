@@ -3357,3 +3357,8 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 캐릭터 주간 재화 UI 및 조회를 가디언 3개와 메인 선택으로 교체했다. 수요일 KST 06시 주차 키로 주간 단계만 초기화하고 최고와 최초 보상 단계를 보존한다. 기존 currencies 데이터와 계정별 시즌 기록은 건드리지 않았다.
 - 일일 날짜 지정 및 관리 필터, 복제·그룹 설정과 미개최일 제외를 추가했다. 계정 숙제는 일반/하위 포함으로 나누고 정렬 대상을 구역별로 한정했다.
 - tools/test-account-panels-and-records.js 및 tools/test-task-active-days.js 격리 Edge/PGlite 통과. 운영 반영 시 20261224_guardian_frontier_dates.sql 실행 및 send-homework-discord 재배포가 필요하다. 운영 데이터 수정 및 배포는 하지 않았다.
+
+## 2026-12-25 - 공통 가디언 설정
+
+- 전체 계정에 공통인 슬롯별 이름·아이콘과 개인별 메인·주간·최고·최초 보상 단계를 분리했다. 기존 이미지 선택기를 연결하고 메인 단계 버튼을 데스크톱 21px, 모바일 24px로 조정했다.
+- tools/test-account-panels-and-records.js에서 기존 이름 이관, 반복 적용, 충돌 롤백, 아이콘 선택 및 표시, 캐릭터 간 독립성, 주간 초기화를 검증했다. 운영 DB에는 20261225_guardian_catalog.sql을 별도로 적용해야 한다.

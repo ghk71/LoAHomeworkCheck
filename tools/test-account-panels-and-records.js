@@ -18,6 +18,27 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.equal((await db.query('update account_progress_records set stage=2 where revision=0 returning id')).rows.length,0);
     await db.query('delete from accounts where id=$1',[account]);
     assert.equal((await db.query('select * from account_progress_records')).rows.length,0);
+    const catalogSql=fs.readFileSync('supabase/migrations/20261225_guardian_catalog.sql','utf8');
+    assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(catalogSql.trim().replaceAll('\r','')));
+    await db.exec('create table characters(id uuid primary key default gen_random_uuid(),guardian_frontier jsonb not null default \'{}\')');
+    const seed={main:2,rows:[{name:'가디언 1'},{name:'기존 이름',best:7},{name:'다른 이름'}]};
+    const {rows:[{id}]}=await db.query('insert into characters(guardian_frontier) values ($1) returning id',[JSON.stringify(seed)]);
+    await db.exec(`insert into characters(guardian_frontier) select '{"rows":[{"name":"첫째"},{},{"name":"셋째"}]}'::jsonb from generate_series(1,2)`);
+    await db.exec(catalogSql);
+    const catalog=async()=>(await db.query('select slots,revision from guardian_catalog')).rows[0];
+    const {slots}=await catalog();
+    assert.deepEqual(slots.map(s=>s.name),['첫째','기존 이름','셋째']);
+    slots[1]={name:'공통 이름',icon_url:'images/homework/guardian_frontier.png'};
+    const rpc=(rev,original,progress)=>db.query('select save_guardian_catalog_atomic($1,$2,$3,$4,$5)',
+      [rev,JSON.stringify(slots),id,JSON.stringify(original),progress?JSON.stringify(progress):null]);
+    await rpc(0,seed,null);
+    await db.exec(catalogSql);
+    assert.deepEqual(await catalog(),{slots,revision:1});
+    await assert.rejects(()=>rpc(1,{},{}),/progress changed/);
+    await assert.rejects(()=>rpc(0,seed,{}),/catalog changed/);
+    assert.equal((await catalog()).revision,1);
+    await rpc(1,seed,{main:1,rows:[{stage:2}]});
+    assert.equal((await db.query('select guardian_frontier from characters where id=$1',[id])).rows[0].guardian_frontier.main,1);
   }finally{await db.close();}
   const browser=await chromium.launch({channel:'msedge',headless:true});
   try{
@@ -27,6 +48,8 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await page.route('**/*',r=>{
       const url=r.request().url();
       if(url==='http://localhost/index.html')return r.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8')});
+      if(url.includes('/images/index.json'))return r.fulfill({json:{homework:['guardian_frontier.png']}});
+      if(url.endsWith('/images/homework/guardian_frontier.png'))return r.fulfill({path:'images/homework/guardian_frontier.png'});
       if(url.includes('supabase.min.js'))return r.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
       return r.fulfill({body:''});
     });
@@ -206,19 +229,33 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await el('.guardian-form [name=stage]').nth(1).fill('7');
     await el('.guardian-form [name=reward]').nth(1).fill('5');
     await el('.guardian-form [name=stage]').first().fill('3');
+    await el('.guardian-form .guardian-choice input').nth(1).fill('공통 가디언');
+    await el('.guardian-icon').nth(1).click();
+    await click('.pick-folder');await click('.pick-img-wrap');
+    await el('#modal-guardian .modal').screenshot({path:path.join(os.tmpdir(),'loa-guardian-editor.png')});
     await el('#modal-guardian [type=submit]').click();
+    const other=el('.guardian-block').nth(1);
+    assert.ok(await other.getByLabel('공통 가디언 메인 지정').count());
+    assert.equal(await other.locator('.guardian-step .mini-btn').textContent(),'0단계');
+    assert.equal(await other.locator('.guardian-week img').count(),0);
+    assert.equal(await other.locator('.guardian-label img').count(),1);
+    assert.equal(await page.evaluate(()=>guardianData({}).rows[1].name),'공통 가디언');
+    assert.ok(await guardian.locator('.guardian-week img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
     await guardian.getByLabel('이번 주 한 단계 올리기').click();
     assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'8단계');
     await guardian.getByLabel('가디언 1 메인 지정').click();
     assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'3단계');
-    await guardian.getByLabel('가디언 2 메인 지정').click();
+    await guardian.getByLabel('공통 가디언 메인 지정').click();
+    await page.setViewportSize({width:1440,height:900});
+    await page.evaluate(()=>scrollTo(0,0));
+    assert.equal((await guardian.locator('.guardian-step .btn').first().boundingBox()).width,21);
     await guardian.screenshot({path:path.join(os.tmpdir(),'loa-guardian.png')});
     const rollover=await page.evaluate(()=>{
       localStorage.setItem('la_test_now',String(Date.parse('2026-11-11T06:00:00+09:00')));
       render();return guardianData(state.chars[0]);
     });
     assert.equal(rollover.main,1);assert.deepEqual(rollover.rows.map(r=>r.stage),[0,0,0]);
-    assert.deepEqual(rollover.rows[1],{name:'가디언 2',stage:0,best:8,reward:5});
+    assert.deepEqual(rollover.rows[1],{name:'공통 가디언',icon_url:'images/homework/guardian_frontier.png',stage:0,best:8,reward:5});
     const writes=await page.evaluate(async()=>{
       localStorage.removeItem('la_test_now');
       const ch=state.chars[0],calls=[];

@@ -1,5 +1,11 @@
 # DB Migration Log
 
+## 2026-12-25 - 가디언 이름·아이콘 공통 설정
+
+- 기존 프론티어 환경은 `supabase/migrations/20261225_guardian_catalog.sql`을 SQL Editor에서 실행 후 HTML을 배포한다. Edge Function 변경은 없다.
+- guardian_catalog 단일 행에 3개 슬롯의 이름·아이콘을 저장한다. 첫 실행 시 슬롯 순서대로 기본 이름을 제외한 최빈 이름을 채택하고 동률은 이름 순으로 정한다. 재실행 시 기존 공통 설정 및 개인 기록을 변경하지 않는다.
+- save_guardian_catalog_atomic은 공통 설정과 선택 캐릭터의 진행 변경을 한 트랜잭션으로 저장하고, 이전 값이 다르면 취소한다.
+
 ## 2026-12-24 - 가디언 프론티어와 지정일 숙제
 
 - 기존 다중 개최 요일 SQL 적용 후 `supabase/migrations/20261224_guardian_frontier_dates.sql` 전체를 한 번 실행하고 HTML을 배포한다. 미적용 환경에서는 먼저 `supabase/20261223_homework_update.sql`을 실행한다. 과거 SQL을 나중에 다시 실행했다면 이 마이그레이션을 마지막에 재실행한다.
