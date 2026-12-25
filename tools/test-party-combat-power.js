@@ -21,7 +21,7 @@ for(const name of ['index','raid','overview','party_generation']){
       const url=new URL(route.request().url());
       if(url.href==='http://localhost/party_generation.html')return route.fulfill({contentType:'text/html',body:fs.readFileSync('party_generation.html','utf8')});
       if(url.pathname.endsWith('supabase.min.js'))return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
-      if(url.origin==='http://localhost'&&url.pathname==='/images/homework/cube4.png')return route.fulfill({contentType:'image/png',body:fs.readFileSync('images/homework/cube4.png')});
+      if(url.origin==='http://localhost'&&url.pathname==='/images/homework/guardian_frontier.png')return route.fulfill({contentType:'image/png',body:fs.readFileSync('images/homework/guardian_frontier.png')});
       return route.fulfill({body:''});
     });
     await page.goto('http://localhost/party_generation.html');
@@ -29,7 +29,7 @@ for(const name of ['index','raid','overview','party_generation']){
       saveLocalWorkbenchState=()=>{};
       state.accounts=Array.from({length:8},(_,i)=>({id:'a'+i,name:'계정 '+(i+1),sort_order:i}));
       const powers=['6000.25',8000.75,null,0,4000,5000,9000,7000];
-      state.chars=powers.map((power,i)=>({id:'c'+i,account_id:'a'+i,name:i===1?'아주긴캐릭터이름확인':'캐릭터 '+(i+1),class_name:i===1?'홀리나이트':'버서커',item_level:1800,combat_power:power,icon_url:'images/homework/cube4.png'}));
+      state.chars=powers.map((power,i)=>({id:'c'+i,account_id:'a'+i,name:i===1?'아주긴캐릭터이름확인':'캐릭터 '+(i+1),class_name:i===1?'홀리나이트':'버서커',item_level:1800,combat_power:power,icon_url:'images/homework/guardian_frontier.png'}));
       state.selectedChars=new Set(state.chars.map(c=>c.id));
       state.raids=[{id:'r',name:'지평의 성당',difficulty:'3단계',entry_level:1750}];
       state.partyDrafts=[{id:'p4',preset_id:'r',name:'4인 파티',party_size:4,slots:['c0',null,null,null]},{id:'p8',preset_id:'r',name:'8인 파티',party_size:8,slots:Array(8).fill(null)}];

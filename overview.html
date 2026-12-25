@@ -833,6 +833,8 @@ async function loadAll(){
   const presetsMap={};(r4.data||[]).forEach(p=>{presetsMap[p.id]=p;});
   raidTasks.forEach(t=>{
     const removedPreset=tempRemovedPresetByTask[t.id];
+    const requirements=presetsMap[removedPreset?.id||t.preset_id];
+    t.min_combat_power=requirements?.min_combat_power||0;
     if(removedPreset){
       t.preset_name=removedPreset.name;
       t.difficulty=removedPreset.difficulty??t.difficulty??'';
@@ -1022,10 +1024,21 @@ function toggleChar(id){if(selectedChars.has(id))selectedChars.delete(id);else s
 function selectAllChars(){const ci=charsWithRaidTasks();selectedChars=new Set(ci.map(c=>c.id));saveFilter();renderFilterBar();render();}
 function deselectAllChars(){selectedChars.clear();saveFilter();renderFilterBar();render();}
 
+function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
+function raidEntryText(p){
+  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
+  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR'):''].filter(Boolean).join(' · ');
+}
+function raidEntryIssue(ch,p,allowLowLevel=false){
+  if(!ch||!p)return '입장 정보 없음';
+  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
+  const weak=(Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0);
+  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+}
 function raidTaskTempStatus(t){
   if(tempRemovedRaidTaskIds.has(t.id))return'removed';
   if(tempRaidTaskIds.has(t.id))return'temp';
-  if(!t.has_party_link)return'unlinked';
+  if(!t.has_party_link&&!isCompanion(t))return'unlinked';
   return'normal';
 }
 function passesOverviewFilters(t){
@@ -1175,16 +1188,19 @@ function raidTaskRowHTML(t){
   const partyClick=partyLinked?` onclick="event.stopPropagation();showOvPartyPopup('${popupPresetId}','${t.character_id}','${t.id}')"`:'';
   const partyClass=isRemoved?'temp-remove':isTemp?'temp-add':t.has_party_link?'on':'off';
   const partyText=isRemoved?'↩ 임시해제':isTemp?'✨ 임시':t.has_party_link?'':'파티X';
-  const partyAlert=isRemoved||(!isTemp&&!t.has_party_link);
+  const partyAlert=isRemoved||(!isTemp&&!t.has_party_link&&!isCompanion(t));
+  const entry=raidEntryText(t);
+  const issue=entry?raidEntryIssue(characters.find(c=>c.id===t.character_id),t):'';
   const bonus=Number(t.bonus_gold)||0;
   const flagChips=[
     bonus&&t.receive_bonus===false?`<span class="ov-status-chip bonus off" title="더보기 제외">더보기X</span>`:'',
-    isRemoved||isTemp||!t.has_party_link?`<span class="ov-status-chip party ${partyClass}${partyLinked?' clickable':''}" title="${isRemoved?'임시해제':isTemp?'임시':'파티연동 없음'}"${partyClick}>${partyText}</span>`:''
+    issue?`<span class="ov-status-chip party off" title="${entry}">${issue}</span>`:'',
+    partyAlert||isTemp?`<span class="ov-status-chip party ${partyClass}${partyLinked?' clickable':''}" title="${isRemoved?'임시해제':isTemp?'임시':'파티연동 없음'}"${partyClick}>${partyText}</span>`:''
   ].filter(Boolean).join('');
   return`<div class="rt-row ${done?'done':''} ${partyAlert?'party-alert':''} ${weekOffset!==0?'week-readonly':''}" id="ov-rti-${t.id}" ${weekOffset===0?`onclick="toggleRaidTask('${t.id}')"`:''}>
     <div class="rt-check"><span class="rt-check-icon">✓</span></div>
     <div class="rt-info">
-      <div class="rt-name" style="display:flex;align-items:center;gap:4px;">${iconImg(getGroupIconLoose(raidName),'entity-icon-sm')}<span style="color:${gc};">${esc(raidName)}</span>${t.difficulty?` <span class="${dc}" style="font-size:.72rem;margin-left:2px;">${esc(t.difficulty)}</span>`:''}</div>
+      <div class="rt-name" title="${entry}" style="display:flex;align-items:center;gap:4px;">${iconImg(getGroupIconLoose(raidName),'entity-icon-sm')}<span style="color:${gc};">${esc(raidName)}</span>${t.difficulty?` <span class="${dc}" style="font-size:.72rem;margin-left:2px;">${esc(t.difficulty)}</span>`:''}</div>
       ${flagChips?`<div class="ov-gold-row">${flagChips}</div>`:''}
     </div>
   </div>`;
@@ -1375,7 +1391,7 @@ function getGroupIconLoose(name){
   });
   return best;
 }
-function diffClass(d){if(!d)return'';const dl=d.toLowerCase();if(dl.includes('나이트메어')||dl.includes('3단계'))return'diff-nightmare';if(dl.includes('하드')||dl.includes('2단계'))return'diff-hard';if(dl.includes('노말')||dl.includes('1단계'))return'diff-normal';return'';}
+function diffClass(d){if(!d)return'';const dl=d.toLowerCase();if(dl.includes('나이트메어')||dl.includes('마스터')||dl.includes('3단계'))return'diff-nightmare';if(dl.includes('하드')||dl.includes('2단계'))return'diff-hard';if(dl.includes('노말')||dl.includes('1단계'))return'diff-normal';return'';}
 
 function openModal(id){document.getElementById(id)?.classList.add('open');}
 function closeModal(id){document.getElementById(id)?.classList.remove('open');}

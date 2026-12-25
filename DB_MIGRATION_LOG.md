@@ -832,3 +832,10 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 - 설정 목록만 단일 UPDATE로 저장하며 읽었던 JSON과 현재 JSON이 일치할 때만 갱신합니다. 다른 창의 변경 또는 삭제로 일치 행이 없으면 저장을 중단하고 입력을 보존합니다.
 - 새 테이블/RPC/Edge Function은 없습니다. 캐릭터 삭제 시 세팅도 같은 행과 함께 제거됩니다. 주기 초기화에 포함하지 않습니다.
 - 로컬 PGlite에서 반복 마이그레이션/기존 세팅 보존/조건부 저장을 검증했습니다. 운영 DB에는 직접 적용하지 않았습니다.
+
+## 2026-12-26 - 레이드 입장 조건 및 2부 보상
+
+- 기존 레이드 원자적 RPC가 설치된 프로젝트에서 `supabase/migrations/20261226_raid_entry_requirements.sql` 전체를 SQL Editor로 실행한다. 신규 설치 schema.sql에는 포함되어 있다.
+- raid_presets.min_combat_power(기본 0)와 save_raid_entry_atomic 추가. 기존 save_raid_preset_atomic을 호출해 연결된 숙제도 같은 트랜잭션에서 변경한다.
+- 지평의 성당 3/2/1단계는 마스터/하드/동료 노말, 세르카와 벨가르딘 노말은 동료 노말로 전환한다. 파티 난이도는 기존 이름 형식, 동료는 '동료 ' 접두사를 쓴다. 공식 17종의 입장 조건, 양 관문 합계, 귀속액, 더보기 비용과 순서를 설정한다. 재실행 시 공식값으로 다시 설정하며 중복 난이도나 동료 전환 대상의 기존 파티가 있으면 전체 롤백한다.
+- 프리셋 ID, 줄임말, 숨김, 파티와 숙제 완료 상태는 유지한다. 4막, 종막 등 표에 없는 레이드는 변경하지 않는다.

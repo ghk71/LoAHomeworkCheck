@@ -3385,3 +3385,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 숙제 화면에서 전체 계정 탭과 전용 스위치를 제거했다. 이전 전체 선택은 첫 표시 계정으로 대체하며 관리 창의 전체 선택은 유지한다.
 - 마감 점검 하위 행은 기본으로 열고 직접 접은 행만 접힌 상태를 유지한다. 계정 카드는 선택 계정만 표시한다.
 - 격리 Edge에서 test-closing-review.js 및 test-account-panels-and-records.js 통과. DB 변경 없음.
+
+### 레이드 2부 입장 조건
+
+- raid.html의 난이도 설정, 고정·임시 배치와 공유 레이드 추가, index.html의 숙제 추가, overview.html의 상태 표시, party_generation.html의 후보·드롭·검증에 전투력을 적용했다. 파티 생성 탭의 파티 후보는 컷과 같은 전투력도 제외한다.
+- 20261226_raid_entry_requirements.sql에 공식 17종과 기존 연결 유지 로직을 포함했다. 운영 DB에서는 기존 레이드 구성과 연결 개수만 읽었으며 쓰기는 하지 않았다.
+- tools/test-raid-entry.js 및 tools/test-party-combat-power.js를 로컬 PGlite와 격리 Edge에서 확인했다.

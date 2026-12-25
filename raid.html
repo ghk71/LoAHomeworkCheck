@@ -1390,7 +1390,7 @@ body::before{background:none;}
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">디스코드 전송 줄임말 <span style="font-size:.7rem;color:var(--muted);">(선택)</span></label><input class="form-input" id="diff-short-name" lang="ko" inputmode="text" placeholder="예: 성당 3, 세르카 나메" maxlength="24"></div>
-    <div class="form-group"></div>
+    <div class="form-group"><label class="form-label" for="diff-power">최소 전투력</label><input class="form-input" id="diff-power" type="number" placeholder="제한 없음" min="0" step="any"></div>
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">클리어 골드 (전체)</label><input class="form-input" id="diff-gold" type="number" placeholder="0" min="0"></div>
@@ -1530,7 +1530,7 @@ async function loadViewerOverview(el){
   const[{data:accs},{data:chars},{data:rtasks},{data:presets},{data:vParties},{data:vMembers},{data:vSchedules},{data:vOverrides}]=results;
   const viewerTasks=(rtasks||[]).filter(t=>!t.temp_week_start_date||t.temp_week_start_date===getWeekKey(0));
   const presetMap={};(presets||[]).forEach(p=>{presetMap[p.id]=p;});
-  viewerTasks.forEach(t=>{const p=t.preset_id?presetMap[t.preset_id]:null;if(p){t.preset_name=p.name;t.difficulty=t.difficulty||p.difficulty;}});
+  viewerTasks.forEach(t=>{const p=t.preset_id?presetMap[t.preset_id]:null;if(p){t.preset_name=p.name;t.difficulty=p.difficulty??t.difficulty;t.entry_level=p.entry_level;t.min_combat_power=p.min_combat_power;}});
   const ws=new Date(getWeekStart(0).getTime()-9*3600000);
   function isDone(t){if(!t.is_completed||!t.last_completed_at)return false;return new Date(t.last_completed_at)>=ws;}
   const groupOrder=getAllGroupNames();
@@ -1642,7 +1642,9 @@ async function loadViewerOverview(el){
     const bonus=bonusOf(t);
     const chips=[];
     if(bonus&&t.receive_bonus===false)chips.push(`<span class="vo-raid-status bonus off" title="더보기 제외">더보기X</span>`);
-    if(!hasPartyLink)chips.push(`<span class="vo-raid-status party off" title="파티연동 없음">파티X</span>`);
+    const issue=raidEntryIssue(chars.find(c=>c.id===t.character_id),t);
+    if(issue)chips.push(`<span class="vo-raid-status party off" title="${raidEntryText(t)}">${issue}</span>`);
+    if(!hasPartyLink&&!isCompanion(t))chips.push(`<span class="vo-raid-status party off" title="파티연동 없음">파티X</span>`);
     return chips.length?`<div class="vo-raid-gold-row">${chips.join('')}</div>`:'';
   };
   const sortTasksForViewer=tasks=>tasks.slice().sort((a,b)=>{
@@ -1806,7 +1808,7 @@ function openViewerAddRaidModal(charId=''){
   document.getElementById('viewer-add-char').disabled=false;
   document.getElementById('viewer-add-char').innerHTML=allChars.filter(c=>allowed.has(c.id)).map(c=>`<option value="${c.id}">${esc(c.name)}${c.item_level?' Lv.'+c.item_level:''}${c.combat_power?' · 전투력 '+Number(c.combat_power).toLocaleString():''}</option>`).join('');
   if(charId&&allowed.has(charId))document.getElementById('viewer-add-char').value=charId;
-  document.getElementById('viewer-add-preset').innerHTML='<option value="">직접 입력</option>'+raids.map(r=>`<option value="${r.id}">${esc(r.name)} ${esc(r.difficulty||'')}</option>`).join('');
+  document.getElementById('viewer-add-preset').innerHTML='<option value="">직접 입력</option>'+raids.map(r=>`<option value="${r.id}">${esc(r.name)} ${esc(r.difficulty||'')} · ${raidEntryText(r)}</option>`).join('');
   ['viewer-add-name','viewer-add-diff','viewer-add-entry','viewer-add-clear','viewer-add-bound','viewer-add-bonus'].forEach(id=>document.getElementById(id).value='');
   openModal('modal-viewer-add-raid');
 }
@@ -1844,6 +1846,9 @@ async function submitViewerAddRaid(){
   const name=document.getElementById('viewer-add-name').value.trim(),difficulty=document.getElementById('viewer-add-diff').value.trim();
   if(!character_id||!name){toast('❗ 캐릭터와 레이드명을 입력하세요');return;}
   const rec={character_id,preset_id,name,difficulty,entry_level:parseFloat(document.getElementById('viewer-add-entry').value)||0,clear_gold:parseFloat(document.getElementById('viewer-add-clear').value)||0,bound_gold:parseFloat(document.getElementById('viewer-add-bound').value)||0,bonus_gold:parseFloat(document.getElementById('viewer-add-bonus').value)||0,reset_day:3,sort_order:99};
+  const required=raids.find(r=>r.id===preset_id)||rec;
+  const issue=raidEntryIssue(allChars.find(ch=>ch.id===character_id),required);
+  if(issue&&(!editId||!(window._viewerRaidTasks||[]).some(t=>t.id===editId&&t.preset_id===preset_id))){toast(issue+' · '+raidEntryText(required));return;}
   const q=editId?sb.from('raid_tasks').update(rec).eq('id',editId):sb.from('raid_tasks').insert({...rec,receive_gold:true,receive_bound:true,receive_bonus:true});
   const{error}=await q;
   if(error){toast('❗ '+error.message);return;}
@@ -2311,7 +2316,7 @@ function renderPresetList(){
               <div style="flex:1;min-width:0;">
                 <div style="font-size:.83rem;font-weight:600;display:flex;align-items:center;gap:5px;flex-wrap:wrap;" class="${diffClass(r.difficulty||'')}${!diffClass(r.difficulty||'')?' ':''}"><span>${esc(r.difficulty||'기본')}</span>${presetHidden?'<span class="hidden-raid-badge">숨김</span>':''}</div>
                 <div style="font-size:.67rem;color:var(--muted);margin-top:1px;">
-                  ${r.entry_level?`입장 ${r.entry_level} `:''}
+                  ${raidEntryText(r)}
                   ${cg?`💰 유통 ${tr.toLocaleString()}G `:''}
                   ${bg?`귀속 ${bg.toLocaleString()}G `:''}
                   ${bo?`더보기 ${bo.toLocaleString()}G`:''}
@@ -2339,7 +2344,7 @@ function renderPresetList(){
                   <button class="btn-danger btn-icon" style="padding:3px 5px;font-size:.72rem;" onclick="event.stopPropagation();deleteParty('${p.id}')">🗑</button>`:''}
                 </div>`;
               }).join('')}
-              ${!isViewer?`<button class="btn-outline edit-only" style="font-size:.74rem;padding:5px;margin-top:3px;" onclick="openAddParty('${r.id}')">＋ 파티 추가</button>`:''}
+              ${!isViewer&&!isCompanion(r)?`<button class="btn-outline edit-only" style="font-size:.74rem;padding:5px;margin-top:3px;" onclick="openAddParty('${r.id}')">＋ 파티 추가</button>`:''}
             </div>`:''}
           </div>`;
         }).join('')}
@@ -2387,7 +2392,7 @@ async function renderPartyDetail(){
     const ch=allChars.find(c=>c.id===slot.character_id);
     if(ch)return`<div class="slot filled ${!isViewer?'clickable':''}" onclick="${!isViewer?`openCharPickerParty('${p.id}',${i})`:''}">
       <span class="slot-num">${i+1}</span>
-      <div style="flex:1;min-width:0;"><div class="slot-char" style="display:flex;align-items:center;gap:4px;">${iconImg(ch.icon_url||'','entity-icon-sm')}${esc(ch.name)}</div><div class="slot-class">${charMeta(ch)}</div></div>
+      <div style="flex:1;min-width:0;"><div class="slot-char" style="display:flex;align-items:center;gap:4px;">${iconImg(ch.icon_url||'','entity-icon-sm')}${esc(ch.name)}</div><div class="slot-class">${charMeta(ch)}${entryWarning(ch,preset)}</div></div>
       <button class="slot-remove edit-only" onclick="event.stopPropagation();removePartyMember('${p.id}',${i},'${slot.id||''}')">✕</button>
     </div>`;
     return`<div class="slot ${!isViewer?'clickable':''}" onclick="${!isViewer?`openCharPickerParty('${p.id}',${i})`:''}">
@@ -2401,7 +2406,7 @@ async function renderPartyDetail(){
     <div class="pdp-header">
       <div>
         <div class="pdp-title">${iconImg(getGroupIcon(preset?.name||'')||preset?.icon_url||'')}${esc(preset?.name||'?')} — <span style="color:${getPartyColor(p)};">${esc(p.name||'파티')}</span></div>
-        <div class="pdp-sub">${p.party_size}인 레이드 · ${esc(preset?.difficulty||'')}</div>
+        <div class="pdp-sub">${p.party_size}인 레이드 · ${esc(preset?.difficulty||'')} · ${raidEntryText(preset)}</div>
       </div>
       <div style="margin-left:auto;display:flex;gap:6px;">
         ${!isViewer?`<button class="btn btn-sec btn-sm edit-only" onclick="openAddSchForParty('${p.id}')">📅 일정 추가</button>`:''}
@@ -2414,31 +2419,47 @@ async function renderPartyDetail(){
   applyViewer();
 }
 
-// ─── Char picker (account-grouped, entry level filtered) ───
+function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
+function raidEntryText(p){
+  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
+  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR'):''].filter(Boolean).join(' · ');
+}
+function raidEntryIssue(ch,p,allowLowLevel=false){
+  if(!ch||!p)return '입장 정보 없음';
+  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
+  const weak=(Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0);
+  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+}
+function entryWarning(ch,preset){
+  const issue=raidEntryIssue(ch,preset);
+  return issue?`<span style="color:var(--gold)" title="${raidEntryText(preset)}"> · ${issue}</span>`:'';
+}
+function showRaidPicker(label,preset){
+  const entry=raidEntryText(preset);
+  document.getElementById('char-pick-info').textContent=label+(entry?' ('+entry+')':'');
+  buildCharPickGrid(preset);
+  openModal('modal-char-pick');
+}
 function openCharPickerParty(partyId,slotIndex){
   pickCtx={mode:'party',partyId,slotIndex,scheduleId:null};
   const p=parties.find(x=>x.id===partyId),preset=p?raids.find(x=>x.id===p.preset_id):null;
-  const minIlvl=Number(preset?.entry_level)||0;
-  document.getElementById('char-pick-info').textContent=`슬롯 ${slotIndex+1} — 캐릭터 배치${minIlvl?` (입장 ${minIlvl} 이상)`:'' }`;
-  buildCharPickGrid(minIlvl);openModal('modal-char-pick');
+  showRaidPicker(`슬롯 ${slotIndex+1} · 캐릭터 배치`,preset);
 }
 function openCharPickerOverride(schId,slotIndex,returnToEdit=true){
   pickCtx={mode:'override',partyId:null,slotIndex,scheduleId:schId,returnToEdit};
   const s=schedules.find(x=>x.id===schId),p=s?parties.find(x=>x.id===s.party_id):null,preset=p?raids.find(x=>x.id===p.preset_id):null;
-  const minIlvl=Number(preset?.entry_level)||0;
-  document.getElementById('char-pick-info').textContent=`슬롯 ${slotIndex+1} — 이번 주 임시 변경${minIlvl?` (입장 ${minIlvl} 이상)`:''}`;
-  buildCharPickGrid(minIlvl);openModal('modal-char-pick');
+  showRaidPicker(`슬롯 ${slotIndex+1} · 이번 주 임시 변경`,preset);
 }
-function buildCharPickGrid(minIlvl=0){
+function buildCharPickGrid(preset){
   const el=document.getElementById('char-pick-grid');
   let html=`<div class="char-pick-item no-char" onclick="assignChar(null)">✕ 비우기</div>`;
   // Build display groups: parent accounts + their sub-accounts
   const mainAccounts=accounts.filter(a=>!a.parent_account_id);
   mainAccounts.forEach(acc=>{
-    const mainChars=allChars.filter(c=>c.account_id===acc.id&&(!minIlvl||Number(c.item_level||0)>=minIlvl));
+    const mainChars=allChars.filter(c=>c.account_id===acc.id&&!raidEntryIssue(c,preset));
     // Sub-accounts of this parent
     const subAccounts=accounts.filter(a=>a.parent_account_id===acc.id);
-    const subChars=subAccounts.flatMap(sa=>allChars.filter(c=>c.account_id===sa.id&&(!minIlvl||Number(c.item_level||0)>=minIlvl)));
+    const subChars=subAccounts.flatMap(sa=>allChars.filter(c=>c.account_id===sa.id&&!raidEntryIssue(c,preset)));
     if(!mainChars.length&&!subChars.length)return;
     if(mainChars.length){
       html+=`<div class="acc-group-header">${esc(acc.name)}</div>`;
@@ -2452,7 +2473,7 @@ function buildCharPickGrid(minIlvl=0){
   // 독립 부계정 (parent가 없는 부계정 - 이론상 없어야 하지만 방어)
   const orphanSubs=accounts.filter(a=>a.parent_account_id&&!accounts.some(m=>m.id===a.parent_account_id));
   orphanSubs.forEach(acc=>{
-    const chars=allChars.filter(c=>c.account_id===acc.id&&(!minIlvl||Number(c.item_level||0)>=minIlvl));
+    const chars=allChars.filter(c=>c.account_id===acc.id&&!raidEntryIssue(c,preset));
     if(!chars.length)return;
     html+=`<div class="acc-group-header">${esc(acc.name)}</div>`;
     chars.forEach(c=>{html+=`<div class="char-pick-item" onclick="assignChar('${c.id}')"><div class="char-pick-name">${esc(c.name)}</div><div class="char-pick-meta">${charMeta(c)}</div></div>`;});
@@ -2477,7 +2498,7 @@ function openTempPartyModal(){
   tempPartyDraft=[];
   const sel=document.getElementById('temp-party-preset');
   const groupOrder=getAllGroupNames();
-  const sorted=[...raids].sort((a,b)=>{
+  const sorted=raids.filter(r=>!isCompanion(r)).sort((a,b)=>{
     const ga=groupOrder.indexOf(a.name||''),gb=groupOrder.indexOf(b.name||'');
     if(ga!==gb)return (ga<0?999:ga)-(gb<0?999:gb);
     return (a.sort_order??999)-(b.sort_order??999);
@@ -2492,25 +2513,23 @@ function renderTempPartySlots(){
   const size=Number(document.getElementById('temp-party-size')?.value)||4;
   tempPartyDraft=tempPartyDraft.slice(0,size);
   const preset=raids.find(r=>r.id===document.getElementById('temp-party-preset')?.value);
-  const minIlvl=Number(preset?.entry_level)||0;
+  const entry=raidEntryText(preset);
   const el=document.getElementById('temp-party-slots');if(!el)return;
   el.className=size===8?'slots-grid s8':'slots-grid';
   el.innerHTML=Array.from({length:size},(_,i)=>{
     const ch=allChars.find(c=>c.id===tempPartyDraft[i]);
     if(ch)return`<div class="slot filled clickable" onclick="openTempPartyCharPicker(${i})">
       <span class="slot-num">${i+1}</span>
-      <div style="flex:1;min-width:0;"><div class="slot-char" style="display:flex;align-items:center;gap:4px;">${iconImg(ch.icon_url||'','entity-icon-sm')}${esc(ch.name)}<span style="font-size:.55rem;color:var(--gold);padding:0 3px;border:1px solid rgba(200,168,75,.4);border-radius:2px;">임시</span></div><div class="slot-class">${charMeta(ch)}</div></div>
+      <div style="flex:1;min-width:0;"><div class="slot-char" style="display:flex;align-items:center;gap:4px;">${iconImg(ch.icon_url||'','entity-icon-sm')}${esc(ch.name)}<span style="font-size:.55rem;color:var(--gold);padding:0 3px;border:1px solid rgba(200,168,75,.4);border-radius:2px;">임시</span></div><div class="slot-class">${charMeta(ch)}${entryWarning(ch,preset)}</div></div>
       <button class="slot-remove" onclick="event.stopPropagation();tempPartyDraft[${i}]=null;renderTempPartySlots()">✕</button>
     </div>`;
-    return`<div class="slot clickable" onclick="openTempPartyCharPicker(${i})"><span class="slot-num">${i+1}</span><span class="slot-empty">＋ 임시 배치${minIlvl?` · 입장 ${minIlvl}`:''}</span></div>`;
+    return`<div class="slot clickable" onclick="openTempPartyCharPicker(${i})"><span class="slot-num">${i+1}</span><span class="slot-empty">＋ 임시 배치${entry?` · ${entry}`:''}</span></div>`;
   }).join('');
 }
 function openTempPartyCharPicker(slotIndex){
   const preset=raids.find(r=>r.id===document.getElementById('temp-party-preset')?.value);
   pickCtx={mode:'temp-party',partyId:null,slotIndex:null,scheduleId:null,tempSlot:slotIndex};
-  document.getElementById('char-pick-info').textContent=`임시 파티 슬롯 ${slotIndex+1}${preset?.entry_level?` (입장 ${preset.entry_level} 이상)`:''}`;
-  buildCharPickGrid(Number(preset?.entry_level)||0);
-  openModal('modal-char-pick');
+  showRaidPicker(`임시 파티 슬롯 ${slotIndex+1}`,preset);
 }
 function assignTempPartySlot(charId){
   tempPartyDraft[pickCtx.tempSlot]=charId||null;
@@ -2524,6 +2543,10 @@ async function submitTempParty(){
   const name=document.getElementById('temp-party-name').value.trim()||'임시 파티';
   const chars=tempPartyDraft.slice(0,size).filter(Boolean);
   if(!preset){toast('레이드를 선택하세요');return;}
+  for(const cid of chars){
+    const ch=allChars.find(c=>c.id===cid),issue=raidEntryIssue(ch,preset);
+    if(issue){toast((ch?.name||'캐릭터')+' · '+issue+' · '+raidEntryText(preset));return;}
+  }
   if(!chars.length){toast('캐릭터를 1명 이상 배치하세요');return;}
   if(new Set(chars).size!==chars.length){toast('같은 캐릭터를 임시 파티에 두 번 배치할 수 없습니다');return;}
   const mutations=[],added={},wk=getWeekKey(weekOffset);
@@ -2546,6 +2569,13 @@ async function submitTempParty(){
   }catch(error){console.error(error);toast(atomicRpcMissing(error)?'Supabase에 최신 원자적 레이드 SQL을 적용해주세요':'임시 파티 추가 실패: '+(error.message||error));}
 }
 async function assignChar(charId){
+  if(charId&&pickCtx.mode!=='temp-party'){
+    const partyId=pickCtx.partyId||schedules.find(s=>s.id===pickCtx.scheduleId)?.party_id;
+    const party=parties.find(p=>p.id===partyId);
+    const preset=raids.find(r=>r.id===party?.preset_id);
+    const issue=raidEntryIssue(allChars.find(c=>c.id===charId),preset);
+    if(issue||isCompanion(preset)){toast(issue||'동료 전용 난이도입니다');return;}
+  }
   if(pickCtx.mode==='temp-party'){assignTempPartySlot(charId);return;}
   if(pickCtx.mode==='override'){await assignOverrideChar(charId);return;}
   const{partyId,slotIndex}=pickCtx;const p=parties.find(x=>x.id===partyId);if(!p)return;
@@ -2616,7 +2646,7 @@ function isSamePresetTask(t,preset){
   const raidName=normalizeRaidText(preset.name);
   const diff=normalizeRaidText(preset.difficulty);
   const taskDiff=normalizeRaidText(t.difficulty);
-  return name===raidName||name===normalizeRaidText(`${preset.name} ${preset.difficulty||''}`)||(name===raidName&&(!diff||!taskDiff||taskDiff===diff));
+  return name===normalizeRaidText(`${preset.name} ${preset.difficulty||''}`)||(name===raidName&&(!diff||!taskDiff||taskDiff===diff));
 }
 async function removePartyMember(partyId,slotIndex,memberId){
   const p=parties.find(x=>x.id===partyId);if(!p)return;
@@ -2700,7 +2730,7 @@ function openAddDifficulty(groupName){
   document.getElementById('diff-modal-title').textContent='난이도 추가';
   document.getElementById('diff-submit-btn').textContent='추가';
   document.getElementById('diff-parent-label').textContent=`레이드: ${groupName}`;
-  ['diff-difficulty','diff-short-name','diff-ilvl','diff-gold','diff-bound','diff-bonus'].forEach(id=>document.getElementById(id).value='');
+  ['diff-difficulty','diff-short-name','diff-ilvl','diff-power','diff-gold','diff-bound','diff-bonus'].forEach(id=>document.getElementById(id).value='');
 
   document.getElementById('diff-preset-id').value='';document.getElementById('diff-group-name').value=groupName;
   openModal('modal-difficulty');setTimeout(()=>document.getElementById('diff-difficulty').focus(),80);
@@ -2713,6 +2743,7 @@ function openEditDifficulty(id){
   document.getElementById('diff-difficulty').value=r.difficulty||'';
   document.getElementById('diff-short-name').value=r.short_name||'';
   document.getElementById('diff-ilvl').value=r.entry_level||'';
+  document.getElementById('diff-power').value=r.min_combat_power||'';
   document.getElementById('diff-gold').value=r.clear_gold||'';
   document.getElementById('diff-bound').value=r.bound_gold||'';
   document.getElementById('diff-bonus').value=r.bonus_gold||'';
@@ -2726,19 +2757,21 @@ async function submitDifficulty(){
     difficulty,
     short_name:(document.getElementById('diff-short-name').value||'').trim()||null,
     entry_level:parseFloat(document.getElementById('diff-ilvl').value)||0,
+    min_combat_power:Number(document.getElementById('diff-power').value)||0,
     clear_gold:parseFloat(document.getElementById('diff-gold').value)||0,
     bound_gold:parseFloat(document.getElementById('diff-bound').value)||0,
     bonus_gold:parseFloat(document.getElementById('diff-bonus').value)||0
   };
+  if(rec.entry_level<0||rec.min_combat_power<0){toast('입장 조건은 0 이상이어야 합니다');return;}
   const editId=document.getElementById('diff-preset-id').value,groupName=document.getElementById('diff-group-name').value;
   const current=editId?raids.find(x=>x.id===editId):null;
   const sortOrder=current?.sort_order??raids.filter(r=>r.name===groupName).length;
-  const {data,error}=await sb.rpc('save_raid_preset_atomic',{
+  const {data,error}=await sb.rpc('save_raid_entry_atomic',{
     p_preset_id:editId||null,p_name:groupName,p_difficulty:rec.difficulty,p_short_name:rec.short_name,
-    p_entry_level:rec.entry_level,p_clear_gold:rec.clear_gold,p_bound_gold:rec.bound_gold,
+    p_entry_level:rec.entry_level,p_min_combat_power:rec.min_combat_power,p_clear_gold:rec.clear_gold,p_bound_gold:rec.bound_gold,
     p_bonus_gold:rec.bonus_gold,p_sort_order:sortOrder
   });
-  if(error){toast(atomicRpcMissing(error)?'Supabase에 최신 원자적 레이드 SQL을 적용해주세요':'❗ 난이도 저장 실패: '+error.message);return;}
+  if(error){toast(atomicRpcMissing(error)?'Supabase에 20261226_raid_entry_requirements.sql을 적용해주세요':'❗ 난이도 저장 실패: '+error.message);return;}
   if(editId){
     if(current)Object.assign(current,data||rec);toast('✅ 수정됨');
   }else{
@@ -2748,6 +2781,7 @@ async function submitDifficulty(){
     toast('✅ 난이도 추가됨');
   }
   closeModal('modal-difficulty');renderPresetList();renderSchedule();
+  if(editId&&parties.some(p=>p.id===selPartyId&&p.preset_id===editId))renderPartyDetail();
 }
 async function deletePreset(id){
   if(!confirm('이 난이도와 관련된 파티/일정을 삭제합니다. 계속?'))return;
@@ -3111,7 +3145,7 @@ function schedCardHTML(s,wk){
     const ch=allChars.find(c=>c.id===slot.character_id);
     if(ch){
       const isHL=schHighlightChars.has(ch.id),isTemp=slot.isTempParty||(slot.isOvr&&!p.members?.some(m=>m.character_id===ch.id));
-      return`<div class="sc-member ${isTemp?'temp':''} ${isHL?'hl-me':''}" style="${isHL?'border:1px solid rgba(200,168,75,.5);background:rgba(200,168,75,.1);border-radius:3px;padding:1px 3px;':''}">${iconImg(ch.icon_url||'','entity-icon-sm')}<span class="sc-member-name" style="${isHL?'color:var(--gold);font-weight:700;':''}">${esc(ch.name)}</span>${isTemp?'<span class="temp-link-label">임시</span>':''}<span class="sc-member-class">${esc(ch.class_name||'')}</span>${!isViewer?`<button class="sc-slot-action remove" title="이번 주 임시 제거" aria-label="${esc(ch.name)} 임시 제거" onclick="event.stopPropagation();removeOvrSlot('${s.id}',${i},'${wk}')">×</button>`:''}</div>`;
+      return`<div class="sc-member ${isTemp?'temp':''} ${isHL?'hl-me':''}" style="${isHL?'border:1px solid rgba(200,168,75,.5);background:rgba(200,168,75,.1);border-radius:3px;padding:1px 3px;':''}">${iconImg(ch.icon_url||'','entity-icon-sm')}<span class="sc-member-name" style="${isHL?'color:var(--gold);font-weight:700;':''}">${esc(ch.name)}</span>${isTemp?'<span class="temp-link-label">임시</span>':''}<span class="sc-member-class">${esc(ch.class_name||'')}${entryWarning(ch,preset)}</span>${!isViewer?`<button class="sc-slot-action remove" title="이번 주 임시 제거" aria-label="${esc(ch.name)} 임시 제거" onclick="event.stopPropagation();removeOvrSlot('${s.id}',${i},'${wk}')">×</button>`:''}</div>`;
     }
     return`<div class="sc-empty-slot"><span>빈 슬롯</span>${!isViewer?`<button class="sc-slot-action add" title="이번 주 임시 캐릭터 추가" aria-label="빈 슬롯에 캐릭터 추가" onclick="event.stopPropagation();openCharPickerOverride('${s.id}',${i},false)">+</button>`:''}</div>`;
   };
@@ -3210,7 +3244,7 @@ function renderUnplacedPreview(){
     <button type="button" class="unplaced-preview-close" onclick="clearUnplacedPartyInfo()" aria-label="선택 파티 정보 닫기" title="선택 해제">×</button>
     <div class="unplaced-preview-kicker">선택 파티 정보</div>
     <div class="unplaced-preview-title" style="color:${raidColor};">${iconImg(getGroupIcon(r?.name||'')||r?.icon_url||'','entity-icon-sm')}${esc(r?.name||'레이드')} <span class="${diffClass(r?.difficulty||'')}">${esc(r?.difficulty||'')}</span></div>
-    <div class="unplaced-preview-meta"><b style="color:${pc};">${esc(p.name||'파티')}</b><span>${filled}/${p.party_size||4}명</span>${r?.entry_level?`<span>입장 ${r.entry_level}</span>`:''}</div>
+    <div class="unplaced-preview-meta"><b style="color:${pc};">${esc(p.name||'파티')}</b><span>${filled}/${p.party_size||4}명</span>${raidEntryText(r)?`<span>${raidEntryText(r)}</span>`:''}</div>
   </div>
   <div class="unplaced-preview-body ${Number(p.party_size)===8?'s8':''}">${unplacedMemberRows(p)}</div>`;
 }
@@ -3246,7 +3280,7 @@ function renderUnplacedPanel(){
     const selected=p.id===unplacedPreviewPartyId?' selected':'';
     return`<div class="unplaced-card${selected}" data-party-id="${p.id}" draggable="true" tabindex="0" role="button" aria-selected="${p.id===unplacedPreviewPartyId?'true':'false'}" ondragstart="rdStartUnplacedParty(event,'${p.id}')" ondragend="rdEnd(event)" onclick="showUnplacedPartyInfo('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showUnplacedPartyInfo('${p.id}')}" title="클릭해 파티 정보를 보고, 요일 칸으로 드래그해 일정에 배치">
       <div class="unplaced-raid" style="color:${color};">${iconImg(getGroupIcon(r?.name||''),'entity-icon-sm')}${esc(r?.name||'레이드')} <span class="${diffClass(r?.difficulty||'')}">${esc(r?.difficulty||'')}</span></div>
-      <div class="unplaced-meta">${esc(p.name||'파티')} · ${p.party_size||4}인${p.is_temporary?' · 임시':''}${r?.entry_level?` · 입장 ${r.entry_level}`:''}</div>
+      <div class="unplaced-meta">${esc(p.name||'파티')} · ${p.party_size||4}인${p.is_temporary?' · 임시':''}${raidEntryText(r)?` · ${raidEntryText(r)}`:''}</div>
     </div>`;
   }).join(''):'<div class="unplaced-empty">이번 주 모든 파티가 일정에 배치되어 있습니다.</div>';
   renderUnplacedPreview();
@@ -3593,7 +3627,7 @@ function partyPreviewHTML(r,p){
   const raidColor=getGroupColor(r?.name||'');
   return`<div class="sch-party-preview-head">
       <div class="sch-party-preview-title"><span style="color:${raidColor};">${iconImg(getGroupIcon(r?.name||''),'entity-icon-sm')}${esc(r?.name||'레이드')}</span> <span class="${diffClass(r?.difficulty||'')}">${esc(r?.difficulty||'')}</span></div>
-      <div class="sch-party-preview-meta"><b style="color:var(--text);">${esc(p.name||'파티')}</b><span>· ${p.party_size||4}인</span>${r?.entry_level?`<span>· 입장 ${r.entry_level}</span>`:''}</div>
+      <div class="sch-party-preview-meta"><b style="color:var(--text);">${esc(p.name||'파티')}</b><span>· ${p.party_size||4}인</span>${raidEntryText(r)?`<span>· ${raidEntryText(r)}</span>`:''}</div>
     </div>
     <div class="sch-party-preview-body"><div class="sch-party-members ${Number(p.party_size)===8?'s8':''}">${partyMemberRows(p)}</div></div>`;
 }
@@ -3602,7 +3636,7 @@ function schedulePartyCard(r,p,selId){
   const color=getPartyColor(p);
   return`<button type="button" class="sch-party-card ${selected?'selected':''}" onclick="selectScheduleParty('${p.id}')" onmouseenter="showSchedulePartyPreview('${p.id}')" style="${selected?`border-color:${color};`:''}">
     <div class="sch-party-main"><span style="color:${color};">${esc(p.name||'파티')}</span><span class="${diffClass(r.difficulty||'')}">${esc(r.difficulty||'')}</span></div>
-    <div class="sch-party-meta">${esc(r.name)} · ${p.party_size||4}인${r.entry_level?` · 입장 ${r.entry_level}`:''}</div>
+    <div class="sch-party-meta">${esc(r.name)} · ${p.party_size||4}인${raidEntryText(r)?` · ${raidEntryText(r)}`:''}</div>
   </button>`;
 }
 function showSchedulePartyPreview(partyId){
@@ -4048,7 +4082,7 @@ function charMeta(c){if(!c)return'';const bits=[];if(c.class_name)bits.push(esc(
 function diffClass(d){
   if(!d)return '';
   const dl=d.toLowerCase();
-  if(dl.includes('나이트메어')||dl.includes('3단계'))return 'diff-nightmare';
+  if(dl.includes('나이트메어')||dl.includes('마스터')||dl.includes('3단계'))return 'diff-nightmare';
   if(dl.includes('하드')||dl.includes('2단계'))return 'diff-hard';
   if(dl.includes('노말')||dl.includes('1단계'))return 'diff-normal';
   return '';

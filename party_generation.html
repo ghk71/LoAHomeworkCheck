@@ -173,7 +173,10 @@ button{cursor:pointer}
 .modal-title{font-size:1.05rem;font-weight:1000}
 .modal-body{padding:16px 20px;display:grid;gap:10px}
 .modal-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
-.edit-row{display:grid;grid-template-columns:auto 1fr 220px auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px;background:rgba(255,255,255,.025)}
+.edit-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,290px) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px;background:rgba(255,255,255,.025)}
+.edit-row select{min-width:0;width:100%}
+.slot .entry-warning{color:#ffe1a1;font-size:.72rem;overflow-wrap:anywhere}
+@media(max-width:680px){.edit-row{grid-template-columns:auto minmax(0,1fr)}.edit-row select,.edit-row .allow-low{grid-column:2}}
 .edit-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
 .edit-title{font-weight:900}
 .edit-sub{color:var(--muted);font-size:.72rem}
@@ -609,6 +612,19 @@ function groupNames(){
 function sortedRaids(){return sortRows(state.raids);}
 function groupPresets(name){return sortedRaids().filter(r=>r.name===name);}
 function presetsByGroup(){const out={};for(const name of groupNames())out[name]=groupPresets(name);return out;}
+function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
+function raidEntryText(p){
+  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
+  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR')+(isCompanion(p)?' 이상':' 초과'):''].filter(Boolean).join(' · ');
+}
+function raidEntryIssue(ch,p,allowLowLevel=false){
+  if(!ch||!p)return '입장 정보 없음';
+  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
+  // Party formation uses a stricter cutoff than the game's inclusive minimum.
+  const cut=Number(p.min_combat_power)||0,power=Number(ch.combat_power)||0;
+  const weak=cut>0&&(isCompanion(p)?power<cut:power<=cut);
+  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+}
 function entryLevelOf(p){return Number(p?.entry_level)||0;}
 function isNormalDifficulty(p){return /노말|normal/i.test(String(p?.difficulty||''));}
 function baselinePreset(list){
@@ -616,20 +632,17 @@ function baselinePreset(list){
   const target=source.length?source:list;
   return [...target].sort((a,b)=>entryLevelOf(a)-entryLevelOf(b)||(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||list[0]||null;
 }
-function highestEligiblePreset(list,itemLevel){
-  return [...list].filter(p=>!entryLevelOf(p)||Number(itemLevel||0)>=entryLevelOf(p))
-    .sort((a,b)=>entryLevelOf(b)-entryLevelOf(a)||(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||null;
+function highestEligiblePreset(list,ch){
+  return list.filter(p=>canUsePreset(ch,p)).sort((a,b)=>entryLevelOf(b)-entryLevelOf(a)
+    ||Number(isCompanion(a))-Number(isCompanion(b))
+    ||(Number(b.min_combat_power)||0)-(Number(a.min_combat_power)||0)
+    ||(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||null;
 }
-function canUsePreset(ch,preset,allowLowLevel=false){return !!preset&&(allowLowLevel||!entryLevelOf(preset)||Number(ch?.item_level||0)>=entryLevelOf(preset));}
+function canUsePreset(ch,preset,allowLowLevel=false){return !raidEntryIssue(ch,preset,allowLowLevel);}
 function defaultCandidateFor(ch,name,list,fromTaskId){
-  const ilvl=Number(ch.item_level)||0;
-  const base=baselinePreset(list);
-  const canBaseline=!base||!entryLevelOf(base)||ilvl>=entryLevelOf(base);
   const taskPreset=raidById(fromTaskId);
-  const taskAllowed=taskPreset&&canUsePreset(ch,taskPreset,false);
-  const eligible=highestEligiblePreset(list,ilvl);
-  const presetId=taskAllowed?taskPreset.id:(eligible?.id||base?.id||list[0]?.id||null);
-  return{checked:!!(canBaseline&&presetId),presetId,allowLowLevel:false,manual:false};
+  const eligible=canUsePreset(ch,taskPreset)?taskPreset:highestEligiblePreset(list,ch);
+  return{checked:!!eligible,presetId:eligible?.id||baselinePreset(list)?.id||null,allowLowLevel:false,manual:false};
 }
 function candidateIsVisible(ch,c,opt={}){
   const preset=raidById(c?.presetId);
@@ -917,13 +930,14 @@ function visibleCandidatesForChar(ch,opt={}){
 }
 function candidateChip(ch,c){
   const done=isCharAssignedToPreset(ch.id,c.preset.id);
-  const warn=Number(ch.item_level||0)<Number(c.preset.entry_level||0);
+  const warn=raidEntryIssue(ch,c.preset);
   const hidden=state.hiddenPresets.has(c.preset.id);
-  return`<span class="candidate ${done?'done':''} ${warn?'warn':''} ${hidden?'party-hidden':''}" draggable="${hidden?'false':'true'}" ${hidden?'':`ondragstart="dragCandidate(event,'${ch.id}','${c.preset.id}')" ondragend="endDragCandidate(event)"`}>
+  const locked=hidden||isCompanion(c.preset);
+  return`<span title="${raidEntryText(c.preset)}" class="candidate ${done?'done':''} ${warn?'warn':''} ${locked?'party-hidden':''}" draggable="${locked?'false':'true'}" ${locked?'':`ondragstart="dragCandidate(event,'${ch.id}','${c.preset.id}')" ondragend="endDragCandidate(event)"`}>
     ${raidIcon(c.group)}
     <span class="candidate-main">
       <span class="candidate-title">${esc(c.group)}</span>
-      <span class="candidate-sub">${esc(c.preset.difficulty||'기본')}${done?' · 완료':''}${warn?' · 레벨부족':''}${hidden?' · 파티숨김':''}</span>
+      <span class="candidate-sub">${esc(c.preset.difficulty||'기본')}${done?' · 완료':''}${warn?' · '+warn:''}${hidden?' · 파티숨김':''}</span>
     </span>
   </span>`;
 }
@@ -937,14 +951,14 @@ function renderRight(){
   if(!groups.length){el.innerHTML='<div class="empty">표시할 레이드가 없습니다</div>';return;}
   if(!state.selectedRaidGroup||!groups.includes(state.selectedRaidGroup))state.selectedRaidGroup=groups[0];
   const group=state.selectedRaidGroup;
-  const allPresets=groupPresets(group);
+  const allPresets=groupPresets(group).filter(p=>!isCompanion(p));
   const presets=allPresets.filter(r=>!state.hiddenPresets.has(r.id));
   const hiddenPresets=allPresets.filter(r=>state.hiddenPresets.has(r.id));
   const tabs=`<div class="raid-tabs">${groups.map((g,i)=>`<button class="raid-tab ${g===group?'active':''}" onclick="setRaidTabIndex(${i})">${esc(g)}</button>`).join('')}</div>`;
   const hiddenStrip=hiddenPresets.length?`<div class="hidden-preset-strip"><span class="hidden-preset-label">숨김 난이도 ${hiddenPresets.length}</span>${hiddenPresets.map(p=>`<button class="hidden-preset-chip" title="${esc(p.difficulty||'기본')} 다시 표시" onclick="unhidePreset('${p.id}')"><span>${esc(p.difficulty||'기본')}</span><span aria-hidden="true">↩</span></button>`).join('')}<button class="btn ghost sm" onclick="unhideSelectedRaidGroup()">모두 표시</button></div>`:'';
   el.innerHTML=tabs+hiddenStrip+`<div class="raid-block">
       <div class="raid-head"><div class="raid-name">${esc(group)}</div><span class="tag">${presets.length}개 난이도</span></div>
-      <div class="preset-list">${presets.length?presets.map(presetBlock).join(''):`<div class="empty">모든 난이도가 숨김 처리되어 있습니다.<div style="margin-top:10px;"><button class="btn ghost sm" onclick="unhideSelectedRaidGroup()">이 레이드 난이도 다시 표시</button></div></div>`}</div>
+      <div class="preset-list">${!allPresets.length?'<div class="empty">동료 전용 레이드입니다</div>':presets.length?presets.map(presetBlock).join(''):`<div class="empty">모든 난이도가 숨김 처리되어 있습니다.<div style="margin-top:10px;"><button class="btn ghost sm" onclick="unhideSelectedRaidGroup()">이 레이드 난이도 다시 표시</button></div></div>`}</div>
     </div>`;
 }
 function setRaidTabIndex(idx){
@@ -984,7 +998,7 @@ function presetBlock(preset){
     <div class="preset-head">
       <div>
         <div class="preset-name">${esc(preset.difficulty||'기본')}</div>
-        <div class="preset-meta"><span>${esc(preset.name)}</span>${preset.entry_level?`<span>입장 ${preset.entry_level}</span>`:''}</div>
+        <div class="preset-meta"><span>${esc(preset.name)}</span><span>${raidEntryText(preset)}</span></div>
       </div>
       <div class="toolbar">
         <button class="collapse-btn" title="난이도 접기/펼치기" onclick="togglePresetCollapse('${preset.id}')">${collapsed?'▸':'▾'}</button>
@@ -1025,9 +1039,9 @@ function partyCombatPower(party){
   return {average:values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null,missing:members.length-values.length};
 }
 function poolChip(ch,preset){
-  const warn=Number(ch.item_level||0)<Number(preset.entry_level||0);
+  const warn=raidEntryIssue(ch,preset);
   return`<span class="pool-chip ${warn?'warn':''}" draggable="true" ondragstart="dragCandidate(event,'${ch.id}','${preset.id}')" ondragend="endDragCandidate(event)">
-    <span class="pool-chip-main"><span class="pool-char-name">${esc(ch.name)}</span><small>${esc(ch.class_name||'')}${warn?' · 레벨부족':''}</small>${combatPowerHtml(ch)}</span>${charIcon(ch)}
+    <span class="pool-chip-main"><span class="pool-char-name">${esc(ch.name)}</span><small>${esc(ch.class_name||'')}${warn?' · '+warn:''}</small>${combatPowerHtml(ch)}</span>${charIcon(ch)}
   </span>`;
 }
 function partyCard(p,preset){
@@ -1054,7 +1068,7 @@ function slotHtml(p,preset,charId,i){
   const ch=charById(charId);
   return`<div class="slot" ondragover="allowDrop(event)" ondragleave="this.classList.remove('drop')" ondrop="dropOnSlot(event,'${p.id}',${i})">
     <span class="slot-num">${i+1}</span>
-    ${ch?`<div class="slot-char"><div class="slot-name">${esc(ch.name)}</div><div class="slot-meta">${esc(accountNameById(ch.account_id))} · ${esc(ch.class_name||'')}</div>${combatPowerHtml(ch)}</div>${charIcon(ch)}<button class="btn icon danger" onclick="clearSlot('${p.id}',${i})">×</button>`:`<div class="slot-empty">여기에 ${esc(preset.difficulty||'캐릭터')} 후보 드롭</div><span></span><span></span>`}
+    ${ch?`<div class="slot-char"><div class="slot-name">${esc(ch.name)}</div><div class="slot-meta">${esc(accountNameById(ch.account_id))} · ${esc(ch.class_name||'')}</div>${combatPowerHtml(ch)}${raidEntryIssue(ch,preset)?`<div class="entry-warning">${raidEntryIssue(ch,preset)}</div>`:''}</div>${charIcon(ch)}<button class="btn icon danger" onclick="clearSlot('${p.id}',${i})">×</button>`:`<div class="slot-empty">여기에 ${esc(preset.difficulty||'캐릭터')} 후보 드롭</div><span></span><span></span>`}
   </div>`;
 }
 
@@ -1121,6 +1135,10 @@ function dropOnSlot(e,partyId,slotIndex){
 function assignToSlot(charId,presetId,partyId,slotIndex){
   const party=partyById(partyId);if(!party)return;
   if(party.preset_id!==presetId){toast('다른 난이도 파티에는 배치할 수 없습니다');return;}
+  const preset=raidById(presetId),candidate=state.candidateMap[charId]?.[preset?.name];
+  if(isCompanion(preset)){toast('동료 전용 난이도입니다');return;}
+  const issue=raidEntryIssue(charById(charId),preset,candidate?.presetId===presetId&&candidate.allowLowLevel);
+  if(issue){toast(issue+' · '+raidEntryText(preset));return;}
   const accountId=topAccountId(charId);
   const duplicate=party.slots.some((cid,i)=>cid&&i!==slotIndex&&topAccountId(cid)===accountId);
   if(duplicate){toast('같은 파티에 같은 계정 캐릭터는 2명 넣을 수 없습니다');return;}
@@ -1139,6 +1157,7 @@ function clearSlot(partyId,slotIndex){const p=partyById(partyId);if(!p)return;p.
 function renameParty(partyId,name){const p=partyById(partyId);if(p){p.name=name.trim()||'파티';saveLocalWorkbenchState();}renderStatus();}
 function resizeParty(partyId,sizeRaw){const p=partyById(partyId);if(!p)return;const size=Number(sizeRaw)||4;if(size<p.slots.filter(Boolean).length&&!confirm('슬롯 수보다 배치 인원이 많습니다. 뒤쪽 인원이 해제됩니다.')){render();return;}p.party_size=size;p.slots=Array.from({length:size},(_,i)=>p.slots[i]||null);saveLocalWorkbenchState();render();}
 function addParty(presetId){
+  if(isCompanion(raidById(presetId)))return;
   const list=state.partyDrafts.filter(p=>p.preset_id===presetId);
   state.partyDrafts.push({id:'new_'+crypto.randomUUID(),preset_id:presetId,name:`${list.length+1}파티`,party_size:4,sort_order:list.length,slots:[null,null,null,null],fromDb:false});
   saveLocalWorkbenchState();
@@ -1175,7 +1194,7 @@ function isSamePresetTask(task,preset){
 function buildValidationReport(){
   const errors=[],warnings=[],solo=[];
   for(const p of applicablePartyDrafts()){
-    if(!partyDraftChanged(p))continue;
+    const changed=partyDraftChanged(p);
     const preset=raidById(p.preset_id);
     const partyName=`${preset?raidLabel(preset):'알 수 없는 레이드'} · ${p.name||'파티'}`;
     const accountSlots={};
@@ -1183,13 +1202,16 @@ function buildValidationReport(){
       if(!cid)return;
       const ch=charById(cid);
       if(!ch){errors.push(`${partyName} ${i+1}번 슬롯: 캐릭터 정보를 찾을 수 없습니다`);return;}
+      const cand=state.candidateMap[cid]?.[preset?.name];
+      const issue=raidEntryIssue(ch,preset,cand?.presetId===p.preset_id&&cand.allowLowLevel);
+      if(issue){
+        const existing=state.members.some(m=>m.party_id===p.id&&m.character_id===cid);
+        (existing?warnings:errors).push(`${partyName}: ${ch.name} ${issue} (${raidEntryText(preset)})`);
+      }
+      if(!changed)return;
       const accId=topAccountId(cid);
       if(accountSlots[accId])errors.push(`${partyName}: 같은 계정 캐릭터가 중복 배치되었습니다 (${accountSlots[accId]}, ${ch.name})`);
       accountSlots[accId]=ch.name;
-      const cand=(state.candidateMap[cid]||{})[preset?.name||''];
-      if(preset&&Number(ch.item_level||0)<entryLevelOf(preset)&&!cand?.allowLowLevel){
-        errors.push(`${partyName}: ${ch.name} 레벨이 부족하지만 수동 허용이 꺼져 있습니다`);
-      }
       if(!state.selectedChars.has(cid))warnings.push(`${partyName}: ${ch.name} 캐릭터가 현재 필터에서 숨겨져 있습니다`);
     });
   }
@@ -1197,7 +1219,7 @@ function buildValidationReport(){
   for(const ch of filteredChars()){
     for(const item of candidateItemsForChar(ch)){
       const key=`${ch.id}:${item.presetId}`;
-      if(seenSolo.has(key)||isCharAssignedToPreset(ch.id,item.presetId))continue;
+      if(isCompanion(item.preset)||seenSolo.has(key)||isCharAssignedToPreset(ch.id,item.presetId))continue;
       seenSolo.add(key);
       solo.push({char:ch,preset:item.preset,account:accountNameById(topAccountId(ch.id))});
     }
@@ -1229,7 +1251,7 @@ function openCandidateEdit(charId){
   state.editCharId=charId;
   const ch=charById(charId);if(!ch)return;
   document.getElementById('candidate-title').textContent=`${ch.name} 후보 수정`;
-  document.getElementById('candidate-sub').textContent=`기본은 최저 노말 입장 가능 레이드만 체크됩니다. 레벨 부족 허용을 켜면 부족 난이도도 후보로 표시됩니다.`;
+  document.getElementById('candidate-sub').textContent=`아이템 레벨 ${ch.item_level||0} · 전투력 ${Number(ch.combat_power||0).toLocaleString('ko-KR')}`;
   const map=state.candidateMap[charId]||{};
   const names=groupNames();
   const rows=names.map((name,idx)=>{
@@ -1238,8 +1260,8 @@ function openCandidateEdit(charId){
     const selected=c.presetId||list[0]?.id||'';
     return`<div class="edit-row">
       <input type="checkbox" id="cand-check-${idx}" data-group="${esc(name)}" ${c.checked?'checked':''}>
-      <div><div class="edit-title">${esc(name)}</div><div class="edit-sub">${list.length}개 난이도 · 레벨 부족 선택도 가능</div></div>
-      <select class="select" id="cand-preset-${idx}">${list.map(r=>`<option value="${r.id}" ${r.id===selected?'selected':''}>${esc(r.difficulty||'기본')}${r.entry_level?` · ${r.entry_level}`:''}</option>`).join('')}</select>
+      <div><div class="edit-title">${esc(name)}</div><div class="edit-sub">${list.length}개 난이도</div></div>
+      <select class="select" id="cand-preset-${idx}">${list.map(r=>`<option value="${r.id}" ${r.id===selected?'selected':''} ${raidEntryIssue(ch,r,true)?'disabled':''}>${esc(r.difficulty||'기본')} · ${raidEntryText(r)}${raidEntryIssue(ch,r,true)?' (부족)':''}</option>`).join('')}</select>
       <label class="allow-low"><input type="checkbox" id="cand-low-${idx}" ${c.allowLowLevel?'checked':''}>레벨 부족 허용</label>
     </div>`;
   }).join('');
@@ -1248,7 +1270,7 @@ function openCandidateEdit(charId){
 }
 function saveCandidateEdit(){
   const charId=state.editCharId;if(!charId)return;
-  const next={};
+  const next={},changed=[];
   const names=groupNames();
   for(const [idx,name] of names.entries()){
     const check=document.getElementById(`cand-check-${idx}`);
@@ -1256,12 +1278,21 @@ function saveCandidateEdit(){
     const low=document.getElementById(`cand-low-${idx}`);
     next[name]={checked:!!check?.checked,presetId:sel?.value||null,allowLowLevel:!!low?.checked,manual:true};
     const previous=state.candidateMap[charId]?.[name];
-    if(!previous||['checked','presetId','allowLowLevel'].some(key=>next[name][key]!==previous[key])){
-      if(!state.candidateChanges[charId])state.candidateChanges[charId]={};
-      state.candidateChanges[charId][name]={...next[name]};
-      for(const party of state.partyDrafts){
-        if(raidById(party.preset_id)?.name===name&&(!next[name].checked||party.preset_id!==next[name].presetId))party.slots=party.slots.map(id=>id===charId?null:id);
-      }
+    if(previous&&['checked','presetId','allowLowLevel'].every(key=>next[name][key]===previous[key])){
+      next[name]=previous;
+      continue;
+    }
+    if(next[name].checked){
+      const issue=raidEntryIssue(charById(charId),raidById(next[name].presetId),next[name].allowLowLevel);
+      if(issue){toast(name+' · '+issue);return;}
+    }
+    changed.push(name);
+  }
+  for(const name of changed){
+    if(!state.candidateChanges[charId])state.candidateChanges[charId]={};
+    state.candidateChanges[charId][name]={...next[name]};
+    for(const party of state.partyDrafts){
+      if(raidById(party.preset_id)?.name===name&&(!next[name].checked||party.preset_id!==next[name].presetId))party.slots=party.slots.map(id=>id===charId?null:id);
     }
   }
   state.candidateMap[charId]=next;
