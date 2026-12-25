@@ -3391,3 +3391,13 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - raid.html의 난이도 설정, 고정·임시 배치와 공유 레이드 추가, index.html의 숙제 추가, overview.html의 상태 표시, party_generation.html의 후보·드롭·검증에 전투력을 적용했다. 파티 생성 탭의 파티 후보는 컷과 같은 전투력도 제외한다.
 - 20261226_raid_entry_requirements.sql에 공식 17종과 기존 연결 유지 로직을 포함했다. 운영 DB에서는 기존 레이드 구성과 연결 개수만 읽었으며 쓰기는 하지 않았다.
 - tools/test-raid-entry.js 및 tools/test-party-combat-power.js를 로컬 PGlite와 격리 Edge에서 확인했다.
+
+### 가디언 프론티어 최고 단계 통합
+
+- 카드와 설정의 최초 보상 항목을 최고 단계로 통합했다. 기존 reward는 읽을 때 best와 비교하며 진행 저장 시 stage와 best만 기록한다. 각 가디언의 최고 단계 옆에 증감 버튼을 제공한다.
+- test-account-panels-and-records.js로 주간 초기화, 개별 증감, 이번 주 단계 하한과 기존 데이터 호환을 확인했다. SQL 변경 없음.
+
+### 주간 개최 요일 지정
+
+- 캐릭터/계정 주간 숙제의 개최 요일 선택과 표기를 활성화하고 DB 제약을 확장했다. 미개최일에는 비활성 보기에서도 체크를 막는다. 주간 휴식 충전은 초기화 전날의 개최 여부와 무관하게 주간 단위로 처리한다.
+- tools/test-task-active-days.js에서 목·토 개최, 수요일 06시 KST 초기화, 주중 완료 유지, SQL 반복 실행, Discord 활성 판정 일치를 확인했다. 운영 DB에는 적용하지 않았다.

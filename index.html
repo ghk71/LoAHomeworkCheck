@@ -263,12 +263,14 @@ body.manage-active .mode-done{display:inline-flex}
 .guardian-block img{-webkit-user-drag:none}
 .guardian-grid .guardian-label{display:flex;align-items:center;gap:5px;min-width:0}
 .guardian-label .task-icon{width:18px;height:18px}
-.guardian-grid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 12px;align-items:center;margin-top:9px;font-size:.78rem;font-variant-numeric:tabular-nums}
-.guardian-grid>span:nth-child(3n+1){overflow-wrap:anywhere}
-.guardian-grid>span:not(:nth-child(3n+1)){text-align:right}
+.guardian-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;margin-top:9px;font-size:.78rem;font-variant-numeric:tabular-nums}
+.guardian-label{overflow-wrap:anywhere}
+.guardian-grid .guardian-step{justify-content:space-between}
+.guardian-best,.guardian-grid>span:nth-child(2){text-align:center}
+.guardian-best{min-width:5.5ch}
 .guardian-grid .main,.guardian-grid .main button{color:var(--gold);font-weight:900}
 .guardian-grid .mini-btn{min-width:24px;padding:0 4px}
-.guardian-form{display:grid;grid-template-columns:minmax(175px,1fr) 36px repeat(3,minmax(68px,86px));gap:8px;align-items:end}
+.guardian-form{display:grid;grid-template-columns:minmax(175px,1fr) 36px repeat(2,minmax(68px,86px));gap:8px;align-items:end}
 .guardian-form+.guardian-form{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .guardian-choice{display:flex;gap:6px;align-items:end;min-width:0}
 .guardian-choice .field{flex:1;min-width:0}
@@ -278,8 +280,9 @@ body.manage-active .mode-done{display:inline-flex}
 .guardian-form .input{min-width:0;padding:6px}
 .guardian-form input[type=radio]{width:18px;height:18px;accent-color:var(--accent)}
 @media(max-width:600px){
-  .guardian-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
-  .guardian-form .guardian-choice{grid-column:1/3}
+  .guardian-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .guardian-form .guardian-choice{grid-column:1/-1;padding-right:44px;grid-row:1}
+  .guardian-form .guardian-radio{grid-column:2;grid-row:1}
   .guardian-form .guardian-radio{justify-self:end}
   .guardian-step .btn.icon{width:24px;height:24px}
 }
@@ -2089,9 +2092,9 @@ function getResetBoundariesSince(t,latest){
     stack.unshift(new Date(b));
     b=getPreviousResetBoundary(type,b);
   }
-  // A reset charges the previous game day, and only if the event was open then.
+  // Only daily cycles depend on whether the preceding game day was open.
   return stack.filter(x=>x>cursor&&x<=latest&&onTaskDate(t,x.getTime()-1)&&
-    (!Array.isArray(t.active_days)||t.active_days.includes(new Date(x.getTime()-1+3*3600000).getUTCDay())));
+    (type!=='daily'||!Array.isArray(t.active_days)||t.active_days.includes(new Date(x.getTime()-1+3*3600000).getUTCDay())));
 }
 function getPreviousResetBoundary(type,boundary){
   const prev=new Date(boundary);
@@ -2253,9 +2256,12 @@ function countsAsChild(t){
   const children=calendarChildren.get(t);
   return !children||children.some(countsAsChild);
 }
+function isEventDay(t){
+  return !Array.isArray(t.active_days)||t.active_days.includes(new Date(appNow().getTime()+3*3600000).getUTCDay());
+}
 function isActive(t){
   if(!countsAsChild(t))return false;
-  if(Array.isArray(t.active_days)&&!t.active_days.includes(new Date(getLastResetUTC('daily',3).getTime()+9*3600000).getUTCDay()))return false;
+  if(!isEventDay(t))return false;
   if(t.rest_enabled&&Number(t.rest_current||0)<Number(t.rest_threshold||0))return false;
   if(Array.isArray(t.active_days)||t.activate_day==null)return true;
   return getLastResetUTC('weekly',t.activate_day)>=getLastResetUTC(t.reset_type||'daily',t.reset_day??3);
@@ -2275,7 +2281,13 @@ function isTaskOrAncestorPaused(t,list,byId=null){
 }
 function isDaily(t){return (t.reset_type||'daily')==='daily';}
 function isWeeklyMonthly(t){return (t.reset_type||'daily')!=='daily';}
-function resetText(t){if(Array.isArray(t.active_dates))return '지정일 '+t.active_dates.join(', ');const type=t.reset_type||'daily';if(type==='daily')return Array.isArray(t.active_days)?`${[1,2,3,4,5,6,0].filter(d=>t.active_days.includes(d)).map(d=>DAYS[d]).join('·')} 06시`:'매일 06시';if(type==='monthly')return'매월 첫째 주 수요일 06시';return`매주 ${DAYS[t.reset_day??3]}요일`;}
+function resetText(t){
+  if(Array.isArray(t.active_dates))return '지정일 '+t.active_dates.join(', ');
+  const days=Array.isArray(t.active_days)?[1,2,3,4,5,6,0].filter(d=>t.active_days.includes(d)).map(d=>DAYS[d]).join('·'):'';
+  if(isDaily(t))return (days||'매일')+' 06시';
+  if(t.reset_type==='monthly')return '매월 첫째 주 수요일 06시';
+  return days?`${days} 개최 · ${DAYS[t.reset_day??3]} 06시 초기화`:`매주 ${DAYS[t.reset_day??3]}요일`;
+}
 function taskMetaHTML(t){
   if(isClosingTask(t))return `<div class="task-meta"><span class="tag gold">마감 점검 · ${DAYS[t.activate_day]}요일</span></div>`;
   if(Array.isArray(t.active_dates)){
@@ -2284,7 +2296,7 @@ function taskMetaHTML(t){
     const label=next===today?'오늘':next?'다음 지정일':'마지막 지정일';
     return `<div class="task-meta"><span class="tag" title="${esc(dates.join(', '))}">${label} · ${esc(next||dates.at(-1))}</span></div>`;
   }
-  if(Array.isArray(t.active_days))return`<div class="task-meta"><span class="tag">${resetText(t)}</span></div>`;
+  if(Array.isArray(t.active_days)&&!hasDailyQuota(t))return`<div class="task-meta"><span class="tag">${resetText(t)}</span></div>`;
   if(hasDailyQuota(t)){
     const dailyMax=Math.max(1,Number(t.count_daily_limit)||1);
     return`<div class="task-meta"><span class="tag">${resetText(t)}</span><span class="tag">하루 최대 ${dailyMax}회</span></div>`;
@@ -2930,14 +2942,15 @@ function renderDailyCard(ch){
     </div>
   </section>`;
 }
-// Each guardian keeps its own weekly stage. A week change never writes over first rewards.
+// Merge older first-reward records into the permanent best before resetting weekly progress.
 function guardianData(ch){
   const stored=ch.guardian_frontier||{},week=getRaidWeekKey();
   const rows=[0,1,2].map(i=>{
     const row=stored.rows?.[i]||{};
     const slot=state.guardianCatalog?.slots[i];
     return {name:slot?.name||row.name||'가디언 '+(i+1),icon_url:slot?.icon_url||null,
-      stage:stored.week===week?row.stage||0:0,best:row.best||0,reward:row.reward||0};
+      stage:stored.week===week?Number(row.stage)||0:0,
+      best:Math.max(Number(row.best)||0,Number(row.reward)||0,Number(row.stage)||0)};
   });
   return {main:stored.main||0,week,rows};
 }
@@ -2959,9 +2972,13 @@ function renderGuardianBlock(ch){
       </div>
     </div>
     <div class="collapse-items"><div class="guardian-grid">
-      <span class="tiny">가디언</span><span class="tiny">최고</span><span class="tiny">최초 보상</span>
+      <span class="tiny">가디언</span><span class="tiny">최고 단계</span>
       ${rows.map((row,i)=>`<span class="guardian-label ${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${iconImg(row.icon_url)}<span>${esc(row.name)}</span></span>
-        <span>${row.best}단계</span><span>${row.reward}단계</span>`).join('')}
+        <div class="guardian-step">
+          <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 내리기" onclick="changeGuardianBest('${ch.id}',${i},-1)" ${row.best<=row.stage?'disabled':''}>−</button>
+          <span class="guardian-best">${row.best}단계</span>
+          <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 올리기" onclick="changeGuardianBest('${ch.id}',${i},1)" ${row.best>=2147483647?'disabled':''}>+</button>
+        </div>`).join('')}
     </div></div>
   </div>`;
 }
@@ -2978,7 +2995,7 @@ function openGuardianEditor(id){
         <label class="field tiny">이름 · 아이콘 공통<input class="input" aria-label="가디언 ${i+1} 이름" value="${esc(row.name)}" maxlength="40" required></label>
       </div>
       <label class="guardian-radio">메인<input type="radio" name="guardian-main" value="${i}" ${main===i?'checked':''}></label>
-      ${[['stage','이번 주'],['best','최고 단계'],['reward','최초 보상']].map(([key,label])=>`
+      ${[['stage','이번 주'],['best','최고 단계']].map(([key,label])=>`
         <label class="field tiny">${label}<input class="input" type="number" name="${key}" value="${row[key]}" min="0" max="2147483647" required></label>`).join('')}
     </div>`).join('');
   openModal('modal-guardian');
@@ -2992,19 +3009,26 @@ function pickGuardianIcon(i,button){
   });
 }
 function guardianProgress({main,week,rows}){
-  return {main,week,rows:rows.map(({stage,best,reward})=>({stage,best,reward}))};
+  return {main,week,rows:rows.map(({stage,best})=>({stage,best}))};
 }
 async function saveGuardianEditor(){
   const ctx=state.guardianEdit;
   if(!ctx)return;
   const rows=[...document.querySelectorAll('#guardian-fields .guardian-form')].map((el,i)=>{
-    const stage=el.querySelector('[name=stage]').valueAsNumber,reward=el.querySelector('[name=reward]').valueAsNumber;
+    const stage=el.querySelector('[name=stage]').valueAsNumber;
     ctx.slots[i].name=el.querySelector('.guardian-choice .input').value.trim();
-    return {stage,reward,best:Math.max(stage,reward,el.querySelector('[name=best]').valueAsNumber)};
+    return {stage,best:Math.max(stage,el.querySelector('[name=best]').valueAsNumber)};
   });
   if(ctx.slots.some(slot=>!slot.name)){toast('가디언 이름을 입력하세요');return;}
   const main=Number(document.querySelector('[name=guardian-main]:checked').value);
   if(await persistGuardian(ctx.ch,{main,week:ctx.week,rows},ctx.original,ctx)&&ctx===state.guardianEdit)closeModal('modal-guardian');
+}
+function changeGuardianBest(id,index,delta){
+  const ch=state.chars.find(c=>c.id===id);if(!ch)return;
+  const data=guardianData(ch),row=data.rows[index];
+  if(!row||row.best+delta<row.stage||row.best+delta>2147483647)return;
+  row.best+=delta;
+  return persistGuardian(ch,guardianProgress(data),ch.guardian_frontier);
 }
 function changeGuardian(id,delta,main=null){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
@@ -3116,6 +3140,7 @@ function renderAccountCard(acc){
 function taskRow(t,isExp,ownerId,isChild=false,idx=0,children=[],foldable=false){
   const done=isDone(t),quota=hasDailyQuota(t),step=t.count_max!=null&&!quota,rest=!!t.rest_enabled;
   const inactive=!isActive(t);
+  const eventClosed=t.reset_type==='weekly'&&!isEventDay(t);
   const parentId=t.parent_id||'';
   const activeChildren=children.filter(countsAsChild);
   const childProgress=activeChildren.length?`하위 숙제 ${activeChildren.filter(isDone).length}/${activeChildren.length}`:'';
@@ -3128,7 +3153,7 @@ function taskRow(t,isExp,ownerId,isChild=false,idx=0,children=[],foldable=false)
       <div class="task-title">${iconImg(t.icon_url)}<span>${esc(t.name)}</span><span class="title-actions"><button class="mini-btn action-only action-copy" title="복제" onclick="openCopyTask('${t.id}',${isExp},'${ownerId}')">복제</button><button class="mini-btn action-only action-edit" title="수정" onclick="openEditTask('${t.id}',${isExp},'${ownerId}')">수정</button>${!isChild?`<button class="mini-btn action-only action-child" title="하위 숙제 추가" onclick="openCreateSubTask('${t.id}',${isExp},'${ownerId}')">하위 추가</button>`:''}<button class="mini-btn action-only action-pause" title="완료 집계와 초기화에서 제외" onclick="setTaskPaused('${t.id}',${isExp},'${ownerId}',true)">중지</button><button class="mini-btn danger action-only action-delete" title="삭제" onclick="smartDeleteTask('${t.id}',${isExp},'${ownerId}')">삭제</button></span></div>
       ${taskMetaHTML(t)}
     </div>
-    <div class="task-control">${children.length?progress:!onTaskDate(t)?'<button class="check square" disabled title="지정일에 체크 가능" aria-label="지정일 대기"></button>':quota?quotaControl(t,isExp,ownerId):rest?restCountButtons(t,isExp,ownerId):step?stepDots(t,isExp,ownerId):`<button class="check square ${done?'on':''}" aria-label="숙제 체크" onclick="toggleTask('${t.id}',${isExp},'${ownerId}')"></button>`}</div>
+    <div class="task-control">${children.length?progress:eventClosed?`<button class="check square ${done?'on':''}" disabled title="개최 요일에 체크 가능" aria-label="개최일 대기"></button>`:!onTaskDate(t)?'<button class="check square" disabled title="지정일에 체크 가능" aria-label="지정일 대기"></button>':quota?quotaControl(t,isExp,ownerId):rest?restCountButtons(t,isExp,ownerId):step?stepDots(t,isExp,ownerId):`<button class="check square ${done?'on':''}" aria-label="숙제 체크" onclick="toggleTask('${t.id}',${isExp},'${ownerId}')"></button>`}</div>
     ${rest&&onTaskDate(t)?`<div class="task-rest-span">${restBox(t,isExp,ownerId)}</div>`:''}
   </div>`;
 }
@@ -4133,6 +4158,8 @@ function taskOperationError(error){
   console.error('[task-batch]',JSON.stringify({code,message,details:error?.details??null,hint:error?.hint??null}));
   if(code==='42883'&&/uuid_generate_v4/i.test(message)){
     toast('DB UUID 함수 오류: 20261021_task_uuid_search_path.sql을 SQL Editor에서 실행해주세요. 입력 내용은 유지됩니다.',10000);
+  }else if(code==='23514'&&message.includes('_active_days_check')){
+    toast('주간 개최 요일 설정에는 20261227_weekly_active_days.sql 적용이 필요합니다.',10000);
   }else if(code==='PGRST202'){
     toast('숙제 RPC를 찾을 수 없습니다. 20261008_task_batch_workflow.sql 적용 및 스키마 캐시를 확인해주세요.',10000);
   }else{
@@ -4539,11 +4566,12 @@ function syncCreateActivate(changed){
   if(!daily)dates.checked=false;
   if(changed===days&&days.checked)dates.checked=false;
   if(changed===dates&&dates.checked)days.checked=false;
-  days.disabled=!daily;
+  days.disabled=!daily&&reset.value!=='weekly';
+  if(days.disabled)days.checked=false;
   dates.disabled=state.createType==='weeklyQuota';
   document.getElementById('task-dates-wrap').classList.toggle('hidden',!daily||!dates.checked);
-  document.getElementById('task-days-wrap').classList.toggle('hidden',!daily||!days.checked);
-  const scheduled=daily&&(days.checked||dates.checked);
+  document.getElementById('task-days-wrap').classList.toggle('hidden',!days.checked);
+  const scheduled=days.checked||dates.checked;
   document.getElementById('task-activate-legacy').classList.toggle('hidden',scheduled);
   document.getElementById('task-activate-wrap').classList.toggle('hidden',scheduled||!document.getElementById('task-activate-enabled').checked);
 }
@@ -4576,7 +4604,7 @@ async function submitCreatedTask(editGroup=false){
   const name=document.getElementById('task-name').value.trim();if(!name){toast('숙제명을 입력하세요');return;}
   const resetType=document.getElementById('task-reset').value;
   const resetDay=resetType==='weekly'?Number(document.getElementById('task-reset-day').value):3;
-  const activeDays=resetType==='daily'&&document.getElementById('task-days-enabled').checked?[...document.querySelectorAll('#task-days-wrap input:checked')].map(el=>Number(el.value)):null;
+  const activeDays=['daily','weekly'].includes(resetType)&&document.getElementById('task-days-enabled').checked?[...document.querySelectorAll('#task-days-wrap input:checked')].map(el=>Number(el.value)):null;
   if(activeDays&&!activeDays.length){toast('개최 요일을 하나 이상 선택하세요');return;}
   const dated=resetType==='daily'&&document.getElementById('task-dates-enabled').checked;
   if(dated&&document.getElementById('task-date-input').value&&!addTaskDate())return;

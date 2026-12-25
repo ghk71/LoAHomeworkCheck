@@ -176,7 +176,8 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await el('#modal-guardian .modal').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await el('.guardian-form [type=radio]').nth(1).check();
     await el('.guardian-form [name=stage]').nth(1).fill('7');
-    await el('.guardian-form [name=reward]').nth(1).fill('5');
+    assert.equal(await el('.guardian-form [name=reward]').count(),0);
+    await el('.guardian-form [name=best]').nth(1).fill('5');
     await el('.guardian-form [name=stage]').first().fill('3');
     await el('.guardian-form .guardian-choice input').nth(1).fill('공통 가디언');
     await el('.guardian-icon').nth(1).click();
@@ -192,6 +193,15 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await guardian.locator('.guardian-week img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
     await guardian.getByLabel('이번 주 한 단계 올리기').click();
     assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'8단계');
+    assert.ok(await guardian.getByLabel('공통 가디언 최고 단계 내리기').isDisabled());
+    await guardian.getByLabel('공통 가디언 최고 단계 올리기').click();
+    await guardian.getByLabel('가디언 1 최고 단계 올리기').click();
+    assert.deepEqual(await guardian.locator('.guardian-best').allTextContents(),['4단계','9단계','0단계']);
+    assert.equal(await guardian.locator('.guardian-week .mini-btn').textContent(),'8단계');
+    assert.deepEqual(await other.locator('.guardian-best').allTextContents(),['0단계','0단계','0단계']);
+    await guardian.getByLabel('공통 가디언 최고 단계 내리기').click();
+    assert.ok(await guardian.locator('.guardian-grid').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    assert.equal(await page.evaluate(()=>guardianData({guardian_frontier:{rows:[{best:3,reward:10}]}}).rows[0].best),10);
     await guardian.getByLabel('가디언 1 메인 지정').click();
     assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'3단계');
     await guardian.getByLabel('공통 가디언 메인 지정').click();
@@ -204,7 +214,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       render();return guardianData(state.chars[0]);
     });
     assert.equal(rollover.main,1);assert.deepEqual(rollover.rows.map(r=>r.stage),[0,0,0]);
-    assert.deepEqual(rollover.rows[1],{name:'공통 가디언',icon_url:'images/homework/guardian_frontier.png',stage:0,best:8,reward:5});
+    assert.deepEqual(rollover.rows[1],{name:'공통 가디언',icon_url:'images/homework/guardian_frontier.png',stage:0,best:8});
     const writes=await page.evaluate(async()=>{
       localStorage.removeItem('la_test_now');
       const ch=state.chars[0],calls=[];

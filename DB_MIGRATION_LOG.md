@@ -839,3 +839,8 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 - raid_presets.min_combat_power(기본 0)와 save_raid_entry_atomic 추가. 기존 save_raid_preset_atomic을 호출해 연결된 숙제도 같은 트랜잭션에서 변경한다.
 - 지평의 성당 3/2/1단계는 마스터/하드/동료 노말, 세르카와 벨가르딘 노말은 동료 노말로 전환한다. 파티 난이도는 기존 이름 형식, 동료는 '동료 ' 접두사를 쓴다. 공식 17종의 입장 조건, 양 관문 합계, 귀속액, 더보기 비용과 순서를 설정한다. 재실행 시 공식값으로 다시 설정하며 중복 난이도나 동료 전환 대상의 기존 파티가 있으면 전체 롤백한다.
 - 프리셋 ID, 줄임말, 숨김, 파티와 숙제 완료 상태는 유지한다. 4막, 종막 등 표에 없는 레이드는 변경하지 않는다.
+
+## 2026-12-27 - 주간 숙제 개최 요일
+
+- 기존 active_days 컬럼이 있는 프로젝트에서 `supabase/migrations/20261227_weekly_active_days.sql` 전체를 실행한다. tasks, expedition_tasks의 요일 제약만 일일 및 주간으로 확장한다. 데이터 수정 없이 반복 실행 가능하다.
+- 일반 체크박스의 Discord 개최 요일 필터는 기존 함수로 동작한다. 주간 휴식 게이지 숙제의 충전 예측도 사용하면 send-homework-discord를 재배포한다.

@@ -81,7 +81,7 @@ function getResetBoundariesSince(task: any, latest: Date) {
     const previousGameDay = new Date(x.getTime() - 1 + 3 * 3600000);
     return x > cursor && x <= latest &&
       (!Array.isArray(task.active_dates) || task.active_dates.includes(previousGameDay.toISOString().slice(0, 10))) &&
-      (!Array.isArray(task.active_days) || task.active_days.includes(previousGameDay.getUTCDay()));
+      (type !== "daily" || !Array.isArray(task.active_days) || task.active_days.includes(previousGameDay.getUTCDay()));
   });
 }
 

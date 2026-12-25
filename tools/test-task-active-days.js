@@ -24,6 +24,9 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
     const datesSql=fs.readFileSync('supabase/migrations/20261224_guardian_frontier_dates.sql','utf8');
     assert.ok(schema.replaceAll('\r','').includes(datesSql.trim().replaceAll('\r','')));
     await db.exec(datesSql);await db.exec(datesSql);
+    const weeklySql=fs.readFileSync('supabase/migrations/20261227_weekly_active_days.sql','utf8');
+    assert.ok(schema.replaceAll('\r','').includes(weeklySql.trim().replaceAll('\r','')));
+    await db.exec(weeklySql);await db.exec(weeklySql);
     const a=(await db.query("insert into accounts(name) values ('A') returning id")).rows[0].id;
     const b=(await db.query("insert into accounts(name) values ('B') returning id")).rows[0].id;
     const c=(await db.query("insert into characters(name,account_id) values ('C',$1) returning id",[a])).rows[0].id;
@@ -36,6 +39,14 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       await db.query('select save_task_settings_atomic($1,$2,$3,$4)',[exp,row.id,row.clone_group_id,JSON.stringify({...settings,active_days:[5,0,2]})]);
       const changed=(await db.query(`select * from ${table} where id=$1`,[row.id])).rows[0];
       assert.deepEqual(changed.active_days,[5,0,2]);assert.equal(changed.is_completed,true);
+      const weekly={name:'월드보스',reset_type:'weekly',reset_day:3,active_days:[4,6],activate_day:null};
+      const boss=(await db.query('select task_insert_node($1,$2,null,pg_catalog.gen_random_uuid(),$3) r',[exp,owner,JSON.stringify(weekly)])).rows[0].r;
+      assert.deepEqual(boss.active_days,[4,6]);
+      await db.query(`update ${table} set is_completed=true,last_completed_at=now() where id=$1`,[boss.id]);
+      await db.query('select save_task_settings_atomic($1,$2,$3,$4)',[exp,boss.id,boss.clone_group_id,JSON.stringify({...weekly,active_days:[0,6]})]);
+      const edited=(await db.query(`select * from ${table} where id=$1`,[boss.id])).rows[0];
+      assert.deepEqual(edited.active_days,[0,6]);assert.equal(edited.is_completed,true);
+      await assert.rejects(()=>db.query(`update ${table} set reset_type='monthly' where id=$1`,[boss.id]));
       for(const days of [[],[7],[null]])await assert.rejects(()=>db.query(`update ${table} set active_days=$1 where id=$2`,[days,row.id]));
       const dated={name:'핫타임',reset_type:'daily',active_dates:['2026-11-05','2026-11-07']};
       const event=(await db.query('select task_insert_node($1,$2,null,pg_catalog.gen_random_uuid(),$3) r',[exp,owner,JSON.stringify(dated)])).rows[0].r;
@@ -104,6 +115,37 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       return results;
     },edgeActive);
     assert.ok(parity.every(Boolean),'weekday/Discord/rest/legacy parity');
+    await page.evaluate(()=>{setMode('weekly');openCreateTask('account','a','weekly');});
+    await page.locator('#task-name').fill('월드보스');
+    await page.locator('#task-days-enabled').check();
+    for(const day of [4,6])await page.locator('#task-days-wrap input[value="'+day+'"]').check();
+    assert.equal(await page.locator('#task-activate-enabled').isVisible(),false);
+    await page.locator('#task-submit-btn').click();await page.locator('#task-draft-save').click();
+    const weekly=await page.evaluate(async source=>{
+      const t=state.expTasks.a.find(r=>r.name==='월드보스');
+      const edge=new Function('getLastResetUTC',source+';return isActive;')(getLastResetUTC);
+      const at=stamp=>localStorage.setItem('la_test_now',String(Date.parse('2026-11-'+stamp+':00+09:00')));
+      at('05T06:00');state.showInactive=false;state.hideCompleted=true;render();
+      const meta=document.getElementById('task-'+t.id).querySelector('.task-meta').innerText;
+      await toggleTask(t.id,true,'a');
+      const checks=[];
+      for(const stamp of ['06T05:59','06T06:00','07T06:00','11T05:59','11T06:00','12T06:00']){
+        at(stamp);await autoResetTasks([t],'expedition_tasks');
+        checks.push([isActive(t),edge(t),isDone(t),applyTaskFilters([t]).length]);
+      }
+      at('06T06:00');state.showInactive=true;render();
+      const disabled=document.getElementById('task-'+t.id).querySelector('.check').disabled;
+      openEditTask(t.id,true,'a');
+      return [meta,disabled,checks,t.activate_day,t.reset_type];
+    },edgeActive);
+    assert.deepEqual(weekly,['목·토 개최 · 수 06시 초기화',true,[
+      [true,true,true,0],[false,false,true,0],[true,true,true,0],
+      [false,false,true,0],[false,false,false,0],[true,true,false,1]
+    ],null,'weekly']);
+    assert.deepEqual(await page.locator('#task-days-wrap input:checked').evaluateAll(els=>els.map(e=>+e.value)),[4,6]);
+    await page.locator('#task-reset').selectOption('monthly');
+    assert.ok(await page.locator('#task-days-enabled').isDisabled());
+    await page.evaluate(()=>{closeModal('modal-create');setMode('daily');});
     await page.evaluate(()=>openCreateTask('account','a','weekly'));
     await page.locator('#task-name').fill('핫타임');
     await page.locator('#task-dates-enabled').check();
