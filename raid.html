@@ -1386,11 +1386,10 @@ body::before{background:none;}
   <div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;" id="diff-parent-label"></div>
   <div class="form-row">
   <div class="form-group"><label class="form-label">난이도</label><input class="form-input" id="diff-difficulty" lang="ko" inputmode="text" placeholder="노말, 하드, 싱글..."></div>
-    <div class="form-group"><label class="form-label">입장 레벨</label><input class="form-input" id="diff-ilvl" type="number" placeholder="1620" min="0"></div>
+    <div class="form-group"><label class="form-label" for="diff-power">최소 전투력</label><input class="form-input" id="diff-power" type="number" placeholder="제한 없음" min="0" step="any"></div>
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">디스코드 전송 줄임말 <span style="font-size:.7rem;color:var(--muted);">(선택)</span></label><input class="form-input" id="diff-short-name" lang="ko" inputmode="text" placeholder="예: 성당 3, 세르카 나메" maxlength="24"></div>
-    <div class="form-group"><label class="form-label" for="diff-power">최소 전투력</label><input class="form-input" id="diff-power" type="number" placeholder="제한 없음" min="0" step="any"></div>
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">클리어 골드 (전체)</label><input class="form-input" id="diff-gold" type="number" placeholder="0" min="0"></div>
@@ -1530,7 +1529,7 @@ async function loadViewerOverview(el){
   const[{data:accs},{data:chars},{data:rtasks},{data:presets},{data:vParties},{data:vMembers},{data:vSchedules},{data:vOverrides}]=results;
   const viewerTasks=(rtasks||[]).filter(t=>!t.temp_week_start_date||t.temp_week_start_date===getWeekKey(0));
   const presetMap={};(presets||[]).forEach(p=>{presetMap[p.id]=p;});
-  viewerTasks.forEach(t=>{const p=t.preset_id?presetMap[t.preset_id]:null;if(p){t.preset_name=p.name;t.difficulty=p.difficulty??t.difficulty;t.entry_level=p.entry_level;t.min_combat_power=p.min_combat_power;}});
+  viewerTasks.forEach(t=>{const p=t.preset_id?presetMap[t.preset_id]:null;if(p){t.preset_name=p.name;t.difficulty=p.difficulty??t.difficulty;t.min_combat_power=p.min_combat_power;}});
   const ws=new Date(getWeekStart(0).getTime()-9*3600000);
   function isDone(t){if(!t.is_completed||!t.last_completed_at)return false;return new Date(t.last_completed_at)>=ws;}
   const groupOrder=getAllGroupNames();
@@ -1789,7 +1788,6 @@ function openViewerAddRaidModal(charId=''){
       <div class="viewer-add-modal-grid">
         <div class="form-group"><label class="form-label">레이드 이름</label><input class="form-input" id="viewer-add-name" lang="ko" inputmode="text"></div>
         <div class="form-group"><label class="form-label">난이도</label><input class="form-input" id="viewer-add-diff" lang="ko" inputmode="text"></div>
-        <div class="form-group"><label class="form-label">입장레벨</label><input class="form-input" id="viewer-add-entry" type="number" min="0"></div>
         <div class="form-group"><label class="form-label">클리어 골드</label><input class="form-input" id="viewer-add-clear" type="number" min="0"></div>
         <div class="form-group"><label class="form-label">귀속 골드</label><input class="form-input" id="viewer-add-bound" type="number" min="0"></div>
         <div class="form-group"><label class="form-label">더보기 골드</label><input class="form-input" id="viewer-add-bonus" type="number" min="0"></div>
@@ -1809,7 +1807,7 @@ function openViewerAddRaidModal(charId=''){
   document.getElementById('viewer-add-char').innerHTML=allChars.filter(c=>allowed.has(c.id)).map(c=>`<option value="${c.id}">${esc(c.name)}${c.item_level?' Lv.'+c.item_level:''}${c.combat_power?' · 전투력 '+Number(c.combat_power).toLocaleString():''}</option>`).join('');
   if(charId&&allowed.has(charId))document.getElementById('viewer-add-char').value=charId;
   document.getElementById('viewer-add-preset').innerHTML='<option value="">직접 입력</option>'+raids.map(r=>`<option value="${r.id}">${esc(r.name)} ${esc(r.difficulty||'')} · ${raidEntryText(r)}</option>`).join('');
-  ['viewer-add-name','viewer-add-diff','viewer-add-entry','viewer-add-clear','viewer-add-bound','viewer-add-bonus'].forEach(id=>document.getElementById(id).value='');
+  ['viewer-add-name','viewer-add-diff','viewer-add-clear','viewer-add-bound','viewer-add-bonus'].forEach(id=>document.getElementById(id).value='');
   openModal('modal-viewer-add-raid');
 }
 function openViewerEditRaidModal(taskId){
@@ -1825,7 +1823,6 @@ function openViewerEditRaidModal(taskId){
   document.getElementById('viewer-add-preset').value=t.preset_id||'';
   document.getElementById('viewer-add-name').value=t.name||t.preset_name||'';
   document.getElementById('viewer-add-diff').value=t.difficulty||'';
-  document.getElementById('viewer-add-entry').value=t.entry_level||'';
   document.getElementById('viewer-add-clear').value=t.clear_gold||0;
   document.getElementById('viewer-add-bound').value=t.bound_gold||0;
   document.getElementById('viewer-add-bonus').value=t.bonus_gold||0;
@@ -1835,7 +1832,6 @@ function fillViewerAddPreset(){
   const r=raids.find(x=>x.id===id);if(!r)return;
   document.getElementById('viewer-add-name').value=r.name||'';
   document.getElementById('viewer-add-diff').value=r.difficulty||'';
-  document.getElementById('viewer-add-entry').value=r.entry_level||'';
   document.getElementById('viewer-add-clear').value=r.clear_gold||0;
   document.getElementById('viewer-add-bound').value=r.bound_gold||0;
   document.getElementById('viewer-add-bonus').value=r.bonus_gold||0;
@@ -1845,7 +1841,7 @@ async function submitViewerAddRaid(){
   const editId=document.getElementById('viewer-edit-raid-id')?.value||'';
   const name=document.getElementById('viewer-add-name').value.trim(),difficulty=document.getElementById('viewer-add-diff').value.trim();
   if(!character_id||!name){toast('❗ 캐릭터와 레이드명을 입력하세요');return;}
-  const rec={character_id,preset_id,name,difficulty,entry_level:parseFloat(document.getElementById('viewer-add-entry').value)||0,clear_gold:parseFloat(document.getElementById('viewer-add-clear').value)||0,bound_gold:parseFloat(document.getElementById('viewer-add-bound').value)||0,bonus_gold:parseFloat(document.getElementById('viewer-add-bonus').value)||0,reset_day:3,sort_order:99};
+  const rec={character_id,preset_id,name,difficulty,entry_level:0,clear_gold:parseFloat(document.getElementById('viewer-add-clear').value)||0,bound_gold:parseFloat(document.getElementById('viewer-add-bound').value)||0,bonus_gold:parseFloat(document.getElementById('viewer-add-bonus').value)||0,reset_day:3,sort_order:99};
   const required=raids.find(r=>r.id===preset_id)||rec;
   const issue=raidEntryIssue(allChars.find(ch=>ch.id===character_id),required);
   if(issue&&(!editId||!(window._viewerRaidTasks||[]).some(t=>t.id===editId&&t.preset_id===preset_id))){toast(issue+' · '+raidEntryText(required));return;}
@@ -2421,14 +2417,12 @@ async function renderPartyDetail(){
 
 function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
 function raidEntryText(p){
-  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
-  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR'):''].filter(Boolean).join(' · ');
+  const power=Number(p?.min_combat_power)||0;
+  return power?'전투력 '+power.toLocaleString('ko-KR'):'';
 }
-function raidEntryIssue(ch,p,allowLowLevel=false){
+function raidEntryIssue(ch,p){
   if(!ch||!p)return '입장 정보 없음';
-  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
-  const weak=(Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0);
-  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+  return (Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0)?'전투력 부족':'';
 }
 function entryWarning(ch,preset){
   const issue=raidEntryIssue(ch,preset);
@@ -2730,7 +2724,7 @@ function openAddDifficulty(groupName){
   document.getElementById('diff-modal-title').textContent='난이도 추가';
   document.getElementById('diff-submit-btn').textContent='추가';
   document.getElementById('diff-parent-label').textContent=`레이드: ${groupName}`;
-  ['diff-difficulty','diff-short-name','diff-ilvl','diff-power','diff-gold','diff-bound','diff-bonus'].forEach(id=>document.getElementById(id).value='');
+  ['diff-difficulty','diff-short-name','diff-power','diff-gold','diff-bound','diff-bonus'].forEach(id=>document.getElementById(id).value='');
 
   document.getElementById('diff-preset-id').value='';document.getElementById('diff-group-name').value=groupName;
   openModal('modal-difficulty');setTimeout(()=>document.getElementById('diff-difficulty').focus(),80);
@@ -2742,7 +2736,6 @@ function openEditDifficulty(id){
   document.getElementById('diff-parent-label').textContent=`레이드: ${r.name}`;
   document.getElementById('diff-difficulty').value=r.difficulty||'';
   document.getElementById('diff-short-name').value=r.short_name||'';
-  document.getElementById('diff-ilvl').value=r.entry_level||'';
   document.getElementById('diff-power').value=r.min_combat_power||'';
   document.getElementById('diff-gold').value=r.clear_gold||'';
   document.getElementById('diff-bound').value=r.bound_gold||'';
@@ -2756,19 +2749,18 @@ async function submitDifficulty(){
   const rec={
     difficulty,
     short_name:(document.getElementById('diff-short-name').value||'').trim()||null,
-    entry_level:parseFloat(document.getElementById('diff-ilvl').value)||0,
     min_combat_power:Number(document.getElementById('diff-power').value)||0,
     clear_gold:parseFloat(document.getElementById('diff-gold').value)||0,
     bound_gold:parseFloat(document.getElementById('diff-bound').value)||0,
     bonus_gold:parseFloat(document.getElementById('diff-bonus').value)||0
   };
-  if(rec.entry_level<0||rec.min_combat_power<0){toast('입장 조건은 0 이상이어야 합니다');return;}
+  if(rec.min_combat_power<0){toast('입장 조건은 0 이상이어야 합니다');return;}
   const editId=document.getElementById('diff-preset-id').value,groupName=document.getElementById('diff-group-name').value;
   const current=editId?raids.find(x=>x.id===editId):null;
   const sortOrder=current?.sort_order??raids.filter(r=>r.name===groupName).length;
   const {data,error}=await sb.rpc('save_raid_entry_atomic',{
     p_preset_id:editId||null,p_name:groupName,p_difficulty:rec.difficulty,p_short_name:rec.short_name,
-    p_entry_level:rec.entry_level,p_min_combat_power:rec.min_combat_power,p_clear_gold:rec.clear_gold,p_bound_gold:rec.bound_gold,
+    p_entry_level:0,p_min_combat_power:rec.min_combat_power,p_clear_gold:rec.clear_gold,p_bound_gold:rec.bound_gold,
     p_bonus_gold:rec.bonus_gold,p_sort_order:sortOrder
   });
   if(error){toast(atomicRpcMissing(error)?'Supabase에 20261226_raid_entry_requirements.sql을 적용해주세요':'❗ 난이도 저장 실패: '+error.message);return;}
@@ -3475,7 +3467,7 @@ async function planEnsureRaidTaskForPreset(charId,preset,mutations,{weekKey=null
   const record={
     id,character_id:charId,preset_id:preset.id,
     name:preset.name+(preset.difficulty?' '+preset.difficulty:''),difficulty:preset.difficulty||'',
-    entry_level:Number(preset.entry_level)||0,clear_gold:Number(preset.clear_gold)||0,
+    entry_level:0,clear_gold:Number(preset.clear_gold)||0,
     bound_gold:Number(preset.bound_gold)||0,bonus_gold:Number(preset.bonus_gold)||0,
     reset_day:3,temp_week_start_date:temporary?weekKey:null,sort_order:99,receive_gold:true,receive_bound:true,receive_bonus:true,
     is_completed:false,last_completed_at:null

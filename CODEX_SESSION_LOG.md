@@ -3401,3 +3401,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - 캐릭터/계정 주간 숙제의 개최 요일 선택과 표기를 활성화하고 DB 제약을 확장했다. 미개최일에는 비활성 보기에서도 체크를 막는다. 주간 휴식 충전은 초기화 전날의 개최 여부와 무관하게 주간 단위로 처리한다.
 - tools/test-task-active-days.js에서 목·토 개최, 수요일 06시 KST 초기화, 주중 완료 유지, SQL 반복 실행, Discord 활성 판정 일치를 확인했다. 운영 DB에는 적용하지 않았다.
+
+### 레이드 전투력 단일 기준과 숙제 수정
+
+- 네 화면의 레이드 입장 조건에서 아이템 레벨을 제외했다. 파티 생성에서 동료 전용 난이도를 파티 숨김으로 오인하지 않도록 구분했다.
+- 주간/월간 수정 모드에서 레이드 변경 시 완료·수령 상태를 보존하고 기존 슬롯 및 생성 후보를 원자적으로 갱신한다. 같은 브라우저의 파티 생성 탭에도 변경을 전달한다.
+- 로컬 PGlite/Edge에서 test-raid-entry, test-party-combat-power, test-toolbar-and-party-sync 통과. 운영 DB에는 20261228_edit_character_raid.sql 적용 필요.

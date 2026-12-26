@@ -838,7 +838,6 @@ async function loadAll(){
     if(removedPreset){
       t.preset_name=removedPreset.name;
       t.difficulty=removedPreset.difficulty??t.difficulty??'';
-      t.entry_level=removedPreset.entry_level??t.entry_level;
       t.clear_gold=removedPreset.clear_gold??t.clear_gold;
       t.bound_gold=removedPreset.bound_gold??t.bound_gold;
       t.bonus_gold=removedPreset.bonus_gold??t.bonus_gold;
@@ -847,7 +846,6 @@ async function loadAll(){
       const preset=presetsMap[t.preset_id];
       t.preset_name=preset.name;
       t.difficulty=preset.difficulty??t.difficulty??'';
-      t.entry_level=preset.entry_level??t.entry_level;
       t.clear_gold=preset.clear_gold??t.clear_gold;
       t.bound_gold=preset.bound_gold??t.bound_gold;
       t.bonus_gold=preset.bonus_gold??t.bonus_gold;
@@ -1026,14 +1024,12 @@ function deselectAllChars(){selectedChars.clear();saveFilter();renderFilterBar()
 
 function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
 function raidEntryText(p){
-  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
-  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR'):''].filter(Boolean).join(' · ');
+  const power=Number(p?.min_combat_power)||0;
+  return power?'전투력 '+power.toLocaleString('ko-KR'):'';
 }
-function raidEntryIssue(ch,p,allowLowLevel=false){
+function raidEntryIssue(ch,p){
   if(!ch||!p)return '입장 정보 없음';
-  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
-  const weak=(Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0);
-  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+  return (Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0)?'전투력 부족':'';
 }
 function raidTaskTempStatus(t){
   if(tempRemovedRaidTaskIds.has(t.id))return'removed';

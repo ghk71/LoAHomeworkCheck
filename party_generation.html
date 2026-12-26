@@ -173,15 +173,13 @@ button{cursor:pointer}
 .modal-title{font-size:1.05rem;font-weight:1000}
 .modal-body{padding:16px 20px;display:grid;gap:10px}
 .modal-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
-.edit-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,290px) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px;background:rgba(255,255,255,.025)}
+.edit-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,290px);gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px;background:rgba(255,255,255,.025)}
 .edit-row select{min-width:0;width:100%}
 .slot .entry-warning{color:#ffe1a1;font-size:.72rem;overflow-wrap:anywhere}
-@media(max-width:680px){.edit-row{grid-template-columns:auto minmax(0,1fr)}.edit-row select,.edit-row .allow-low{grid-column:2}}
+@media(max-width:680px){.edit-row{grid-template-columns:auto minmax(0,1fr)}.edit-row select{grid-column:2}}
 .edit-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
 .edit-title{font-weight:900}
 .edit-sub{color:var(--muted);font-size:.72rem}
-.allow-low{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:.72rem;font-weight:850;white-space:nowrap}
-.allow-low input{width:15px;height:15px;accent-color:var(--gold)}
 .switch{position:relative;width:42px;height:24px;border-radius:999px;border:1px solid var(--line-2);background:#0b1119;flex:none}
 .switch::after{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;border-radius:50%;background:var(--muted);transition:.16s}
 .switch.on{border-color:rgba(40,229,154,.42);background:rgba(40,229,154,.16)}
@@ -457,7 +455,10 @@ function applyWorkbenchPayload(data,opts={}){
   if(data.candidateMap&&typeof data.candidateMap==='object')state.candidateMap=data.candidateMap;
   state.removedPartyIds=new Set(Array.isArray(data.removedPartyIds)?data.removedPartyIds:[]);
   state.candidateChanges=data.candidateChanges&&typeof data.candidateChanges==='object'?data.candidateChanges:{};
-  state.hiddenPresets=new Set(Array.isArray(data.hiddenPresets)?data.hiddenPresets:[]);
+  state.hiddenPresets=new Set((Array.isArray(data.hiddenPresets)?data.hiddenPresets:[]).filter(id=>{
+    const preset=raidById(id);
+    return preset&&!isCompanion(preset);
+  }));
   state.collapsedPresets=new Set(Array.isArray(data.collapsedPresets)?data.collapsedPresets:[]);
   state.collapsedParties=new Set(Array.isArray(data.collapsedParties)?data.collapsedParties:[]);
   state.hideAssignedCandidates=!!data.hideAssignedCandidates;
@@ -514,6 +515,34 @@ function draftPayload(){
   };
 }
 function saveLocalWorkbenchState(){scheduleWorkbenchSave();}
+// Mirror the committed edit in open tabs without replacing unrelated draft changes.
+window.addEventListener('storage',event=>{
+  if(event.key!=='la_raid_edit'||!event.newValue||isTestMode())return;
+  const {url,task,draftId,previousName,previousId,combatPower}=JSON.parse(event.newValue);
+  if(url!==getConfig()?.url||!task)return;
+  const cid=task.character_id,ch=charById(cid),target=raidById(task.preset_id);
+  if(!ch||!target)return;
+  if(draftId&&!state.draftId)state.draftId=draftId;
+  if(combatPower!=null)ch.combat_power=combatPower;
+  const index=state.raidTasks.findIndex(t=>t.id===task.id);
+  if(index<0)state.raidTasks.push(task);else state.raidTasks[index]=task;
+  const choices=state.candidateMap[cid]??={};
+  if(previousName!==target.name)choices[previousName]={checked:false,presetId:previousId,manual:true};
+  choices[target.name]={checked:true,presetId:target.id,manual:true};
+  const groups=[previousName,target.name];
+  for(const name of groups)delete state.candidateChanges[cid]?.[name];
+  for(const party of state.partyDrafts){
+    if(party.preset_id!==target.id&&groups.includes(raidById(party.preset_id)?.name)){
+      party.slots=party.slots.map(id=>id===cid?null:id);
+    }
+  }
+  const oldPartyIds=new Set(state.parties.filter(p=>p.preset_id===previousId).map(p=>p.id));
+  state.members=state.members.filter(m=>m.character_id!==cid||!oldPartyIds.has(m.party_id));
+  if(state.editCharId===cid)closeModal('modal-candidate');
+  fallbackSaveWorkbenchState();
+  if(state.workbenchSaving)saveLocalWorkbenchState();
+  render();
+});
 function scheduleWorkbenchSave(){
   state.workbenchChangeSeq++;
   state.workbenchDirty=true;
@@ -614,40 +643,35 @@ function groupPresets(name){return sortedRaids().filter(r=>r.name===name);}
 function presetsByGroup(){const out={};for(const name of groupNames())out[name]=groupPresets(name);return out;}
 function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
 function raidEntryText(p){
-  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
-  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR')+(isCompanion(p)?' 이상':' 초과'):''].filter(Boolean).join(' · ');
+  const power=Number(p?.min_combat_power)||0;
+  return power?'전투력 '+power.toLocaleString('ko-KR')+(isCompanion(p)?' 이상':' 초과'):'';
 }
-function raidEntryIssue(ch,p,allowLowLevel=false){
+function raidEntryIssue(ch,p){
   if(!ch||!p)return '입장 정보 없음';
-  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
-  // Party formation uses a stricter cutoff than the game's inclusive minimum.
   const cut=Number(p.min_combat_power)||0,power=Number(ch.combat_power)||0;
-  const weak=cut>0&&(isCompanion(p)?power<cut:power<=cut);
-  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+  return cut>0&&(isCompanion(p)?power<cut:power<=cut)?'전투력 부족':'';
 }
-function entryLevelOf(p){return Number(p?.entry_level)||0;}
 function isNormalDifficulty(p){return /노말|normal/i.test(String(p?.difficulty||''));}
 function baselinePreset(list){
   const source=list.filter(isNormalDifficulty);
   const target=source.length?source:list;
-  return [...target].sort((a,b)=>entryLevelOf(a)-entryLevelOf(b)||(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||list[0]||null;
+  return [...target].sort((a,b)=>(Number(a.min_combat_power)||0)-(Number(b.min_combat_power)||0)||(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||list[0]||null;
 }
 function highestEligiblePreset(list,ch){
-  return list.filter(p=>canUsePreset(ch,p)).sort((a,b)=>entryLevelOf(b)-entryLevelOf(a)
+  return list.filter(p=>canUsePreset(ch,p)).sort((a,b)=>(Number(b.min_combat_power)||0)-(Number(a.min_combat_power)||0)
     ||Number(isCompanion(a))-Number(isCompanion(b))
-    ||(Number(b.min_combat_power)||0)-(Number(a.min_combat_power)||0)
     ||(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||null;
 }
-function canUsePreset(ch,preset,allowLowLevel=false){return !raidEntryIssue(ch,preset,allowLowLevel);}
+function canUsePreset(ch,preset){return !raidEntryIssue(ch,preset);}
 function defaultCandidateFor(ch,name,list,fromTaskId){
   const taskPreset=raidById(fromTaskId);
   const eligible=canUsePreset(ch,taskPreset)?taskPreset:highestEligiblePreset(list,ch);
-  return{checked:!!eligible,presetId:eligible?.id||baselinePreset(list)?.id||null,allowLowLevel:false,manual:false};
+  return{checked:!!eligible,presetId:eligible?.id||baselinePreset(list)?.id||null,manual:false};
 }
 function candidateIsVisible(ch,c,opt={}){
   const preset=raidById(c?.presetId);
   const includeHidden=!!opt.includeHidden;
-  return !!(c?.checked&&preset&&(includeHidden||!state.hiddenPresets.has(preset.id))&&canUsePreset(ch,preset,!!c.allowLowLevel));
+  return !!(c?.checked&&preset&&(includeHidden||!state.hiddenPresets.has(preset.id))&&canUsePreset(ch,preset));
 }
 function activePartyDrafts(){return state.partyDrafts.filter(p=>!state.hiddenPresets.has(p.preset_id));}
 function applicablePartyDrafts(){return state.partyDrafts.filter(p=>!state.removedPartyIds.has(p.id)&&!(String(p.id).startsWith('new_')&&state.hiddenPresets.has(p.preset_id)));}
@@ -931,9 +955,9 @@ function visibleCandidatesForChar(ch,opt={}){
 function candidateChip(ch,c){
   const done=isCharAssignedToPreset(ch.id,c.preset.id);
   const warn=raidEntryIssue(ch,c.preset);
-  const hidden=state.hiddenPresets.has(c.preset.id);
+  const hidden=!isCompanion(c.preset)&&state.hiddenPresets.has(c.preset.id);
   const locked=hidden||isCompanion(c.preset);
-  return`<span title="${raidEntryText(c.preset)}" class="candidate ${done?'done':''} ${warn?'warn':''} ${locked?'party-hidden':''}" draggable="${locked?'false':'true'}" ${locked?'':`ondragstart="dragCandidate(event,'${ch.id}','${c.preset.id}')" ondragend="endDragCandidate(event)"`}>
+  return`<span title="${raidEntryText(c.preset)}" class="candidate ${done?'done':''} ${warn?'warn':''} ${hidden?'party-hidden':''}" draggable="${locked?'false':'true'}" ${locked?'':`ondragstart="dragCandidate(event,'${ch.id}','${c.preset.id}')" ondragend="endDragCandidate(event)"`}>
     ${raidIcon(c.group)}
     <span class="candidate-main">
       <span class="candidate-title">${esc(c.group)}</span>
@@ -1135,9 +1159,9 @@ function dropOnSlot(e,partyId,slotIndex){
 function assignToSlot(charId,presetId,partyId,slotIndex){
   const party=partyById(partyId);if(!party)return;
   if(party.preset_id!==presetId){toast('다른 난이도 파티에는 배치할 수 없습니다');return;}
-  const preset=raidById(presetId),candidate=state.candidateMap[charId]?.[preset?.name];
+  const preset=raidById(presetId);
   if(isCompanion(preset)){toast('동료 전용 난이도입니다');return;}
-  const issue=raidEntryIssue(charById(charId),preset,candidate?.presetId===presetId&&candidate.allowLowLevel);
+  const issue=raidEntryIssue(charById(charId),preset);
   if(issue){toast(issue+' · '+raidEntryText(preset));return;}
   const accountId=topAccountId(charId);
   const duplicate=party.slots.some((cid,i)=>cid&&i!==slotIndex&&topAccountId(cid)===accountId);
@@ -1202,8 +1226,7 @@ function buildValidationReport(){
       if(!cid)return;
       const ch=charById(cid);
       if(!ch){errors.push(`${partyName} ${i+1}번 슬롯: 캐릭터 정보를 찾을 수 없습니다`);return;}
-      const cand=state.candidateMap[cid]?.[preset?.name];
-      const issue=raidEntryIssue(ch,preset,cand?.presetId===p.preset_id&&cand.allowLowLevel);
+      const issue=raidEntryIssue(ch,preset);
       if(issue){
         const existing=state.members.some(m=>m.party_id===p.id&&m.character_id===cid);
         (existing?warnings:errors).push(`${partyName}: ${ch.name} ${issue} (${raidEntryText(preset)})`);
@@ -1261,8 +1284,7 @@ function openCandidateEdit(charId){
     return`<div class="edit-row">
       <input type="checkbox" id="cand-check-${idx}" data-group="${esc(name)}" ${c.checked?'checked':''}>
       <div><div class="edit-title">${esc(name)}</div><div class="edit-sub">${list.length}개 난이도</div></div>
-      <select class="select" id="cand-preset-${idx}">${list.map(r=>`<option value="${r.id}" ${r.id===selected?'selected':''} ${raidEntryIssue(ch,r,true)?'disabled':''}>${esc(r.difficulty||'기본')} · ${raidEntryText(r)}${raidEntryIssue(ch,r,true)?' (부족)':''}</option>`).join('')}</select>
-      <label class="allow-low"><input type="checkbox" id="cand-low-${idx}" ${c.allowLowLevel?'checked':''}>레벨 부족 허용</label>
+      <select class="select" id="cand-preset-${idx}">${list.map(r=>`<option value="${r.id}" ${r.id===selected?'selected':''} ${raidEntryIssue(ch,r)?'disabled':''}>${esc(r.difficulty||'기본')}${raidEntryText(r)?' · '+raidEntryText(r):''}${raidEntryIssue(ch,r)?' (부족)':''}</option>`).join('')}</select>
     </div>`;
   }).join('');
   document.getElementById('candidate-edit-list').innerHTML=rows||'<div class="empty">레이드가 없습니다</div>';
@@ -1275,15 +1297,14 @@ function saveCandidateEdit(){
   for(const [idx,name] of names.entries()){
     const check=document.getElementById(`cand-check-${idx}`);
     const sel=document.getElementById(`cand-preset-${idx}`);
-    const low=document.getElementById(`cand-low-${idx}`);
-    next[name]={checked:!!check?.checked,presetId:sel?.value||null,allowLowLevel:!!low?.checked,manual:true};
+    next[name]={checked:!!check?.checked,presetId:sel?.value||null,manual:true};
     const previous=state.candidateMap[charId]?.[name];
-    if(previous&&['checked','presetId','allowLowLevel'].every(key=>next[name][key]===previous[key])){
+    if(previous&&['checked','presetId'].every(key=>next[name][key]===previous[key])){
       next[name]=previous;
       continue;
     }
     if(next[name].checked){
-      const issue=raidEntryIssue(charById(charId),raidById(next[name].presetId),next[name].allowLowLevel);
+      const issue=raidEntryIssue(charById(charId),raidById(next[name].presetId));
       if(issue){toast(name+' · '+issue);return;}
     }
     changed.push(name);
@@ -1611,7 +1632,7 @@ function isSameRaidGroupTask(task,preset){
 function raidTaskPayloadForPreset(preset){
   return{
     name:raidLabel(preset),difficulty:preset.difficulty||'',
-    entry_level:Number(preset.entry_level)||0,clear_gold:Number(preset.clear_gold)||0,bound_gold:Number(preset.bound_gold)||0,
+    entry_level:0,clear_gold:Number(preset.clear_gold)||0,bound_gold:Number(preset.bound_gold)||0,
     bonus_gold:Number(preset.bonus_gold)||0,reset_day:3,sort_order:presetSortOrder(preset.id)
   };
 }

@@ -286,7 +286,7 @@ body.manage-active .mode-done{display:inline-flex}
   .guardian-form .guardian-radio{justify-self:end}
   .guardian-step .btn.icon{width:24px;height:24px}
 }
-.raid-title{display:flex;gap:6px;align-items:center;font-weight:900;min-width:0}
+.raid-title{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:900;min-width:0}
 .raid-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diff{font-weight:850}
 .diff.hard{color:#ffb020}.diff.nightmare{color:#b794ff}.diff.normal{color:#a8b1bc}
@@ -403,7 +403,8 @@ body.manage-active .mode-done{display:inline-flex}
 .preset-group-name{padding:8px 10px;color:var(--gold);font-weight:950;border-bottom:1px solid var(--line);background:rgba(244,199,107,.06)}
 .preset-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:transparent;color:var(--text);padding:10px;text-align:left}
 .preset-item:last-child{border-bottom:0}
-.preset-item:hover{background:rgba(34,211,238,.08)}
+.preset-item:hover:not(:disabled){background:rgba(34,211,238,.08)}
+.preset-item:disabled{opacity:.65;cursor:default}
 .preset-name{font-weight:900}
 .preset-meta{font-size:.72rem;color:var(--muted);margin-top:2px}
 .target-group{border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.025);padding:9px;display:grid;gap:8px}
@@ -799,7 +800,7 @@ body.manage-active .mode-done{display:inline-flex}
   <div class="modal" style="width:min(720px,100%)">
     <div class="modal-head">
       <div>
-        <div class="modal-title">레이드 추가</div>
+        <div class="modal-title" id="raid-preset-title">레이드 추가</div>
         <div class="tiny" id="raid-preset-target"></div>
       </div>
       <button class="btn" onclick="closeModal('modal-raid-preset')">닫기</button>
@@ -1162,7 +1163,7 @@ const state={
   taskGroupEdit:null,
   taskCatalogExpanded:new Set(),
   taskIconUrl:null,
-  raidAddCharId:null,
+  raidPicker:null,
   editAccountId:null,
   editCharacterId:null,
   guardianEdit:null,
@@ -3098,7 +3099,7 @@ function renderWeeklyCard(ch){
   const allTasks=state.tasks[ch.id]||[];
   const activeRoots=activeTaskRoots(allTasks,isWeeklyMonthly);
   const progress=taskProgress(activeRoots);
-  const raids=applyDoneFilter(state.raidTasks[ch.id]||[]);
+  const raids=state.actionMode==='edit'?(state.raidTasks[ch.id]||[]):applyDoneFilter(state.raidTasks[ch.id]||[]);
   const raidCollapsed=state.collapsedRaid.has(ch.id);
   const showRaid=ch.show_raid_tasks!==false;
   const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
@@ -3218,14 +3219,12 @@ function raidGroupIconByName(name){
 }
 function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
 function raidEntryText(p){
-  const level=Number(p?.entry_level)||0,power=Number(p?.min_combat_power)||0;
-  return [level?'입장 '+level:'',power?'전투력 '+power.toLocaleString('ko-KR'):''].filter(Boolean).join(' · ');
+  const power=Number(p?.min_combat_power)||0;
+  return power?'전투력 '+power.toLocaleString('ko-KR'):'';
 }
-function raidEntryIssue(ch,p,allowLowLevel=false){
+function raidEntryIssue(ch,p){
   if(!ch||!p)return '입장 정보 없음';
-  const low=!allowLowLevel&&(Number(ch.item_level)||0)<(Number(p.entry_level)||0);
-  const weak=(Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0);
-  return low&&weak?'레벨·전투력 부족':low?'레벨 부족':weak?'전투력 부족':'';
+  return (Number(ch.combat_power)||0)<(Number(p.min_combat_power)||0)?'전투력 부족':'';
 }
 function raidRow(t,charId){
   const done=isDone(t);
@@ -3249,7 +3248,7 @@ function raidRow(t,charId){
   const linkClass=isRemoved?'temp unlinked':isTemp?'temp':isUnlinked?'unlinked':'';
   return`<div class="raid-row ${done?'done':''} ${partyMissing?'unlinked':''}" draggable="true" ondragstart="dragStart(event,'raid_tasks','${t.id}','${charId}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'raid_tasks','${t.id}','${charId}')">
     <div class="task-main">
-      <div class="raid-title">${iconImg(icon)}<span class="raid-name">${esc(rn)}</span>${difficulty?`<span class="diff ${diffClass}">${esc(difficulty)}</span>`:''}<span class="title-actions"><button class="mini-btn danger action-only action-delete" onclick="deleteRaidTask('${t.id}','${charId}')">삭제</button></span></div>
+      <div class="raid-title">${iconImg(icon)}<span class="raid-name">${esc(rn)}</span>${difficulty?`<span class="diff ${diffClass}">${esc(difficulty)}</span>`:''}<span class="title-actions"><button class="mini-btn action-only action-edit" onclick="openAddRaidTask('${charId}','${t.id}')">수정</button><button class="mini-btn danger action-only action-delete" onclick="deleteRaidTask('${t.id}','${charId}')">삭제</button></span></div>
       <div class="task-meta">${entry?`<span class="tag">${entry}</span>`:''}${issue?`<span class="tag gold">${issue}</span>`:''}${flow||bound?`<span class="tag gold">골드 ${flow.toLocaleString()} / 귀속 ${bound.toLocaleString()}</span>`:''}${bonus?`<span class="tag purple">더보기 ${bonus.toLocaleString()}</span>`:''}${linkText?`<span class="link-badge ${linkClass}" onclick="event.stopPropagation();showPartyLinkPopup('${t.preset_id||''}','${t.id}','${charId}')" title="${isUnlinked?'현재 배치된 파티가 없습니다':'파티 정보 보기'}">${linkText}</span>`:''}</div>
     </div>
     <button class="check square ${done?'on':''}" aria-label="레이드 체크" aria-pressed="${done?'true':'false'}" onclick="toggleRaid('${t.id}','${charId}')"></button>
@@ -3526,38 +3525,86 @@ async function deleteRaidTask(id,charId){
   await loadRaidMetaForCurrent();
   render();toast('삭제했습니다');
 }
-async function openAddRaidTask(charId){
+async function openAddRaidTask(charId,taskId=null){
   const ch=state.chars.find(c=>c.id===charId);if(!ch)return;
-  state.raidAddCharId=charId;
-  document.getElementById('raid-preset-target').textContent=`대상: ${ch.name}`;
+  const task=taskId?(state.raidTasks[charId]||[]).find(t=>t.id===taskId):null;
+  if(taskId&&!task)return;
+  if(task&&(task.temp_week_start_date||state.tempRaidTaskIds.has(taskId)||state.tempRemovedRaidTaskIds.has(taskId))){
+    toast('임시 배치 또는 해제를 먼저 원복해주세요');return;
+  }
+  const ctx={charId,task,previousId:task?.preset_id||null};
+  state.raidPicker=ctx;
+  document.getElementById('raid-preset-title').textContent=task?'레이드 수정':'레이드 추가';
+  const current=task&&(state.presets[task.preset_id]||task);
+  document.getElementById('raid-preset-target').textContent=[ch.name,'전투력 '+Number(ch.combat_power||0).toLocaleString('ko-KR'),current&&[current.name,current.difficulty].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   const list=document.getElementById('raid-preset-list');
   list.innerHTML='<div class="empty">레이드 목록을 불러오는 중...</div>';
   openModal('modal-raid-preset');
   const {data,error}=await fetchAllPages((from,to)=>sb.from('raid_presets').select('*').order('sort_order').order('created_at').order('id').range(from,to));
+  if(state.raidPicker!==ctx)return;
   if(error){list.innerHTML='<div class="empty">레이드 프리셋을 불러오지 못했습니다</div>';return;}
-  const eligible=(data||[]).filter(p=>!raidEntryIssue(ch,p));
-  if(!eligible.length){list.innerHTML='<div class="empty">아이템 레벨과 전투력 조건을 충족하는 레이드가 없습니다.</div>';return;}
-  const groups={};
-  eligible.forEach(p=>{const name=p.name||'레이드';if(!groups[name])groups[name]=[];groups[name].push(p);});
-  list.innerHTML=Object.keys(groups).map(name=>`<div class="preset-group">
+  const groups=new Map(),names=new Map(data.map(p=>[p.id,p.name]));
+  const occupied=new Set((state.raidTasks[charId]||[]).filter(t=>t.id!==taskId&&!t.temp_week_start_date).map(t=>names.get(t.preset_id)||t.name));
+  for(const p of data){
+    if(raidEntryIssue(ch,p)||occupied.has(p.name))continue;
+    if(!groups.has(p.name))groups.set(p.name,[]);
+    groups.get(p.name).push(p);
+  }
+  if(!groups.size){list.innerHTML='<div class="empty">전투력 조건을 충족하는 미등록 레이드가 없습니다.</div>';return;}
+  const entries=[...groups].sort(([a],[b])=>Number(b===current?.name)-Number(a===current?.name));
+  list.innerHTML=entries.map(([name,options])=>`<div class="preset-group">
     <div class="preset-group-name">${esc(name)}</div>
-    ${groups[name].map(p=>{
+    ${options.map(p=>{
       const flow=Math.max(0,(Number(p.clear_gold)||0)-(Number(p.bound_gold)||0));
       const bound=Number(p.bound_gold)||0,bonus=Number(p.bonus_gold)||0;
-      return`<button class="preset-item" onclick="addRaidPreset('${p.id}')">
+      const selected=task&&p.id===ctx.previousId;
+      return`<button class="preset-item" ${selected?'disabled':''} onclick="addRaidPreset('${p.id}')">
         <div><div class="preset-name">${p.icon_url?iconImg(p.icon_url):''}${esc(p.difficulty||name)}</div><div class="preset-meta">${raidEntryText(p)?`${raidEntryText(p)} · `:''}${flow?`유통 ${flow.toLocaleString()}G `:''}${bound?`귀속 ${bound.toLocaleString()}G `:''}${bonus?`더보기 ${bonus.toLocaleString()}G`:''}</div></div>
-        <span class="tag gold">추가</span>
+        <span class="tag ${selected?'':'gold'}">${selected?'현재':task?'변경':'추가'}</span>
       </button>`;
     }).join('')}
   </div>`).join('');
 }
+async function editRaidPreset(ctx,p){
+  const {task,charId,previousId}=ctx;
+  if(previousId===p.id)return;
+  const old=state.presets[previousId]||task;
+  const notice=task.has_party_link?'기존 파티의 해당 슬롯이 비워집니다. ':'';
+  if(!confirm(`${old.name} ${old.difficulty||''} → ${p.name} ${p.difficulty||''}\n${notice}파티 생성 후보도 변경할까요?`))return;
+  const key='raid:'+task.id;
+  if(!withBusy(key))return;
+  try{
+    if(isTestMode()){
+      Object.assign(task,{preset_id:p.id,name:p.name,difficulty:p.difficulty,clear_gold:p.clear_gold,bound_gold:p.bound_gold,bonus_gold:p.bonus_gold,has_party_link:false});
+    }else{
+      const {data,error}=await sb.rpc('edit_character_raid_atomic',{
+        p_task_id:task.id,p_character_id:charId,p_previous_preset_id:previousId,p_preset_id:p.id
+      });
+      if(error)throw error;
+      Object.assign(task,data.task,{has_party_link:false});
+      const combatPower=state.chars.find(c=>c.id===charId)?.combat_power;
+      try{
+        localStorage.setItem('la_raid_edit',JSON.stringify({url:getConfig()?.url,task:data.task,draftId:data.draftId,previousName:data.previousName,previousId,combatPower,at:Date.now()}));
+      }catch(error){console.warn('파티 생성 탭 알림 실패',error);}
+    }
+    state.presets[p.id]=p;
+    if(state.raidPicker===ctx)closeModal('modal-raid-preset');
+    render();
+    toast(isTestMode()?'테스트 모드에서만 변경했습니다':'레이드와 파티 생성 후보를 변경했습니다');
+  }catch(error){
+    toast(atomicRpcMissing(error)?'20261228_edit_character_raid.sql을 적용해주세요':('레이드 수정 실패: '+error.message),6000);
+  }finally{clearBusy(key);}
+}
 async function addRaidPreset(presetId){
-  const charId=state.raidAddCharId;if(!charId)return;
+  const ctx=state.raidPicker;if(!ctx)return;
+  const {charId}=ctx;
   const {data:p,error:pErr}=await sb.from('raid_presets').select('*').eq('id',presetId).single();
+  if(ctx!==state.raidPicker)return;
   if(pErr||!p){toast('레이드 정보를 불러오지 못했습니다');return;}
   const issue=raidEntryIssue(state.chars.find(c=>c.id===charId),p);
   if(issue){toast(issue+' · '+raidEntryText(p));return;}
-  const rec={character_id:charId,preset_id:p.id,name:p.name,difficulty:p.difficulty||'',entry_level:Number(p.entry_level)||0,clear_gold:Number(p.clear_gold)||0,bound_gold:Number(p.bound_gold)||0,bonus_gold:Number(p.bonus_gold)||0,reset_day:3,sort_order:(state.raidTasks[charId]||[]).length};
+  if(ctx.task)return editRaidPreset(ctx,p);
+  const rec={character_id:charId,preset_id:p.id,name:p.name,difficulty:p.difficulty||'',entry_level:0,clear_gold:Number(p.clear_gold)||0,bound_gold:Number(p.bound_gold)||0,bonus_gold:Number(p.bonus_gold)||0,reset_day:3,sort_order:(state.raidTasks[charId]||[]).length};
   const {data,error}=await sb.from('raid_tasks').insert(rec).select().single();
   if(error){toast('레이드 추가 실패');console.error(error);return;}
   if(!state.raidTasks[charId])state.raidTasks[charId]=[];

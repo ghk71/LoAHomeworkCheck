@@ -40,6 +40,41 @@ async function seed(){
     assert.equal((await db.query('select min_combat_power from raid_presets where id=$1',[linked.id])).rows[0].min_combat_power,'3999');
     assert.equal((await db.query('select * from raid_tasks where clear_gold=52000')).rows.length,2);
     await db.exec("select save_raid_entry_atomic(null,'추가','하드',null,1700,3000,100,50,20,0)");
+    const edit=read('supabase/migrations/20261228_edit_character_raid.sql');
+    assert.ok(schema.includes(edit.trim()));
+    await db.exec(`alter table raid_tasks add column character_id uuid,add column temp_week_start_date text,add column receive_gold boolean default false;
+      alter table raid_parties add column is_temporary boolean default false,add column temp_task_changes jsonb default '{}';
+      create table characters(id uuid primary key default gen_random_uuid(),combat_power numeric);
+      insert into characters(combat_power) values(7000);
+      update raid_tasks set character_id=(select id from characters) where preset_id is not null;
+      create table raid_party_members(party_id uuid,character_id uuid);
+      insert into raid_party_members select p.id,c.id from raid_parties p,characters c;
+      create table party_generation_drafts(id uuid primary key,data jsonb,updated_at timestamptz default now());`);
+    await db.exec(schema.slice(schema.indexOf('create or replace function raid_task_temp_reference_count('),schema.indexOf('create or replace function restore_raid_temp_changes(')));
+    await db.exec(edit);await db.exec(edit);
+    const {id,character_id:cid}=(await db.query('select * from raid_tasks where preset_id is not null')).rows[0];
+    const change=async(from,to)=>(await db.query('select edit_character_raid_atomic($1,$2,$3,$4) as result',[id,cid,from.id,to.id])).rows[0].result;
+    const draft=async()=>(await db.query('select data from party_generation_drafts')).rows[0].data;
+    const next=presets.find(p=>p.name===linked.name&&p.difficulty==='하드');
+    await db.query('insert into party_generation_drafts(id,data) values(gen_random_uuid(),$1)',[JSON.stringify({
+      candidateMap:{[cid]:{기타:{checked:true}}},candidateChanges:{[cid]:{[linked.name]:false}},
+      parties:[{preset_id:linked.id,slots:[cid,'other',null]}]
+    })]);
+    await assert.rejects(change(linked,presets.find(p=>+p.min_combat_power===8800)),/전투력/);
+    const {task,detached}=await change(linked,next);
+    assert.deepEqual([task.id,task.preset_id,task.is_completed,task.receive_gold,detached],[id,next.id,true,false,1]);
+    assert.equal((await db.query('select * from raid_parties p join raid_schedules s on p.id=s.party_id')).rows.length,1);
+    const saved=await draft();
+    assert.deepEqual(saved.parties[0].slots,[null,'other',null]);
+    assert.equal(saved.candidateMap[cid][linked.name].presetId,next.id);
+    assert.ok(saved.candidateMap[cid].기타.checked);
+    assert.deepEqual(saved.candidateChanges[cid],{});
+    await assert.rejects(change(linked,next),/변경됐습니다/);
+    await db.exec('delete from party_generation_drafts');
+    await change(next,hard);
+    const fresh=(await draft()).candidateMap[cid];
+    assert.equal(fresh[linked.name].checked,false);
+    assert.equal(fresh[hard.name].presetId,hard.id);
     return presets;
   }finally{await db.close();}
 }
@@ -57,12 +92,28 @@ async function seed(){
     for(const file of ['index','overview','party_generation','raid']){
       await page.goto('http://localhost/'+file+'.html');
       const results=await page.evaluate(rows=>rows.filter(r=>+r.min_combat_power).map(p=>{
-        const ch={combat_power:+p.min_combat_power,item_level:+p.entry_level};
+        const ch={combat_power:+p.min_combat_power,item_level:1};
         return [isCompanion(p),raidEntryIssue(ch,p),raidEntryIssue({...ch,combat_power:ch.combat_power+0.01,item_level:ch.item_level-0.01},p),
           raidEntryIssue({...ch,combat_power:ch.combat_power-0.01},p,true),raidEntryIssue({...ch,combat_power:null},p)];
       }),presets);
       assert.equal(results.length,17);
-      for(const [solo,...result] of results)assert.deepEqual(result,[file==='party_generation'&&!solo?'전투력 부족':'','레벨 부족','전투력 부족','전투력 부족']);
+      for(const [solo,...result] of results)assert.deepEqual(result,[file==='party_generation'&&!solo?'전투력 부족':'','','전투력 부족','전투력 부족']);
+      if(file==='index'){
+        const result=await page.evaluate(async rows=>{
+          const [old,next]=rows.filter(p=>p.name==='세르카'&&['하드','마스터'].includes(p.difficulty));
+          const task={id:'t',character_id:'c',preset_id:old.id,has_party_link:true};
+          state.chars=[{id:'c',name:'캐릭터',item_level:1,combat_power:9999}];
+          state.raidTasks={c:[task]};state.presets={[old.id]:old};
+          fetchAllPages=async()=>({data:rows});
+          render=()=>{};window.confirm=()=>true;
+          sb={rpc:async(name,args)=>({data:{task:{...task,preset_id:args.p_preset_id},previousName:old.name}})};
+          await openAddRaidTask('c','t');
+          const selected=document.querySelectorAll('#raid-preset-list .preset-item:disabled').length;
+          await editRaidPreset(state.raidPicker,next);
+          return [selected,task.preset_id===next.id,task.has_party_link,JSON.parse(localStorage.la_raid_edit).previousId===old.id];
+        },presets);
+        assert.deepEqual(result,[1,true,false,true]);
+      }
       if(file==='party_generation'){
         const choices=await page.evaluate(rows=>{
           state.raids=rows.filter(r=>r.name==='세르카');
@@ -82,6 +133,20 @@ async function seed(){
         });
         assert.deepEqual(await page.locator('.pool-char-name').allTextContents(),['후보2']);
         assert.ok(!await page.evaluate(()=>state.partyDrafts[0].slots[0]));
+        const chip=await page.evaluate(rows=>{
+          state.raids=rows;
+          const solo=rows.find(p=>p.name==='벨가르딘'&&p.difficulty==='동료 노말');
+          const party=state.partyDrafts[0];
+          applyWorkbenchPayload({hiddenPresets:[solo.id,party.preset_id]});
+          party.slots[0]='c2';
+          window.dispatchEvent(new StorageEvent('storage',{key:'la_raid_edit',newValue:JSON.stringify({
+            url:getConfig()?.url,task:{id:'task',character_id:'c2',preset_id:solo.id},previousName:'세르카',previousId:party.preset_id
+          })}));
+          return [candidateChip(state.chars[2],{group:solo.name,preset:solo}),state.hiddenPresets.size,party.slots[0],state.candidateMap.c2.벨가르딘?.checked,state.candidateMap.c2.세르카.checked];
+        },presets);
+        assert.doesNotMatch(chip[0],/party-hidden|파티숨김/);
+        assert.match(chip[0],/draggable="false"/);
+        assert.deepEqual(chip.slice(1),[1,null,true,false]);
       }
       if(file==='raid'){
         await page.evaluate(rows=>{

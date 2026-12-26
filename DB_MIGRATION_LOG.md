@@ -844,3 +844,8 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 
 - 기존 active_days 컬럼이 있는 프로젝트에서 `supabase/migrations/20261227_weekly_active_days.sql` 전체를 실행한다. tasks, expedition_tasks의 요일 제약만 일일 및 주간으로 확장한다. 데이터 수정 없이 반복 실행 가능하다.
 - 일반 체크박스의 Discord 개최 요일 필터는 기존 함수로 동작한다. 주간 휴식 게이지 숙제의 충전 예측도 사용하면 send-homework-discord를 재배포한다.
+
+## 2026-12-28 - 캐릭터 레이드 변경
+
+- 기존 레이드 무결성 RPC 및 `20261226_raid_entry_requirements.sql` 적용 후 `supabase/migrations/20261228_edit_character_raid.sql` 전체를 실행한다. 반복 실행 가능하며 설치 시 기존 레이드를 수정하지 않는다.
+- `edit_character_raid_atomic`은 레이드 숙제, 기존 고정 파티 멤버, 최신 파티 생성안을 한 트랜잭션으로 변경한다. 기존 entry_level 컬럼은 호환용으로 유지한다.
