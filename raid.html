@@ -1143,6 +1143,61 @@ body::before{background:none;}
 }
 .discord-preview-meta{font-size:.74rem;color:var(--muted);margin-bottom:8px;}
 
+#view-personal{height:100%;min-height:0;display:none;flex-direction:column}
+#tab-personal{display:flex;align-items:center;gap:5px}
+#tab-personal:before{content:"";width:15px;height:15px;background:currentColor;clip-path:polygon(12% 50%,23% 39%,42% 58%,80% 18%,91% 29%,42% 81%)}
+.personal-layout{display:grid;grid-template-columns:218px minmax(0,1fr);height:100%;min-height:0}
+.personal-accounts{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px 10px}
+.personal-account,.personal-task,.personal-kind{font:inherit;color:var(--text);border:1px solid transparent;background:none;cursor:pointer}
+.personal-account{display:flex;gap:8px;align-items:center;width:100%;padding:11px 10px;border-radius:7px;font-weight:800;text-align:left}
+.personal-account+.personal-account{margin-top:4px}
+.personal-account.sub{padding-left:22px;color:#c4b5fd;font-size:.78rem}
+.personal-account.sub:before{content:"↳";color:var(--muted)}
+.personal-account span:first-child,.personal-char strong,.personal-name{min-width:0;overflow-wrap:anywhere}
+.personal-account:hover,.personal-kind:hover,.personal-task:hover{background:var(--panel-hover);border-color:var(--line-2)}
+.personal-account[aria-pressed=true],.personal-kind[aria-pressed=true]{background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.36);color:#a5f3fc}
+.personal-count{margin-left:auto;color:var(--text-2);font-size:.75rem;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.personal-count.complete{color:var(--green)}
+.personal-main{min-width:0;min-height:0;display:flex;flex-direction:column}
+.personal-bar,.personal-filters,.personal-title,.personal-only,.personal-char{display:flex;align-items:center;gap:8px}
+.personal-bar{flex-wrap:wrap;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--bg-soft)}
+.personal-title{font-weight:850;font-size:.95rem;overflow-wrap:anywhere;flex-wrap:wrap}
+.personal-title small{color:var(--muted);font-size:.75rem}
+.personal-title .personal-count{margin:0}
+.personal-filters{flex-wrap:wrap;gap:4px}
+.personal-kind,.personal-only{padding:6px 10px;border-radius:6px;color:var(--muted);font-size:.76rem;font-weight:800}
+.personal-only{cursor:pointer;gap:5px;color:var(--text)}
+.personal-only input{accent-color:var(--accent);height:15px;width:15px}
+.personal-list{flex:1;min-height:0;overflow:auto;padding:16px;display:grid;gap:12px;align-items:start;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.personal-list .empty-state{grid-column:1/-1}
+.personal-card{background:var(--panel);border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
+.personal-char{background:var(--panel-3);padding:12px;border-bottom:1px solid var(--line)}
+.personal-char small{color:var(--muted);overflow-wrap:anywhere}
+.personal-card.complete{border-color:rgba(40,229,154,.4)}
+.personal-card.complete .personal-char{background:rgba(40,229,154,.09)}
+.personal-task{display:flex;align-items:center;gap:8px;text-align:left;width:calc(100% - 16px);margin:8px;padding:11px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2)}
+.personal-name{flex:1;font-weight:800;font-size:.82rem}
+.personal-name small{display:block;font-size:.72rem;margin-top:2px}
+.personal-name .diff-normal{color:#b9cae0}
+.personal-label{font-size:.69rem;font-weight:800;color:#ffd28b;background:rgba(245,158,11,.1);padding:3px 6px;border-radius:4px;white-space:nowrap}
+.personal-label.solo{color:#c4b5fd;background:rgba(167,139,250,.12)}
+.personal-task .vo-raid-check{width:21px;height:21px;flex:none;background:var(--bg-soft)}
+.personal-task[aria-pressed=true]{background:rgba(40,229,154,.09);border-color:rgba(40,229,154,.25);color:#a7f3d0}
+.personal-task[aria-pressed=true] .vo-raid-check{background:var(--green-2);border-color:var(--green-2);color:var(--bg);font-size:14px}
+.personal-task:disabled{cursor:progress;opacity:.7}
+@media(max-width:760px){
+  .page-nav{overflow-x:auto}
+  .pnav-item{padding:0 9px;white-space:nowrap;flex-shrink:0}
+  .tab-bar{overflow-x:auto;gap:4px;padding:8px;flex-shrink:0}
+  .raid-tab{padding:8px;font-size:.76rem}
+  .personal-layout{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+  .personal-accounts{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line)}
+  .personal-account,.personal-account.sub{width:auto;flex:none;padding:8px 10px}
+  .personal-account+.personal-account{margin:0}
+  .personal-bar,.personal-list{padding:10px}
+  .personal-kind,.personal-only{padding:5px 6px}
+}
+
 </style>
 </head>
 <body>
@@ -1171,8 +1226,10 @@ body::before{background:none;}
 <div class="tab-bar">
   <div class="raid-tab" id="tab-party" onclick="switchTab('party')">🗡️ 파티 구성</div>
   <div class="raid-tab active" id="tab-schedule" onclick="switchTab('schedule')">📅 주간 일정</div>
+  <div class="raid-tab edit-only" id="tab-personal" onclick="switchTab('personal')">개인 레이드</div>
 </div>
 <div class="app-body">
+  <div id="view-personal" class="edit-only"></div>
   <!-- ── PARTY TAB ── -->
   <div id="view-party">
     <div class="preset-panel">
@@ -1512,9 +1569,7 @@ async function switchViewerTab(tab){
     if(ovArea){ovArea.style.display='block';ovArea.classList.add('viewer-only-overview');try{await loadViewerOverview(ovArea);}catch(error){console.error(error);toast('❗ 레이드 현황 로딩 실패');}}
   }
 }
-async function loadViewerOverview(el){
-  el.innerHTML='<div class="loading-full"><div class="spinner"></div> 불러오는 중...</div>';
-  // overview 데이터 로드
+async function loadCurrentRaidSnapshot(){
   const results=await Promise.all([
     fetchAllPages((from,to)=>sb.from('accounts').select('*').order('sort_order').order('created_at').order('id').range(from,to)),
     fetchAllPages((from,to)=>sb.from('characters').select('*').order('sort_order').order('created_at').order('id').range(from,to)),
@@ -1525,8 +1580,16 @@ async function loadViewerOverview(el){
     fetchAllPages((from,to)=>sb.from('raid_schedules').select('id,party_id,day_of_week,time_str,is_fixed,week_start_date,sort_order,created_at').order('sort_order').order('created_at').order('id').range(from,to)),
     fetchAllPages((from,to)=>sb.from('raid_schedule_overrides').select('*').eq('week_start_date',getWeekKey(0)).order('id').range(from,to))
   ]);
-  const firstError=results.find(r=>r.error)?.error;if(firstError){el.innerHTML=`<div class="empty">로드 실패: ${esc(firstError.message)}</div>`;throw firstError;}
-  const[{data:accs},{data:chars},{data:rtasks},{data:presets},{data:vParties},{data:vMembers},{data:vSchedules},{data:vOverrides}]=results;
+  const firstError=results.find(r=>r.error)?.error;if(firstError)throw firstError;
+  const [accs,chars,rtasks,presets,vParties,vMembers,vSchedules,vOverrides]=results.map(r=>r.data);
+  return {accs,chars,rtasks,presets,vParties,vMembers,vSchedules,vOverrides};
+}
+async function loadViewerOverview(el){
+  el.innerHTML='<div class="loading-full"><div class="spinner"></div> 불러오는 중...</div>';
+  let snapshot;
+  try{snapshot=await loadCurrentRaidSnapshot();}
+  catch(error){el.innerHTML=`<div class="empty">로드 실패: ${esc(error.message)}</div>`;throw error;}
+  const {accs,chars,rtasks,presets,vParties,vMembers,vSchedules,vOverrides}=snapshot;
   const viewerTasks=(rtasks||[]).filter(t=>!t.temp_week_start_date||t.temp_week_start_date===getWeekKey(0));
   const presetMap={};(presets||[]).forEach(p=>{presetMap[p.id]=p;});
   viewerTasks.forEach(t=>{const p=t.preset_id?presetMap[t.preset_id]:null;if(p){t.preset_name=p.name;t.difficulty=p.difficulty??t.difficulty;t.min_combat_power=p.min_combat_power;}});
@@ -4010,7 +4073,190 @@ async function sendDiscordScheduleConfirmed(){
 }
 
 // ─── Tabs ───
+// Personal raids always track the current KST reset week, not the calendar preview.
+const personal={accountId:null,kind:'all',pendingOnly:false,groups:[],busy:new Set(),request:0,week:'',test:false,simulated:new Map()};
+function refreshPersonalWeek(){
+  if(isViewer||document.hidden||!document.getElementById('tab-personal').classList.contains('active'))return;
+  if(personal.week!==getWeekKey(0)||personal.test!==isTestMode())openPersonalRaids();
+}
+document.addEventListener('visibilitychange',refreshPersonalWeek);
+window.addEventListener('storage',event=>{
+  if(event.key!=='la_test_now')return;
+  if(!isTestMode())personal.simulated.clear();
+  refreshPersonalWeek();
+});
+function personalRaidGroups({accs,chars,rtasks,presets,vParties,vMembers,vSchedules,vOverrides},week){
+  const {wsMs,weMs}=weekScheduleWindow(0);
+  const presetMap=new Map(presets.map(p=>[p.id,p]));
+  const linked=new Set(),removed=new Map(),added=new Set();
+  const changes=new Map(vOverrides.filter(o=>o.week_start_date===week).map(o=>[o.schedule_id,o]));
+  const scheduled=new Map(),members=new Map();
+  for(const s of vSchedules){
+    if(!scheduleBelongsToWeek(s,week,wsMs,weMs))continue;
+    if(!scheduled.has(s.party_id))scheduled.set(s.party_id,[]);
+    scheduled.get(s.party_id).push(s);
+  }
+  for(const m of vMembers){
+    if(!members.has(m.party_id))members.set(m.party_id,{});
+    members.get(m.party_id)[m.slot_index]=m.character_id;
+  }
+  for(const p of vParties){
+    if(p.is_temporary&&p.temp_week_start_date!==week)continue;
+    // An unscheduled party is still linked. For placed parties use the actual slots,
+    // including explicit empty slots, and let a second placement win over removal.
+    for(const s of scheduled.get(p.id)||[null]){
+      const o=changes.get(s?.id);
+      const slots={...members.get(p.id),...o?.slot_overrides};
+      for(const cid of Object.values(slots))if(cid)linked.add(cid+'_'+p.preset_id);
+      const tc=normalizeTempChanges(o?.temp_changes||{});
+      if(tc._restored)continue;
+      for(const info of Object.values(tc.removed))if(info.taskId)removed.set(info.taskId,p.preset_id);
+      for(const info of Object.values(tc.added))if(info.taskId)added.add(info.taskId);
+    }
+  }
+  const order=new Map(getAllGroupNames().map((name,i)=>[name,i]));
+  const byChar=new Map();
+  for(const task of rtasks){
+    if(!raidTaskAppliesToWeek(task,week))continue;
+    const pid=task.preset_id||removed.get(task.id);
+    const preset=presetMap.get(pid);
+    const solo=isCompanion(preset||task);
+    if(!solo&&(added.has(task.id)||linked.has(task.character_id+'_'+pid)))continue;
+    const difficulty=preset?.difficulty??task.difficulty??'';
+    let name=preset?.name||task.name||'레이드';
+    if(!preset&&difficulty&&name.endsWith(' '+difficulty))name=name.slice(0,-difficulty.length-1);
+    const ts=Date.parse(task.last_completed_at);
+    const row={task,name,difficulty,solo,removed:removed.has(task.id),icon:preset?.icon_url||getGroupIcon(name),
+      done:!!task.is_completed&&ts>=wsMs&&ts<weMs,order:order.get(name)??Infinity};
+    if(!byChar.has(task.character_id))byChar.set(task.character_id,[]);
+    byChar.get(task.character_id).push(row);
+  }
+  const visible=filterVisibleAccounts(accs);
+  const roots=visible.filter(a=>!visible.some(parent=>parent.id===a.parent_account_id));
+  const ordered=roots.flatMap(a=>[a,...visible.filter(sub=>sub.parent_account_id===a.id)]);
+  return ordered.map(account=>{
+    const characters=chars.filter(ch=>ch.account_id===account.id&&byChar.has(ch.id))
+      .map(ch=>({ch,rows:byChar.get(ch.id).sort((a,b)=>a.order-b.order)}));
+    return {account,characters,rows:characters.flatMap(c=>c.rows)};
+  }).filter(group=>group.rows.length);
+}
+async function openPersonalRaids(){
+  if(isViewer)return;
+  clearTimeout(personal.timer);
+  if(!isTestMode())personal.timer=setTimeout(refreshPersonalWeek,weekScheduleWindow(0).weMs-Date.now()+50);
+  const days=getWeekDays(0);
+  document.getElementById('header-week').textContent='이번 주 '+[days[0],days[6]].map(d=>(d.getUTCMonth()+1)+'/'+d.getUTCDate()).join(' ~ ');
+  const view=document.getElementById('view-personal');
+  if(personal.busy.size){renderPersonalRaids();return;}
+  const request=++personal.request,week=getWeekKey(0);
+  view.innerHTML='<div class="loading-full"><div class="spinner"></div> 개인 레이드 불러오는 중</div>';
+  try{
+    const test=isTestMode();
+    const snapshot=test?{accs:accounts,chars:allChars,rtasks:Object.values(raidTasksAll).flat().map(t=>({...t,...personal.simulated.get(t.id)})),presets:raids,
+      vParties:parties,vMembers:parties.flatMap(p=>(p.members||[]).map(m=>({...m,party_id:p.id}))),
+      vSchedules:schedules,vOverrides:schedules.map(s=>({...overrides[overrideKey(s.id,week)],schedule_id:s.id,week_start_date:week}))}
+      :await loadCurrentRaidSnapshot();
+    if(request!==personal.request)return;
+    if(week!==getWeekKey(0)||test!==isTestMode())return openPersonalRaids();
+    personal.week=week;
+    personal.test=test;
+    if(!test)personal.simulated.clear();
+    personal.groups=personalRaidGroups(snapshot,week);
+    if(!personal.groups.some(g=>g.account.id===personal.accountId)){
+      personal.accountId=(personal.groups.find(g=>g.rows.some(r=>!r.done))||personal.groups[0])?.account.id;
+    }
+    renderPersonalRaids();
+  }catch(error){
+    if(request!==personal.request)return;
+    view.innerHTML=`<div class="empty-state">개인 레이드 로드 실패: ${esc(error.message)}<button class="btn btn-sec" onclick="openPersonalRaids()">다시 시도</button></div>`;
+  }
+}
+function personalCount(rows){
+  const done=rows.filter(r=>r.done).length,complete=done===rows.length;
+  return `<span class="personal-count ${complete?'complete':''}">${complete?'✓ ':''}${done}/${rows.length}</span>`;
+}
+function personalTaskHTML(row){
+  const {task,name,difficulty,solo,removed,icon,done}=row;
+  return `<button type="button" class="personal-task" aria-pressed="${done}" data-task="${task.id}" ${personal.busy.has(task.id)?'disabled':''} onclick="togglePersonalRaid(this.dataset.task)">
+    ${iconImg(esc(icon))}<span class="personal-name">${esc(name)}<small class="${diffClass(difficulty)}">${esc(solo?difficulty.replace(/^동료\s+/,''):difficulty)}</small></span>
+    <span class="personal-label ${solo?'solo':''}">${solo?'동료':removed?'임시해제':'미연동'}</span>
+    <span class="vo-raid-check" aria-hidden="true">${done?'✓':''}</span></button>`;
+}
+function renderPersonalRaids(resetScroll=false){
+  if(isViewer)return;
+  const view=document.getElementById('view-personal');
+  const current=personal.groups.find(g=>g.account.id===personal.accountId);
+  if(!current){view.innerHTML='<div class="empty-state">이번 주 개인 레이드가 없습니다.</div>';return;}
+  const prevNav=view.querySelector('.personal-accounts'),top=view.querySelector('.personal-list')?.scrollTop||0;
+  const navTop=prevNav?.scrollTop,navLeft=prevNav?.scrollLeft;
+  const nav=personal.groups.map(({account,rows})=>`<button class="personal-account ${account.parent_account_id?'sub':''}" aria-pressed="${account.id===personal.accountId}" onclick="personal.accountId='${account.id}';renderPersonalRaids(true)">
+    <span>${esc(account.name)}</span>${personalCount(rows)}</button>`).join('');
+  const kinds=[['all','전체'],['single','미연동'],['solo','동료']];
+  const filters=kinds.map(([key,label])=>`<button class="personal-kind" aria-pressed="${personal.kind===key}" onclick="personal.kind='${key}';renderPersonalRaids(true)">${label}</button>`).join('');
+  const cards=current.characters.map(({ch,rows})=>{
+    const matching=rows.filter(r=>personal.kind==='all'||r.solo===(personal.kind==='solo'));
+    const shown=matching.filter(r=>!personal.pendingOnly||!r.done);
+    if(!shown.length)return '';
+    return `<section class="personal-card ${matching.every(r=>r.done)?'complete':''}">
+      <div class="personal-char">${iconImg(esc(ch.icon_url))}<strong>${esc(ch.name)}</strong><small>${esc(ch.class_name)}</small>${personalCount(matching)}</div>
+      ${shown.map(personalTaskHTML).join('')}</section>`;
+  }).join('');
+  const parent=personal.groups.find(g=>g.account.id===current.account.parent_account_id)?.account;
+  view.innerHTML=`<div class="personal-layout">
+    <nav class="personal-accounts" aria-label="개인 레이드 계정">${nav}</nav>
+    <div class="personal-main"><div class="personal-bar">
+      <div class="personal-title">${parent?`<small>${esc(parent.name)} /</small>`:''}${esc(current.account.name)} ${personalCount(current.rows)}</div>
+      <div class="personal-filters">${filters}<label class="personal-only"><input type="checkbox" ${personal.pendingOnly?'checked':''} onchange="personal.pendingOnly=this.checked;renderPersonalRaids(true)">미완료만</label></div>
+    </div><div class="personal-list">${cards||`<div class="empty-state">${personal.pendingOnly?'남은 레이드가 없습니다.':'해당 유형의 레이드가 없습니다.'}</div>`}</div></div></div>`;
+  const navEl=view.querySelector('.personal-accounts');
+  if(prevNav){navEl.scrollTop=navTop;navEl.scrollLeft=navLeft;}
+  else navEl.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(!resetScroll)view.querySelector('.personal-list').scrollTop=top;
+}
+async function togglePersonalRaid(id){
+  if(isViewer||personal.busy.has(id))return;
+  if(personal.week!==getWeekKey(0)||personal.test!==isTestMode()){toast('시간 설정이 변경되어 다시 불러옵니다');return openPersonalRaids();}
+  const row=personal.groups.find(g=>g.account.id===personal.accountId)?.rows.find(r=>r.task.id===id);
+  if(!row)return;
+  const {task,done}=row;
+  const patch={is_completed:!done,last_completed_at:done?null:appNowIso()};
+  personal.busy.add(id);
+  row.done=!done;
+  renderPersonalRaids();
+  try{
+    if(personal.test){
+      personal.simulated.set(id,patch);
+    }else{
+      let query=sb.from('raid_tasks').update(patch).eq('id',id).eq('character_id',task.character_id);
+      query=task.preset_id?query.eq('preset_id',task.preset_id):query.is('preset_id',null);
+      const {error}=await query.select('id').single();
+      if(error)throw error;
+    }
+    Object.assign(task,patch);
+    const local=(raidTasksAll[task.character_id]||[]).find(t=>t.id===id);
+    if(local&&!personal.test)Object.assign(local,patch);
+  }catch(error){
+    row.done=done;
+    toast('완료 상태 저장 실패: '+error.message);
+  }finally{
+    personal.busy.delete(id);
+    renderPersonalRaids();
+    if(!personal.busy.size)refreshPersonalWeek();
+  }
+}
+
 function switchTab(tab){
+  if(tab==='personal'&&isViewer)return;
+  const personalActive=tab==='personal';
+  document.getElementById('tab-personal').classList.toggle('active',personalActive);
+  document.getElementById('view-personal').style.display=personalActive?'flex':'none';
+  if(personalActive){
+    openPersonalRaids();
+  }else{
+    personal.request++;
+    clearTimeout(personal.timer);
+    updateWeekLabel();
+  }
   document.getElementById('tab-party').classList.toggle('active',tab==='party');
   document.getElementById('tab-schedule').classList.toggle('active',tab==='schedule');
   document.getElementById('view-party').style.display=tab==='party'?'flex':'none';

@@ -3407,3 +3407,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 네 화면의 레이드 입장 조건에서 아이템 레벨을 제외했다. 파티 생성에서 동료 전용 난이도를 파티 숨김으로 오인하지 않도록 구분했다.
 - 주간/월간 수정 모드에서 레이드 변경 시 완료·수령 상태를 보존하고 기존 슬롯 및 생성 후보를 원자적으로 갱신한다. 같은 브라우저의 파티 생성 탭에도 변경을 전달한다.
 - 로컬 PGlite/Edge에서 test-raid-entry, test-party-combat-power, test-toolbar-and-party-sync 통과. 운영 DB에는 20261228_edit_character_raid.sql 적용 필요.
+
+### 계정별 개인 레이드
+
+- raid.html 주간 일정 옆에 이번 주 개인 레이드 탭을 추가했다. 계정·부계정별 진행률, 캐릭터별 체크, 미연동·동료 필터와 미완료 보기를 지원한다. 숨김 계정 및 공유 뷰어는 제외한다.
+- 일정의 임시 교체와 미배치 파티 소속을 반영한다. 완료·취소는 기존 raid_tasks에 저장하며 테스트 모드에서는 메모리에서만 동작한다. SQL 변경 없음.
+- tools/test-personal-raids.js로 격리 Edge에서 계정 분리, 주간 경계, 배치, 완료·취소·저장 실패, 모바일 카드 겹침과 공유 모드를 검증한다.
