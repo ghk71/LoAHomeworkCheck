@@ -849,3 +849,8 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 
 - 기존 레이드 무결성 RPC 및 `20261226_raid_entry_requirements.sql` 적용 후 `supabase/migrations/20261228_edit_character_raid.sql` 전체를 실행한다. 반복 실행 가능하며 설치 시 기존 레이드를 수정하지 않는다.
 - `edit_character_raid_atomic`은 레이드 숙제, 기존 고정 파티 멤버, 최신 파티 생성안을 한 트랜잭션으로 변경한다. 기존 entry_level 컬럼은 호환용으로 유지한다.
+
+## 2026-12-29 - 스펙업과 스킬 노트
+
+- `supabase/migrations/20261229_growth_notes.sql` 전체를 Supabase SQL Editor에서 한 번 실행한다. 기존 캐릭터 세팅 컬럼이 없는 경우도 포함하며 반복 실행 가능하다.
+- accounts와 characters의 growth_items는 NULL이면 기본값, 빈 배열이면 모두 제거한 상태다. 기존 skill_settings 배열은 그대로 두고 새 기록에 content, phase, combo를 추가한다. save_growth_list_atomic은 이전 목록이 일치할 때만 한 소유자의 한 목록을 갱신한다. 기존 숙제 데이터는 변경하지 않는다.

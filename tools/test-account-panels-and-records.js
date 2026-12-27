@@ -65,7 +65,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       state.showInactive=false;state.hideCompleted=false;
       document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');render();
     });
-    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','일회용 숙제']);
+    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','스펙업 · 스킬','일회용 숙제']);
     assert.equal(await el('.account-card .task-group').count(),2);
     assert.ok(await el('.account-card').evaluate(e=>e.offsetWidth===e.parentElement.clientWidth&&e.nextElementSibling.offsetTop>=e.offsetTop+e.offsetHeight));
     await click('#task-d .check');assert.equal(await el('.account-head .tag').textContent(),'1/2');
@@ -239,6 +239,6 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[['c0'],['c1']]);
     assert.deepEqual(errors,[]);
-    console.log('PASS: three homework tabs, account tiles, cycles, nested tasks, filters, hide/restore, guardian catalog, SQL constraints');
+    console.log('PASS: four homework tabs, account tiles, cycles, nested tasks, filters, hide/restore, guardian catalog, SQL constraints');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

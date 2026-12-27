@@ -601,6 +601,113 @@ body.manage-active .mode-done{display:inline-flex}
   .topbar>.action-mode-picker input{position:absolute;width:1px;height:1px;opacity:0}
   #modal-create .form-grid,#modal-create .form-grid.compact{grid-template-columns:minmax(0,1fr)}
 }
+.growth-mode .tool-row{align-items:center}
+@media(min-width:965px){
+  .growth-mode .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+  .growth-mode .mode-tabs,.growth-mode .global-memo-panel{grid-column:1/-1;margin:0}
+  .growth-mode .tool-row{margin:0}
+  .growth-mode #mode-help{display:none}
+}
+.growth-mode .action-mode-picker,.growth-mode .tool-menu:has(#task-view-options),.growth-mode #add-current-task,.growth-mode #add-account-task{display:none!important}
+.growth-page{max-width:1500px;margin:auto;padding:2px 4px 24px}
+.gi{width:16px;height:16px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.growth-page button:focus-visible,.growth-modal button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.growth-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px}
+.growth-owner{display:flex;text-align:left;align-items:center;gap:9px;min-width:0;min-height:61px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;color:var(--text);background:var(--panel)}
+.growth-owner:hover,.growth-tool:hover,.growth-copy:hover{background:var(--panel-hover);color:var(--text);border-color:var(--line-2)}
+.growth-owner[aria-pressed=true]{background:#17343d;border-color:#40cbdb;box-shadow:inset 0 -2px #40cbdb}
+.growth-owner .avatar{height:32px;width:32px}
+.growth-owner.common .avatar{color:var(--purple)}
+.growth-owner .gi{width:19px;height:19px}
+.growth-owner-info{flex:1;min-width:0;display:grid;gap:4px;font-size:.8rem}
+.growth-owner-info strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.growth-owner-info small{display:flex;align-items:center;gap:6px;font-size:.69rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.growth-meter{height:4px;overflow:hidden;background:rgba(180,203,224,.16);border-radius:2px;flex:1;min-width:18px}
+.growth-meter i{display:block;background:var(--accent);height:100%}
+.growth-meter.full i{background:var(--green)}
+.growth-identity{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:25px 0 15px;overflow-wrap:anywhere}
+.growth-identity b{font-size:1.14rem}
+.growth-identity span{color:var(--muted)}
+.growth-identity .growth-power{color:var(--gold)}
+.growth-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.growth-pane{min-width:0;border-top:2px solid var(--accent)}
+.growth-pane.notes{border-color:var(--purple)}
+.growth-hd,.growth-sub,.growth-line,.growth-actions,.growth-add,.growth-copy,.growth-tool,.growth-period,.growth-stage{display:flex;align-items:center;gap:8px}
+.growth-hd{padding:14px 0 12px;flex-wrap:wrap;min-height:59px}
+.growth-hd strong{font-size:1rem}
+.growth-hd>.gi{color:var(--accent);width:20px;height:20px}
+.notes .growth-hd>.gi{color:var(--purple)}
+.growth-total{color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums}
+.growth-actions{margin-left:auto;gap:5px;flex-wrap:wrap}
+.growth-add,.growth-copy,.growth-tool{border:1px solid var(--line);border-radius:6px;justify-content:center;background:var(--panel-2);color:var(--muted);font-weight:800;height:31px;font-size:.76rem;padding:0 10px;gap:5px}
+.growth-add{color:#9eeaff;background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.28)}
+.notes .growth-add{background:rgba(184,156,255,.09);color:#d4c2ff;border-color:rgba(184,156,255,.28)}
+.growth-add:hover{filter:brightness(1.3)}
+.growth-tool{width:30px;padding:0;border-color:transparent;background:transparent;flex:none}
+.growth-sub{justify-content:space-between;margin-bottom:7px;color:var(--muted);min-height:32px;font-size:.75rem;font-weight:760}
+.growth-sub b{color:#79d9eb;font-size:.8rem;margin-right:6px}
+.growth-group+.growth-group{margin-top:17px}
+.growth-group.weekly b{color:var(--gold)}
+.growth-group .growth-sub small{font-size:.72rem}
+.growth-line,.growth-note{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:7px}
+.growth-line{padding:0 9px 0 0;gap:5px;min-height:55px}
+.growth-mark{display:flex;align-items:center;gap:11px;flex:1;align-self:stretch;min-width:0;border:none;background:none;color:var(--text);text-align:left;padding:12px 7px 12px 14px;font-weight:810;overflow-wrap:anywhere}
+.growth-mark .check{margin-left:auto;flex:none}
+.growth-mark .task-icon{width:24px;height:24px}
+.growth-line:hover{background:var(--panel-2);border-color:var(--line-2)}
+.growth-line.complete{background:rgba(40,229,154,.07);border-color:rgba(40,229,154,.24)}
+.growth-line.complete .growth-mark{color:#94e7c0}
+.growth-line .check.on:before{display:none}
+.growth-line .check.on{color:#071812;background:var(--green)}
+.growth-filter{width:auto;max-width:60%;font-size:.76rem;padding:6px 10px}
+.growth-note{padding:12px 14px}
+.growth-note-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+.growth-note-top .task-icon{width:18px;height:18px}
+.growth-phase{padding:2px 7px;border-radius:4px;color:#d4bcff;background:rgba(184,156,255,.13);font-size:.7rem}
+.growth-note-title{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:5px 0;overflow-wrap:anywhere;font-size:.9rem}
+.growth-copy{flex:none;height:29px}
+.growth-copy .gi{width:14px;height:14px}
+.growth-combo{position:relative;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin-top:12px;background:var(--bg-soft);border:1px solid var(--line);border-radius:6px;padding:10px 43px 10px 12px;color:#e5eaf1;max-height:230px;overflow:auto}
+.growth-combo .growth-tool{position:absolute;right:5px;top:5px}
+.growth-combo kbd{font:bold .76rem monospace;color:#c8f7ff;padding:2px 6px;border:1px solid #43606a;border-bottom-width:2px;background:#20343d;border-radius:4px}
+.growth-blank{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:7px;gap:15px;min-height:168px;width:100%;color:var(--muted);border:1px dashed var(--line-2);border-radius:8px;background:rgba(255,255,255,.014)}
+.growth-blank .gi{height:26px;width:26px;color:var(--purple)}
+.growth-blank:hover{color:var(--text);border-color:var(--purple)}
+.growth-modal{width:min(560px,100%)}
+.growth-modal .field{min-width:0}
+.growth-modal .modal-title{overflow-wrap:anywhere}
+.growth-modal .modal-foot{align-items:center}
+.growth-modal .modal-foot .danger{margin-right:auto}
+.growth-modal .textarea{line-height:1.6;min-height:72px}
+.growth-modal .growth-period button,.growth-modal .growth-stage button{flex:1}
+.growth-modal .growth-stage{flex-wrap:wrap;gap:5px}
+.growth-modal .growth-stage .btn{padding:8px 6px;font-size:.75rem;white-space:nowrap}
+.growth-modal .growth-stage .input{flex:2;min-width:105px}
+.growth-modal button:disabled,.growth-mark:disabled{opacity:.62;cursor:wait}
+@media(max-width:900px){
+  .growth-columns{grid-template-columns:minmax(0,1fr);gap:20px}
+  .growth-page{padding:0 0 20px}
+  .growth-roster{display:flex;overflow-x:auto;padding-bottom:5px}
+  .growth-owner{flex:0 0 153px}
+  .growth-identity{margin:14px 0}
+}
+@media(max-width:520px){
+  .mode-tabs{gap:4px}
+  .mode-tab{padding:7px 8px;font-size:.74rem}
+  .growth-modal .form-grid{grid-template-columns:minmax(0,1fr)}
+  .growth-hd{gap:6px}
+  .growth-add{padding:0 8px}
+  .growth-mode .tool-row{margin-top:2px}
+  .growth-mode #mode-help{display:none}
+}
+.growth-starters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.growth-starters .growth-blank{margin-top:0}
+.growth-starters .task-icon{width:34px;height:34px}
+.growth-starters .growth-blank{background:var(--panel);border-style:solid;color:var(--text)}
+.growth-starters .growth-blank:hover{background:var(--panel-2);border-color:var(--purple)}
+.growth-starters .growth-blank .gi{width:18px;height:18px}
+.growth-blank.other{min-height:70px;flex-direction:row;gap:8px}
+.growth-blank.other .gi{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -628,6 +735,7 @@ body.manage-active .mode-done{display:inline-flex}
     <div class="mode-tabs">
       <button class="mode-tab active" data-mode="daily" onclick="setMode('daily')">일일 숙제</button>
       <button class="mode-tab" data-mode="weekly" onclick="setMode('weekly')">주간/월간 숙제</button>
+      <button class="mode-tab" data-mode="growth" onclick="setMode('growth')">스펙업 · 스킬</button>
       <button class="mode-tab" data-mode="onetime" onclick="setMode('onetime')">일회용 숙제</button>
       <span class="tiny" id="clock"></span>
       <span class="test-badge" id="test-badge">TEST MODE</span>
@@ -1084,6 +1192,30 @@ body.manage-active .mode-done{display:inline-flex}
   </div>
 </div>
 
+<!-- Lucide icons: docs/lucide-license.txt -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="gi-Plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="gi-Pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="gi-Copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="gi-CopyPlus" viewBox="0 0 24 24"><line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="gi-Trash2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="gi-Check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="gi-ChevronsUp" viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></symbol>
+  <symbol id="gi-BookOpen" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="gi-Users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="gi-X" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+<div class="overlay" id="modal-growth">
+  <div class="modal growth-modal" role="dialog" aria-modal="true" aria-labelledby="growth-editor-title">
+    <div class="modal-head"><div id="growth-editor-title" class="modal-title"></div><button type="button" class="btn icon" onclick="closeModal('modal-growth')" aria-label="닫기"><svg class="gi" aria-hidden="true"><use href="#gi-X"/></svg></button></div>
+    <div class="modal-body" id="growth-fields"></div>
+    <div class="modal-foot">
+      <button class="btn danger" id="growth-delete" onclick="saveGrowthEditor(true)"><svg class="gi" aria-hidden="true"><use href="#gi-Trash2"/></svg>삭제</button>
+      <button class="btn" onclick="closeModal('modal-growth')">취소</button>
+      <button class="btn primary" id="growth-save" onclick="saveGrowthEditor()">저장</button>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="modal-skill-settings">
   <div class="modal skill-modal" role="dialog" aria-modal="true" aria-labelledby="skill-settings-title">
     <div class="modal-head">
@@ -1210,6 +1342,7 @@ function ensureClock(){
 }
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){
+  if(id==='modal-growth'&&growthEdit?.saving)return;
   if(id==='modal-skill-settings'&&!closeSkillSettings())return;
   document.getElementById(id).classList.remove('open');
 }
@@ -1549,10 +1682,17 @@ function visibleChars(){
 function setMode(mode){
   if(mode===state.mode)return;
   saveViewScroll(state.mode);
+  if(mode==='growth')state.actionMode='normal';
   state.mode=mode;state.selectedChar='all';state.openMenu=null;
   render();
 }
-async function selectAccount(id){state.selectedAccount=id;state.selectedChar='all';if(id)localStorage.setItem(LAST_ACCOUNT_KEY,id);try{await loadRaidMetaForCurrent();render();}catch(error){console.error(error);toast('레이드 정보 로딩 실패: '+(error.message||error));}}
+async function selectAccount(id){
+  state.selectedAccount=id;state.selectedChar='all';
+  if(id)localStorage.setItem(LAST_ACCOUNT_KEY,id);
+  if(state.mode==='growth'){growthView.filter='';render();}
+  try{await loadRaidMetaForCurrent();if(state.mode!=='growth')render();}
+  catch(error){console.error(error);toast('레이드 정보 로딩 실패: '+(error.message||error));}
+}
 function selectChar(id){state.selectedChar=id;render();}
 async function showPartyLinkPopup(presetId,taskId,charId){
   const el=document.getElementById('party-link-content');
@@ -2392,6 +2532,7 @@ function restoreViewScroll(mode=state.mode){
 }
 function render(){
   indexCalendarChildren();
+  document.getElementById('app').classList.toggle('growth-mode',state.mode==='growth');
   saveViewScroll(state.lastRenderedMode||state.mode);
   document.querySelectorAll('.mode-tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
   applyActionMode();
@@ -2401,7 +2542,8 @@ function render(){
   renderCharTabs();
   const content=document.getElementById('content');
   if(!state.accounts.length){content.innerHTML='<div class="empty">계정이 없습니다. 기존 index.html에서 계정을 먼저 추가하세요.</div>';state.lastRenderedMode=state.mode;return;}
-  if(state.mode==='onetime')renderOneTime(content);
+  if(state.mode==='growth')renderGrowth(content);
+  else if(state.mode==='onetime')renderOneTime(content);
   else renderRecurringTasks(content);
   if(document.getElementById('modal-closing-item').classList.contains('open'))renderClosingItem();
   restoreViewScroll(state.mode);
@@ -2673,6 +2815,230 @@ function renderOneTime(content){
   </div>`;
 }
 
+const growthDefaults=[
+  ['yeonma_armor','무기/방어구 연마','daily'],['yeonma_accesari','보구/장신구 연마','daily'],
+  ['gakin','각인 스크롤','daily'],['maryeok','마력 주입','weekly'],['gem','젬 가공','weekly']
+].map(([id,name,period])=>({id,name,period,icon:'images/homework/'+id+'.png'}));
+const growthView={owners:new Map(),filter:'',busy:new Set(),test:isTestMode(),sandbox:new Map()};
+let growthEdit=null;
+function growthIcon(name){
+  return `<svg class="gi" aria-hidden="true"><use href="#gi-${name}"/></svg>`;
+}
+function growthTool(icon,label,action){
+  return `<button type="button" class="growth-tool" title="${esc(label)}" aria-label="${esc(label)}" onclick="${action}">${growthIcon(icon)}</button>`;
+}
+function growthTargets(){
+  const account=selectedAccounts()[0];
+  if(!account)return [];
+  const list=selectedCharsForAccount().map(owner=>({owner,scope:'character'}));
+  list.unshift({owner:account,scope:'account'});
+  return list.map(({owner,scope})=>{
+    const key=scope+':'+owner.id;
+    const record=growthView.sandbox.get(key)||owner;
+    const items=record.growth_items??(scope==='account'?[]:growthDefaults);
+    return {owner,scope,key,record,items,notes:record.skill_settings??[]};
+  });
+}
+function growthSelected(targets=growthTargets()){
+  return targets.find(t=>t.key===growthView.owners.get(state.selectedAccount))||targets[1]||targets[0];
+}
+function growthComplete(item){
+  const since=getLastResetUTC(item.period,3).getTime();
+  const completed=Date.parse(item.completedAt);
+  return completed>=since&&completed<=appNow().getTime();
+}
+function selectGrowthTarget(index){
+  const t=growthTargets()[index];if(!t)return;
+  growthView.filter='';
+  growthView.owners.set(state.selectedAccount,t.key);
+  renderGrowth();
+}
+function renderGrowth(content=document.getElementById('content')){
+  if(state.mode!=='growth')return;
+  document.getElementById('mode-help').textContent='';
+  if(growthView.test!==isTestMode()){growthView.sandbox.clear();growthView.test=isTestMode();}
+  const targets=growthTargets(),current=growthSelected(targets);
+  if(!current){content.innerHTML='<div class="empty">표시할 계정이 없습니다</div>';return;}
+  const {items,notes,owner,scope}=current;
+  const account=scope==='account',prev=content.querySelector('.growth-roster')?.scrollLeft||0;
+  const roster=targets.map((t,i)=>{
+    const common=t.scope==='account',label=common?'계정 공용':t.owner.name;
+    const total=t.items.length,done=t.items.filter(growthComplete).length;
+    const avatar=common?growthIcon('Users'):t.owner.icon_url?`<img src="${esc(t.owner.icon_url)}" alt="">`:esc(label.slice(0,1));
+    return `<button class="growth-owner ${common?'common':''}" aria-pressed="${t===current}" title="${esc(label)}" onclick="selectGrowthTarget(${i})">
+      <span class="avatar">${avatar}</span><span class="growth-owner-info"><strong>${esc(label)}</strong><small>${total?
+        `<span class="growth-meter ${done===total?'full':''}"><i style="width:${100*done/total}%"></i></span>${done}/${total}`:
+        `스킬 노트 ${t.notes.length}개`}</small></span></button>`;
+  }).join('');
+  const checklist=['daily','weekly'].map(period=>{
+    const weekly=period==='weekly',rows=items.filter(item=>item.period===period);
+    if(!rows.length)return '';
+    const lines=rows.map(item=>{
+      const done=growthComplete(item),i=items.indexOf(item);
+      return `<div class="growth-line ${done?'complete':''}">
+        <button class="growth-mark" aria-pressed="${done}" onclick="toggleGrowthItem(${i})" ${growthView.busy.has(current.key+':growth_items')?'disabled':''}>
+          ${iconImg(item.icon)}<span>${esc(item.name)}</span><span class="check square ${done?'on':''}">${done?growthIcon('Check'):''}</span>
+        </button>${growthTool('Pencil',item.name+' 수정',`openGrowthEditor(false,${i})`)}</div>`;
+    }).join('');
+    return `<div class="growth-group ${period}"><div class="growth-sub"><span><b>${weekly?'주간':'일일'}</b> ${rows.filter(growthComplete).length}/${rows.length}</span><small>${weekly?'수요일':'매일'} 06:00 초기화</small></div>${lines}</div>`;
+  }).join('');
+  const categories=[...new Set(notes.map(row=>row.content||'기타'))];
+  if(!categories.includes(growthView.filter))growthView.filter='';
+  const shown=notes.map((row,i)=>({row,i})).filter(({row})=>!growthView.filter||(row.content||'기타')===growthView.filter);
+  const filter=notes.length?`<div class="growth-sub"><select aria-label="콘텐츠 필터" class="select growth-filter" onchange="growthView.filter=this.value;renderGrowth()"><option value="">전체 콘텐츠</option>
+    ${categories.map(name=>`<option value="${esc(name)}" ${name===growthView.filter?'selected':''}>${esc(name)}</option>`).join('')}</select><span>${shown.length}개 세팅</span></div>`:'';
+  const skillList=shown.map(({row,i})=>{
+    const combo=esc(row.combo).replace(/\b[A-Z0-9]\b/g,key=>'<kbd>'+key+'</kbd>');
+    return `<article class="growth-note">
+      <div class="growth-note-top">${row.content==='낙원'?iconImg('images/homework/nakwon.png'):''}${esc(row.content||'기타')}
+        ${row.phase?`<span class="growth-phase">${esc(row.phase)}</span>`:''}
+        <span class="growth-actions">${growthTool('CopyPlus','세팅 복제',`openGrowthEditor(true,${i},true)`)}${growthTool('Pencil','세팅 수정',`openGrowthEditor(true,${i})`)}</span>
+      </div>
+      <div class="growth-note-title"><strong>${esc(row.name)}</strong>${row.code?`<button class="growth-copy" onclick="copyGrowthText(${i},'code')">${growthIcon('Copy')}코드 복사</button>`:''}</div>
+      ${combo?`<div class="growth-combo">${combo}${growthTool('Copy','콤보 복사',`copyGrowthText(${i},'combo')`)}</div>`:''}</article>`;
+  }).join('');
+  const add=(note,label)=>`<button class="growth-add" onclick="openGrowthEditor(${note})">${growthIcon('Plus')}${label}</button>`;
+  content.innerHTML=`<div class="growth-page">
+    <div class="growth-roster">${roster}</div>
+    <div class="growth-identity"><span>${esc(selectedAccount().name)} /</span><b>${esc(account?'계정 공용':owner.name)}</b>${account?'':`<span>${esc(owner.class_name)}</span>${owner.combat_power?`<span class="growth-power">전투력 ${Number(owner.combat_power).toLocaleString('ko-KR')}</span>`:''}`}</div>
+    <div class="growth-columns">
+      <section class="growth-pane"><div class="growth-hd">${growthIcon('ChevronsUp')}<strong>스펙업</strong><span class="growth-total">${items.filter(growthComplete).length} / ${items.length}</span>
+        <div class="growth-actions">${add(false,'항목 추가')}</div></div>
+        ${checklist||'<button class="growth-blank" onclick="openGrowthEditor(false)">'+growthIcon('Plus')+'스펙업 항목 추가</button>'}
+      </section>
+      <section class="growth-pane notes"><div class="growth-hd">${growthIcon('BookOpen')}<strong>스킬 노트</strong><span class="growth-total">${notes.length}</span>
+        <div class="growth-actions">${add(true,'세팅 추가')}</div></div>
+        ${filter}${skillList||growthStarters()}
+      </section>
+    </div></div>`;
+  const rail=content.querySelector('.growth-roster');
+  rail.scrollLeft=prev;
+  const active=rail.querySelector('[aria-pressed=true]');
+  if(active.offsetLeft-rail.offsetLeft<prev||active.offsetLeft-rail.offsetLeft+active.offsetWidth>prev+rail.clientWidth){
+    rail.scrollLeft=active.offsetLeft-rail.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+  }
+}
+function growthStarters(){
+  return `<div class="growth-sub"><b>낙원</b><small>시즌별 세팅</small></div>
+    <div class="growth-starters">${['초반','중반','후반'].map(phase=>`<button class="growth-blank" onclick="openGrowthEditor(true,-1,false,'낙원','${phase}')">${iconImg('images/homework/nakwon.png')}<strong>${phase}</strong>${growthIcon('Plus')}</button>`).join('')}</div>
+    <button class="growth-blank other" onclick="openGrowthEditor(true,-1,false,'기타')">${growthIcon('BookOpen')}다른 콘텐츠 세팅 추가</button>`;
+}
+function copyGrowthText(index,field){
+  const text=growthSelected()?.notes[index]?.[field];
+  if(text)copySkillText(text,field==='code'?'스킬코드':'콤보');
+}
+async function persistGrowthList(scope,id,field,before,after){
+  const {error}=await sb.rpc('save_growth_list_atomic',{p_scope:scope,p_owner_id:id,p_field:field,p_before:before,p_after:after});
+  if(error)throw new Error(atomicRpcMissing(error)?'Supabase에서 20261229_growth_notes.sql을 실행해주세요.':error.message);
+}
+async function saveGrowthList(target,field,after){
+  const key=target.key+':'+field;
+  if(growthView.busy.has(key)){toast('저장 중입니다. 잠시 후 다시 시도해주세요.');return false;}
+  if(growthView.test!==isTestMode()){toast('모드가 변경되었습니다. 다시 열어주세요.');return false;}
+  growthView.busy.add(key);
+  try{
+    if(growthView.test){
+      growthView.sandbox.set(target.key,{...(growthView.sandbox.get(target.key)||target.owner),[field]:after});
+    }else{
+      const before=target.record[field]??(field==='skill_settings'?[]:null);
+      await persistGrowthList(target.scope,target.owner.id,field,before,after);
+      target.owner[field]=after;
+    }
+    return true;
+  }catch(error){toast('저장 실패: '+error.message,7000);return false;}
+  finally{growthView.busy.delete(key);renderGrowth();}
+}
+async function toggleGrowthItem(index){
+  const target=growthSelected(),item=target.items[index];
+  if(!item||growthView.busy.has(target.key+':growth_items'))return;
+  const rows=target.items.slice();
+  rows[index]={...item,completedAt:growthComplete(item)?null:appNowIso()};
+  const saving=saveGrowthList(target,'growth_items',rows);
+  renderGrowth();
+  await saving;
+}
+function openGrowthEditor(note,index=-1,duplicate=false,content='',phase=''){
+  const target=growthSelected(),field=note?'skill_settings':'growth_items';
+  if(!target||growthView.busy.has(target.key+':'+field))return;
+  const list=note?target.notes:target.items;
+  const source=list[index];
+  const row=source?{...source}:note?{name:'',content:content||growthView.filter||'낙원',code:'',combo:'',phase}:{name:'',icon:'',period:'daily'};
+  if(!source||duplicate)row.id=crypto.randomUUID();
+  if(duplicate)row.name+=' 복사본';
+  const editing=!!source&&!duplicate;
+  growthEdit={note,target,field,index:editing?index:-1,row,list,test:isTestMode(),saving:false};
+  document.getElementById('growth-editor-title').textContent=target.owner.name+' · '+(note?'스킬 세팅':'스펙업 항목')+(editing?' 수정':duplicate?' 복제':' 추가');
+  document.getElementById('growth-delete').classList.toggle('hidden',!editing);
+  const nameField=`<div class="field full"><label for="growth-name">${note?'세팅명':'항목명'}</label><input id="growth-name" class="input" value="${esc(row.name)}" placeholder="${note?'예: 증명 보스전':'예: 장비 연마'}"></div>`;
+  const categories=[...new Set(['낙원','레이드','가디언 프론티어',...target.notes.map(n=>n.content).filter(Boolean)])];
+  const fields=note?`
+    <div class="field full"><label for="growth-content">콘텐츠</label>
+      <input class="input" id="growth-content" list="growth-categories" placeholder="콘텐츠 선택 또는 직접 입력" value="${esc(row.content||'기타')}">
+      <datalist id="growth-categories">${categories.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
+    </div>
+    <div class="field full"><label for="growth-phase">시즌 · 시기</label>
+      <div class="growth-stage">${['초반','중반','후반'].map(label=>`<button type="button" class="btn" onclick="document.getElementById('growth-phase').value='${label}'">${label}</button>`).join('')}
+        <input class="input" id="growth-phase" value="${esc(row.phase)}" placeholder="직접 입력 (선택)">
+      </div>
+    </div>${nameField}
+    <div class="field full"><label for="growth-code">스킬 코드</label><textarea class="textarea" id="growth-code" spellcheck="false" rows="2" placeholder="스킬 코드 붙여넣기">${esc(row.code)}</textarea></div>
+    <div class="field full"><label for="growth-combo">콤보 · 메모</label><textarea class="textarea" id="growth-combo" rows="4" placeholder="Q → W → E → R">${esc(row.combo)}</textarea></div>`:
+    `${nameField}<div class="field full"><label>초기화 주기</label><div class="growth-period">
+      <button class="btn" data-period="daily" onclick="setGrowthPeriod('daily')">매일 06:00</button>
+      <button class="btn" data-period="weekly" onclick="setGrowthPeriod('weekly')">수요일 06:00</button>
+    </div></div>
+    <div class="field full"><label>아이콘</label><div class="icon-control"><span class="icon-preview" id="growth-icon">${iconImg(row.icon)}</span>
+      <button class="btn" onclick="openImagePicker(setGrowthIcon)">아이콘 선택</button><button class="btn" onclick="setGrowthIcon('')">제거</button>
+    </div></div>`;
+  document.getElementById('growth-fields').innerHTML='<div class="form-grid">'+fields+'</div>';
+  if(!note)setGrowthPeriod(row.period);
+  openModal('modal-growth');
+  document.getElementById('growth-name').focus();
+}
+function setGrowthPeriod(period){
+  growthEdit.row.period=period;
+  document.querySelectorAll('#growth-fields [data-period]').forEach(btn=>{
+    const on=btn.dataset.period===period;
+    btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on));
+  });
+}
+function setGrowthIcon(url){
+  growthEdit.row.icon=url||'';
+  document.getElementById('growth-icon').innerHTML=iconImg(url);
+}
+async function saveGrowthEditor(remove=false){
+  const ctx=growthEdit;if(!ctx||ctx.saving)return;
+  if(ctx.test!==isTestMode()){toast('모드가 변경되었습니다. 다시 열어주세요.');return;}
+  const rows=ctx.list.slice(),row=ctx.row;
+  if(remove){
+    if(ctx.index<0||!confirm('“'+row.name+'”을 삭제할까요?'))return;
+    rows.splice(ctx.index,1);
+  }else{
+    const value=id=>document.getElementById('growth-'+id).value.trim();
+    row.name=value('name');
+    if(!row.name){toast('이름을 입력해주세요.');return;}
+    if(ctx.note){
+      row.content=value('content')||'기타';
+      row.phase=value('phase');
+      row.code=value('code');
+      row.combo=value('combo');
+      if(!row.code&&!row.combo){toast('스킬 코드 또는 콤보를 입력해주세요.');return;}
+    }
+    if(ctx.index<0)rows.push(row);else rows[ctx.index]=row;
+  }
+  ctx.saving=true;
+  const controls=document.querySelectorAll('#modal-growth button,#modal-growth input,#modal-growth textarea');
+  controls.forEach(el=>el.disabled=true);
+  const ok=await saveGrowthList(ctx.target,ctx.field,rows);
+  controls.forEach(el=>el.disabled=false);
+  ctx.saving=false;
+  if(!ok)return;
+  if(ctx.note&&!remove&&growthView.filter&&growthView.filter!==row.content){growthView.filter=row.content;renderGrowth();}
+  closeModal('modal-growth');
+  growthEdit=null;
+  toast(ctx.test?'테스트 모드에서만 반영했습니다.':remove?'삭제했습니다.':'저장했습니다.');
+}
+
 let skillSettingsContext=null;
 function skillSettingsDirty(ctx=skillSettingsContext){return !!ctx&&JSON.stringify(ctx.rows)!==JSON.stringify(ctx.original);}
 function skillSettingsError(error){
@@ -2768,17 +3134,20 @@ async function deleteSkillSettings(){
 async function saveSkillSettings(){
   const ctx=skillSettingsContext;if(!ctx||ctx.busy||ctx.loading||ctx.error||!ctx.editing)return;
   if(ctx.testMode!==isTestMode()){toast('모드가 변경되었습니다. 세팅 창을 다시 열어주세요.');return;}
-  const invalid=ctx.rows.findIndex(row=>!row.name.trim()||!row.code.trim());
-  if(invalid>=0){toast((invalid+1)+'번째 세팅명과 스킬코드를 모두 입력해주세요.');return;}
+  const invalid=ctx.rows.findIndex(row=>!row.name.trim()||(!row.code.trim()&&!row.combo?.trim()));
+  if(invalid>=0){toast((invalid+1)+'번째 세팅명과 스킬코드를 확인해주세요.');return;}
   if(!skillSettingsDirty(ctx)){ctx.editing=false;renderSkillSettings();return;}
   const rows=ctx.rows.map(row=>({...row,name:row.name.trim()}));
   ctx.busy=true;renderSkillSettings();
   try{
     if(!ctx.testMode){
-      // Compare the loaded JSON to avoid overwriting another tab's newer settings.
-      const {data,error}=await sb.from('characters').update({skill_settings:rows}).eq('id',ctx.charId).eq('skill_settings',JSON.stringify(ctx.original)).select('id').maybeSingle();
-      if(error)throw error;
-      if(!data)throw new Error('다른 창에서 세팅이 변경되었거나 캐릭터가 삭제되었습니다. 입력 내용을 확인한 뒤 창을 다시 열어주세요.');
+      if(ctx.original.some(row=>row.combo||row.content)){
+        await persistGrowthList('character',ctx.charId,'skill_settings',ctx.original,rows);
+      }else{
+        const {data,error}=await sb.from('characters').update({skill_settings:rows}).eq('id',ctx.charId).eq('skill_settings',JSON.stringify(ctx.original)).select('id').maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error('다른 창에서 세팅이 변경되었거나 캐릭터가 삭제되었습니다. 입력 내용을 확인한 뒤 창을 다시 열어주세요.');
+      }
     }
     const ch=state.chars.find(c=>c.id===ctx.charId);if(ch)ch.skill_settings=structuredClone(rows);
     ctx.rows=structuredClone(rows);ctx.original=structuredClone(rows);ctx.selected.clear();ctx.editing=false;
@@ -2788,15 +3157,18 @@ async function saveSkillSettings(){
 }
 async function copySkillSetting(index){
   const code=skillSettingsContext?.rows[index]?.code;if(!code)return;
+  return copySkillText(code,'스킬코드');
+}
+async function copySkillText(code,label){
   try{
     try{if(!navigator.clipboard?.writeText)throw new Error('clipboard unavailable');await navigator.clipboard.writeText(code);}
     catch{
       const focus=document.activeElement,textarea=document.createElement('textarea');
-      textarea.value=code;textarea.style.cssText='position:fixed;left:0;top:0;opacity:0';document.querySelector('#modal-skill-settings .modal').appendChild(textarea);
+      textarea.value=code;textarea.style.cssText='position:fixed;left:0;top:0;opacity:0';(document.querySelector('.overlay.open .modal')||document.body).appendChild(textarea);
       try{textarea.focus();textarea.select();if(!document.execCommand('copy'))throw new Error('복사 권한을 허용해주세요.');}
       finally{textarea.remove();focus?.focus();}
     }
-    toast('스킬코드를 복사했습니다.');
+    toast(label+' 복사 완료');
   }catch(error){toast('복사 실패: '+error.message);}
 }
 function closeSkillSettings(){

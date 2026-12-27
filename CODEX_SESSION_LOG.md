@@ -3413,3 +3413,8 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - raid.html 주간 일정 옆에 이번 주 개인 레이드 탭을 추가했다. 계정·부계정별 진행률, 캐릭터별 체크, 미연동·동료 필터와 미완료 보기를 지원한다. 숨김 계정 및 공유 뷰어는 제외한다.
 - 일정의 임시 교체와 미배치 파티 소속을 반영한다. 완료·취소는 기존 raid_tasks에 저장하며 테스트 모드에서는 메모리에서만 동작한다. SQL 변경 없음.
 - tools/test-personal-raids.js로 격리 Edge에서 계정 분리, 주간 경계, 배치, 완료·취소·저장 실패, 모바일 카드 겹침과 공유 모드를 검증한다.
+
+### 스펙업 · 스킬 탭
+
+- 일회용 숙제를 유지하고 바로 왼쪽에 계정 공용·캐릭터별 스펙업 체크와 스킬 노트를 추가했다. 캐릭터 심볼의 기존 세팅과 연동하고 테스트 모드의 새 탭 변경은 별도 메모리에 보관한다.
+- 로컬 PGlite 및 Edge에서 test-growth-notes, test-character-skill-settings, test-account-panels-and-records, test-toolbar-and-party-sync 검증. 운영 DB에는 20261229_growth_notes.sql을 직접 실행해야 한다.
