@@ -860,3 +860,9 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 - 기존 설치에서는 `20261229_growth_notes.sql` 적용 후 `supabase/migrations/20261230_tracker_preferences.sql` 전체를 실행한다. 재실행 가능. 기존 숙제, 스킬, 완료 기록은 변경하지 않는다.
 - `tracker_preferences(key,value,revision)`는 프로젝트 공용이다. `save_tracker_preference` RPC는 동일 키의 이전 revision 확인 후 저장한다. 초기화한 키는 NULL로 남겨 다른 브라우저의 과거 값이 복원되지 않게 한다.
 - 주로 쓰던 브라우저에서 테스트 모드를 끄고 관리자 페이지를 먼저 연다. 이전 값이 없는 키만 이관하고 DB 저장값과 일치하는 로컬 키만 지운다. 다른 기기에서는 다시 열 때 DB 기준으로 불러온다. 공유 링크 진입은 이관하지 않는다.
+
+## 2026-12-31 - 정보 노트
+
+- Supabase SQL Editor에서 `supabase/migrations/20261231_info_notes.sql` 전체를 실행한다. 재실행 가능하며 기존 숙제와 설정은 변경하지 않는다.
+- `info_notes`의 paragraphs와 images를 한 행에 저장한다. 글당 이미지 10장, 인코딩 후 총 4 MiB, 본문 200,000바이트로 제한한다. revision 트리거를 사용해 오래된 수정 및 삭제 요청을 구분한다. 별도 Storage 설정은 필요 없다.
+- 기존 프로젝트와 같이 anon 키로도 읽기와 쓰기가 가능한 공용 데이터다. 개인 비밀 정보는 저장하지 않는다.

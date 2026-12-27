@@ -3429,3 +3429,8 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - 다섯 관리 화면의 최상단에 DB 탭을 추가했다. 공유 뷰어에서는 기존과 같이 관리 내비게이션을 숨긴다.
 - DB.html은 계정별 숙제와 캐릭터별 저장 항목을 카드로 모두 표시한다. 필터에서 부모가 누락되거나 연결이 잘못된 항목도 남긴다. 표 보기와 원본 조회를 유지했다. 추가 SQL 없음.
+
+### 정보 노트
+
+- 정보 탭과 info_notes SQL 추가. 프로젝트 공용 글의 분류, 검색, 이미지 붙여넣기와 파일 삽입, 링크, 확대, 수정과 삭제를 지원한다.
+- tools/test-info.js로 격리 PGlite와 Edge에서 SQL 재실행, 본문·이미지 저장/조회, 충돌 처리, 테스트 모드와 모바일 화면을 확인한다. 운영 DB에는 20261231_info_notes.sql 적용 필요.
