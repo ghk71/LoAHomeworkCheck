@@ -4,24 +4,86 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DB 숙제 조회 | 로아 숙제</title>
+<link rel="icon" type="image/png" href="images/homework/nakwon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101419;color:#e9eff6;font:14px/1.5 system-ui,sans-serif;color-scheme:dark}
-main{max-width:1560px;margin:auto;padding:20px}
-header,nav,footer,.filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}header a{margin-right:auto}
-button,input,select,a{background:#1c222a;border:1px solid #384350;color:inherit;font:inherit;padding:7px 12px;text-decoration:none;border-radius:6px;min-width:0;max-width:100%}
+[hidden]{display:none!important}
+body{margin:0;background:#0f1115;color:#f4f6f8;font:560 13px/1.42 "Pretendard Variable",Pretendard,system-ui,sans-serif;color-scheme:dark}
+main{padding:0 16px 32px}
+header,footer,.filters,#types,#accounts,.row-title,.modes,.char-head,.section-label,.account-title,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,select{background:#20252d;border:1px solid #384350;color:inherit;font:inherit;padding:7px 11px;border-radius:7px;min-width:0;max-width:100%}
 button,a,select{cursor:pointer}
-button:hover,a:hover{border-color:#63e7ed}
+button{font-weight:770}
+button:hover{border-color:#63e7ed}
 button:disabled{opacity:.45;cursor:default}
-header span{color:#87d5ae}
-nav{margin:22px 0 12px}
-nav button{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}
-nav b{font-size:18px}
-nav [aria-pressed=true]{color:#78e8ff;border-color:#3999a9;background:#132f38}
-input{flex:1 1 260px}
-#status{color:#aabacc}
+.page-nav{position:sticky;top:0;z-index:60;height:42px;background:#12151bf5;border-bottom:1px solid #30353d;display:flex;overflow-x:auto;backdrop-filter:blur(16px)}
+.pnav-item{padding:0 22px;display:flex;align-items:center;color:#aeb6c2;text-decoration:none;border-right:1px solid #30353d;font-size:.82rem;font-weight:850;white-space:nowrap;flex:none}
+.pnav-item:hover,.pnav-item.active{color:#eefcff;background:#ffffff0b}
+.pnav-item.active{box-shadow:inset 0 -2px #22d3ee}
+.toolbar{margin:0 -16px 12px;padding:12px 16px;background:#12151b;border-bottom:1px solid #30353d;gap:10px}
+#types,#accounts{gap:6px}
+#types button,#accounts button{background:#1c2129;border-radius:30px;color:#b6c1cd;padding:7px 12px}
+#types b{font-size:11px;margin-left:6px;opacity:.8;font-variant-numeric:tabular-nums}
+#types [aria-pressed=true],#accounts [aria-pressed=true]{color:#081018;background:linear-gradient(135deg,#e8fbff,#dcd6ff)}
+#accounts{flex-basis:100%}
+#accounts button{font-size:12px;padding:6px 11px}
+#accounts .sub{color:#cfaaff}
+.modes{margin-left:auto;gap:0}
+.modes button{border-radius:0;color:#b6c1cd}
+.modes button:first-child{border-radius:7px 0 0 7px}
+.modes button:last-child{border-radius:0 7px 7px 0}
+.modes [aria-pressed=true]{border-color:#22d3ee;color:#abf6ff;background:#12313a}
+.filters{width:100%}
+input{flex:1 1 230px;max-width:430px;background:#10141a}
+#status{color:#b5c6da;margin:0 0 0 auto;font-size:12px}
+#status.error{color:#ffb291}
+.roster{margin-bottom:26px;content-visibility:auto;contain-intrinsic-size:auto 480px}
+.account-title{font-weight:850;font-size:14px;padding:11px 14px;background:#212833;overflow-wrap:anywhere}
+.account-title strong{color:#f4c76b}
+.count{margin-left:auto;color:#bbd9fa;font-size:12px;font-weight:800;border:1px solid #384350;background:#151a21;border-radius:20px;padding:3px 9px}
+.grid,.account-tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px;align-items:start}
+.grid{margin-top:14px}
+.char-card,.account-card{background:#191d24;border:1px solid #333944;border-radius:8px;overflow:hidden;min-width:0;max-height:600px;display:flex;flex-direction:column}
+.char-head{padding:10px 12px;background:linear-gradient(130deg,#28323f,#202631);border-bottom:1px solid #333944;flex:none;flex-wrap:nowrap;min-height:58px}
+.avatar{width:34px;height:34px;border-radius:8px;background:#171c23;border:1px solid #384350;color:#aeb6c2;display:grid;place-items:center;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.identity{min-width:0;overflow-wrap:anywhere}
+.identity small{color:#93d6fa;font-weight:700}
+.identity em{color:#f4c76b;font-style:normal}
+.card-body,.account-tasks{padding:11px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#485563 transparent}
+.card-body{display:grid;gap:12px}
+.card-section{min-width:0}
+.section-label{justify-content:space-between;font-size:13px;color:#b7d8fb;margin-bottom:7px;font-weight:850}
+.task-group{border:1px solid #343b45;background:linear-gradient(160deg,#20252e,#1a1f27);border-radius:8px;box-shadow:inset 3px 0 #225263;padding:2px 10px}
+.card-section .task-group+.task-group{margin-top:7px}
+.task-row{display:flex;align-items:center;gap:5px}
+.task-row+.task-row{border-top:1px solid #ffffff12}
+.task-row.child{margin-left:15px;padding-left:9px;border-left:1px solid #285569}
+.task-open{flex:1;background:none;padding:10px 0;text-align:left;border:0;overflow-wrap:anywhere;min-width:0}
+.task-open:hover .name{color:#78e8ff}
+.row-title{flex-wrap:nowrap}
+.name{min-width:0;flex:1}
+.row-title img{width:20px;height:20px;object-fit:contain;flex:none}
+.mark{width:19px;height:19px;border-radius:5px;border:1px solid #3b4b60;background:#10151b;flex:none;text-align:center;line-height:17px}
+.mark.done{background:#163934;border-color:#36cfa3;color:#62f3bd}
+.task-open small{margin-top:4px;font-weight:560}
+.badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.badges .tag,.clone{font-size:11px;margin:0}
+.clone{padding:4px 6px;color:#98c7ff;background:#202d3e}
+.empty{padding:36px;text-align:center;color:#aeb6c2}
+@media(max-width:650px){
+  main{padding:0 10px 20px}
+  .toolbar{margin:0 -10px 12px;padding:10px}
+  .pnav-item{padding:0 10px}
+  #types button,#accounts button,button,select{padding:6px 9px}
+  #types,#accounts{flex-wrap:nowrap;overflow:auto;width:100%;scrollbar-width:thin}
+  #accounts button,#types button{flex:none}
+  .modes{margin-left:0}
+  #status{margin-left:0}
+  .filters input{flex-basis:100%}
+}
 #status.error{color:#ffb291}
 .list{max-height:65dvh;overflow:auto;border:1px solid #313c49;border-radius:8px}
 table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;background:#171c23}
@@ -39,23 +101,42 @@ dialog{width:min(700px,95vw);background:#191f27;border:1px solid #39475b;border-
 dialog::backdrop{background:#0009}
 dialog header{justify-content:space-between}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd6e6}
-@media(max-width:600px){main{padding:10px}h1{font-size:16px}button,select,a{padding:6px 8px}nav{gap:5px}nav b{font-size:15px}}
+@media(max-width:650px){
+  .page-nav{overflow-x:auto;scrollbar-width:none}
+  .page-nav .pnav-item{padding:0 6px;font-size:12px;flex:none;white-space:nowrap}
+  .page-nav a[href="DB.html"]{position:sticky;right:0;min-width:40px;justify-content:center;background:#191d24}
+}
 </style>
 </head>
 <body>
+<nav class="page-nav">
+  <a href="index.html" class="pnav-item">⚔️ 숙제</a>
+  <a href="raid.html" class="pnav-item">🏰 레이드</a>
+  <a href="overview.html" class="pnav-item">📊 레이드 현황</a>
+  <a href="party_generation.html" class="pnav-item">🧩 파티 생성</a>
+  <a href="DB.html" class="pnav-item active" aria-current="page">DB</a>
+</nav>
 <main>
-  <header><a href="index.html">숙제로 돌아가기</a><h1>DB 숙제 조회</h1><span>읽기 전용</span><button id="reload">다시 조회</button></header>
+  <div class="toolbar">
   <nav id="types" aria-label="숙제 종류"></nav>
+    <div class="modes" role="group" aria-label="보기 방식">
+      <button id="card-mode" aria-pressed="true">카드 보기</button>
+      <button id="table-mode" aria-pressed="false">표 보기</button>
+    </div>
+    <nav id="accounts" aria-label="계정"></nav>
   <div class="filters">
     <input type="search" id="q" aria-label="숙제 검색" placeholder="숙제명, 계정, 캐릭터, ID, 복제 그룹 검색">
-    <select id="account" aria-label="계정"><option value="">모든 계정</option></select>
     <select id="flag" aria-label="상태">
       <option value="">모든 상태</option><option>구조 오류</option><option>중복 의심</option><option>숨김</option>
       <option>일시중지</option><option>복제 그룹</option><option>하위 숙제</option><option>완료 기록</option><option>기존 공용</option><option>다른 주차</option>
     </select>
     <button id="clear">필터 초기화</button>
+    <button id="reload">다시 조회</button>
+    <p id="status" role="status"></p>
   </div>
-  <p id="status" role="status"></p>
+  </div>
+  <div id="cards"></div>
+  <div id="table-view" hidden>
   <div class="list">
     <table>
       <thead><tr><th>숙제 / ID</th><th>종류</th><th>계정</th><th>캐릭터</th><th>상위 숙제</th><th>저장 상태</th><th>복제 그룹</th></tr></thead>
@@ -63,17 +144,20 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd6e6}
     </table>
   </div>
   <footer><button id="prev">이전</button><span id="pages"></span><button id="next">다음</button></footer>
+  </div>
 </main>
 <dialog id="detail"><header><b id="source"></b><button onclick="this.closest('dialog').close()">닫기</button></header><pre></pre></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const types={all:'전체',tasks:'캐릭터',expedition_tasks:'계정',raid_tasks:'레이드',one_time_tasks:'일회용',growth_items:'스펙업',guardian_frontier:'가디언'};
-const columns={accounts:'id,name,growth_items',characters:'id,name,account_id,show_raid_tasks,growth_items,guardian_frontier,show_guardian_frontier',
+const columns={accounts:'id,name,parent_account_id,sort_order,created_at,growth_items',characters:'id,name,icon_url,class_name,combat_power,item_level,sort_order,created_at,account_id,show_raid_tasks,growth_items,guardian_frontier,show_guardian_frontier',
+  raid_presets:'id,icon_url',
   tasks:'*',expedition_tasks:'*',raid_tasks:'*',one_time_tasks:'*',tracker_preferences:'key,value'};
 const hiddenKeys=['la_hidden_accs','la_daily_hidden_chars','la_onetime_hidden_chars'];
 const pageSize=80;
 let records=[],filtered=[],type='all',page=0,loading=false;
+let accounts=[],account='',tabular=false;
 async function readAll(client,table){
   const key=table==='tracker_preferences'?'key':'id',rows=[],seen=new Set();
   let total;
@@ -95,6 +179,7 @@ async function readAll(client,table){
 function inspect(db){
   const byId=list=>new Map(list.map(row=>[row.id,row]));
   const accounts=byId(db.accounts),characters=byId(db.characters);
+  const presets=byId(db.raid_presets);
   const settings=new Map(db.tracker_preferences.map(r=>[r.key,r.value]));
   const [hiddenAcc,hiddenDaily,hiddenOnce]=hiddenKeys.map(k=>new Set(JSON.parse(settings.get(k)||'[]')));
   const rows=[],matches=new Map();
@@ -135,7 +220,8 @@ function inspect(db){
       if(!first.tags.includes('중복 의심'))first.tags.push('중복 의심');
       tags.push('중복 의심');
     }
-    const row={t,table,scope,id,name,ch,acc,parent,tags,issues,
+    const icon=t.icon_url||t.icon||presets.get(t.preset_id)?.icon_url;
+    const row={t,table,scope,id,name,ch,acc,parent,tags,issues,icon,cycle:cycle||t.period,
       text:[name,id,acc?.name,acc?.id,ch?.name,t.id,t.clone_group_id,t.parent_id,parent?.name,t.preset_id].join(' ').toLowerCase()};
     matches.set(signature,row);rows.push(row);
   }
@@ -153,17 +239,121 @@ function inspect(db){
   }
   return rows;
 }
+const order=(a,b)=>(a.sort_order??0)-(b.sort_order??0)||String(a.created_at||'').localeCompare(b.created_at||'');
+const cycles={daily:'일일',weekly:'주간',monthly:'월간'};
+function imageTag(src){
+  if(!src||!/^(?:\.?\/?images\/|https:\/\/)/i.test(src))return '';
+  return `<img loading="lazy" alt="" src="${esc(src).replaceAll('"','&quot;')}" onerror="this.remove()">`;
+}
+function taskCard(index,depth){
+  const {t,name,icon,parent,cycle,tags,issues,table}=filtered[index];
+  const done=tags.includes('완료 기록');
+  const status=tags.filter(tag=>!['하위 숙제','복제 그룹','완료 기록'].includes(tag));
+  const info=[];
+  if(!depth&&t.parent_id)info.push('상위: '+(parent?.name||t.parent_id));
+  if(table==='expedition_tasks'||table==='growth_items')info.push(cycles[cycle]||cycle);
+  if(table==='one_time_tasks')info.push('일회용');
+  if(t.count_max)info.push((t.count_current||0)+'/'+t.count_max+'회');
+  if(t.rest_enabled)info.push('휴식 '+(t.rest_current||0)+'/'+(t.rest_max||0));
+  if(t.temp_week_start_date)info.push(t.temp_week_start_date);
+  const labels=info.filter(Boolean).join(' · ');
+  return `<div class="task-row ${depth?'child':''}" style="margin-left:${Math.min(depth,5)*14}px">
+    <button class="task-open" data-index="${index}" title="원본 데이터 보기">
+      <span class="row-title">${imageTag(icon)}<span class="name">${esc(name)}</span>
+        <span class="mark ${done?'done':''}" aria-label="${done?'완료 기록 있음':'완료 기록 없음'}">${done?'✓':''}</span>
+      </span>
+      ${labels?`<small>${esc(labels)}</small>`:''}
+      ${status.length?`<span class="badges">${status.map(tag=>`<span class="tag ${['구조 오류','중복 의심'].includes(tag)?'warn':''}">${tag==='구조 오류'?issues.join(', '):tag}</span>`).join('')}</span>`:''}
+    </button>
+    ${t.clone_group_id?`<button class="clone" data-group="${index}" title="복제 그룹 전체 조회">${esc(t.clone_group_id.slice(0,8))}</button>`:''}
+  </div>`;
+}
+function taskGroups(indices){
+  const byTask=new Map(indices.map(i=>[filtered[i].t,i])),children=new Map(),roots=[];
+  for(const i of indices){
+    const row=filtered[i],parent=byTask.get(row.parent);
+    // Keep broken links and matches whose parent is filtered out as independent rows.
+    if(parent==null||row.issues.length){roots.push(i);continue;}
+    if(!children.has(parent))children.set(parent,[]);
+    children.get(parent).push(i);
+  }
+  const compare=(a,b)=>order(filtered[a].t,filtered[b].t);
+  for(const list of children.values())list.sort(compare);
+  return roots.sort(compare).map(root=>{
+    const stack=[[root,0]],group=[];
+    while(stack.length){
+      const [i,depth]=stack.pop();
+      group.push(taskCard(i,depth));
+      const list=children.get(i)||[];
+      for(let j=list.length-1;j>=0;j--)stack.push([list[j],depth+1]);
+    }
+    return '<div class="task-group">'+group.join('')+'</div>';
+  }).join('');
+}
+function characterCard(indices){
+  const {ch,id}=filtered[indices[0]];
+  const groups=new Map();
+  for(const i of indices){
+    const {table,cycle}=filtered[i];
+    const title=table==='tasks'?(cycles[cycle]||cycle||'일일')+' 숙제':table==='guardian_frontier'?'가디언 프론티어':types[table]+(table==='one_time_tasks'?' 숙제':'');
+    if(!groups.has(title))groups.set(title,[]);
+    groups.get(title).push(i);
+  }
+  const sections=Array.from(groups,([title,items])=>`<section class="card-section">
+    <div class="section-label">${esc(title)}<span>${items.length}건</span></div>${taskGroups(items)}</section>`);
+  return `<article class="char-card"><header class="char-head">
+    <span class="avatar">${imageTag(ch?.icon_url)||esc(ch?.name?.[0]||'?')}</span>
+    <div class="identity"><strong>${esc(ch?.name||'소유자 미확인')}</strong>
+    <small>${esc(ch?ch.class_name:id)} ${ch?.item_level?Number(ch.item_level).toLocaleString('ko-KR'):''}
+      <em>${ch?.combat_power?Number(ch.combat_power).toLocaleString('ko-KR'):''}</em></small></div>
+    <span class="count">${indices.length}건</span></header>
+    <div class="card-body">${sections.join('')}</div></article>`;
+}
+function showCards(){
+  const accounts=new Map();
+  filtered.forEach(({acc,scope,id},i)=>{
+    if(!accounts.has(acc))accounts.set(acc,{acc,common:[],chars:new Map()});
+    const {common,chars}=accounts.get(acc);
+    if(scope==='account'&&acc){common.push(i);return;}
+    if(!chars.has(id))chars.set(id,[]);
+    chars.get(id).push(i);
+  });
+  const ownerOrder=(a,b)=>a&&b?order(a,b):Number(!a)-Number(!b);
+  $('cards').innerHTML=[...accounts.values()].sort((a,b)=>ownerOrder(a.acc,b.acc)).map(({acc,common,chars})=>{
+    const roster=[...chars.values()].sort((a,b)=>ownerOrder(filtered[a[0]].ch,filtered[b[0]].ch));
+    return `<section class="roster">
+      <div class="account-card"><div class="account-title"><strong>${esc(acc?.name||'계정 미확인')}</strong>
+        ${acc?.parent_account_id?'<small>부계정</small>':''}계정 숙제 <span class="count">${common.length}건</span></div>
+        ${common.length?`<div class="account-tasks">${taskGroups(common)}</div>`:''}</div>
+      ${roster.length?`<div class="grid">${roster.map(characterCard).join('')}</div>`:''}
+    </section>`;
+  }).join('')||'<div class="empty">조회 결과가 없습니다.</div>';
+}
+function renderResults(){
+  $('cards').hidden=tabular;
+  $('table-view').hidden=!tabular;
+  for(const button of document.querySelectorAll('.modes button'))button.setAttribute('aria-pressed',String((button.id==='table-mode')===tabular));
+  if(tabular)showPage(0);else showCards();
+}
+function renderAccounts(){
+  const scroll=$('accounts').scrollLeft;
+  $('accounts').innerHTML=[{name:'전체 계정',id:''},...accounts].map((acc,i)=>
+    `<button data-account="${i}" class="${acc.parent_account_id?'sub':''}" aria-pressed="${account===acc.id}">${esc(acc.name)}</button>`).join('');
+  $('accounts').scrollLeft=scroll;
+}
 function filter(){
-  const term=$('q').value.trim().toLowerCase(),account=$('account').value,flag=$('flag').value;
+  const term=$('q').value.trim().toLowerCase(),flag=$('flag').value;
   const counts=Object.fromEntries(Object.keys(types).map(t=>[t,0]));
   filtered=records.filter(row=>{
     if(account&&row.acc?.id!==account||flag&&!row.tags.includes(flag)||!row.text.includes(term))return false;
     counts.all++;counts[row.table]++;
     return type==='all'||row.table===type;
   });
+  const left=$('types').scrollLeft;
   $('types').innerHTML=Object.keys(types).map(t=>`<button data-type="${t}" aria-pressed="${t===type}">${types[t]} <b>${counts[t]}</b></button>`).join('');
-  $('status').textContent=filtered.length+' / '+records.length+'건 · 저장된 행 기준 · 중복 의심은 같은 대상, 상위 숙제, 이름 및 주기 기준';
-  showPage(0);
+  $('types').scrollLeft=left;
+  $('status').textContent=filtered.length+' / '+records.length+'건 · DB 저장 기준 · 읽기 전용';
+  renderResults();
 }
 function showPage(index){
   const last=Math.max(0,Math.ceil(filtered.length/pageSize)-1);
@@ -180,10 +370,10 @@ function showPage(index){
   document.querySelector('.list').scrollTop=0;
 }
 function clearFilters(term=''){
-  type='all';$('q').value=term;$('flag').value='';$('account').value='';
+  type='all';$('q').value=term;$('flag').value='';account='';renderAccounts();
   filter();
 }
-$('list').onclick=e=>{
+$('cards').onclick=$('list').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.group)return clearFilters(filtered[b.dataset.group].t.clone_group_id);
   const row=filtered[b.dataset.index];
@@ -196,24 +386,31 @@ $('prev').onclick=()=>showPage(page-1);
 $('next').onclick=()=>showPage(page+1);
 $('clear').onclick=()=>clearFilters();
 $('q').oninput=filter;
-$('account').onchange=$('flag').onchange=filter;
+$('flag').onchange=filter;
+$('accounts').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  account=accounts[Number(b.dataset.account)-1]?.id||'';
+  renderAccounts();filter();
+};
+$('card-mode').onclick=()=>{tabular=false;renderResults();};
+$('table-mode').onclick=()=>{tabular=true;renderResults();};
 $('reload').onclick=refresh;
 async function refresh(){
   if(loading)return;
   loading=true;
-  document.querySelectorAll('.filters > *,#reload').forEach(el=>el.disabled=true);
+  document.querySelectorAll('.filters button,.filters select,.filters input,.modes button').forEach(el=>el.disabled=true);
   $('types').replaceChildren();$('status').className='';$('status').textContent='전체 숙제 조회 중…';
-  records=[];filtered=[];showPage(0);
+  records=[];filtered=[];$('accounts').replaceChildren();$('cards').replaceChildren();showPage(0);
   try{
     const url=localStorage.getItem('la_url'),key=localStorage.getItem('la_key');
     if(!url||!key)throw new Error('숙제 화면에서 Supabase 연결을 먼저 설정해주세요.');
     const client=supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const db=Object.fromEntries(await Promise.all(Object.keys(columns).map(async table=>[table,await readAll(client,table)])));
     records=inspect(db);
-    const prev=$('account').value;
-    $('account').replaceChildren(new Option('모든 계정',''),...db.accounts.map(a=>new Option(a.name,a.id)));
-    $('account').value=prev;
-    document.querySelectorAll('.filters > *').forEach(el=>el.disabled=false);
+    accounts=db.accounts.sort(order);
+    if(!accounts.some(a=>a.id===account))account='';
+    renderAccounts();
+    document.querySelectorAll('.filters button,.filters select,.filters input,.modes button').forEach(el=>el.disabled=false);
     filter();
   }catch(e){
     $('status').className='error';$('status').textContent='전체 조회 실패: '+e.message;

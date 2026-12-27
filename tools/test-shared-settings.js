@@ -79,7 +79,9 @@ const {PGlite}=require('@electric-sql/pglite');
         characters:[{id:'c',account_id:'a',name:'캐릭터',guardian_frontier:{main:1}}],tracker_preferences:[{key:'la_daily_hidden_chars',value:'["c"]'}],
         tasks:Array.from({length:1001},(_,i)=>({id:'t'+i,name:'숙제'+i,reset_type:'daily',character_id:'c'})),
         expedition_tasks:[],raid_tasks:[{id:'r',character_id:'c',name:'레이드',temp_week_start_date:'2020-01-01'}],one_time_tasks:[{id:'o',name:'일회용',owner_type:'character',owner_id:'missing'}]};
+      rows.raid_presets=[];
       rows.tasks[1].name=rows.tasks[0].name;
+      rows.tasks[0].clone_group_id=rows.tasks[1].clone_group_id='clone-alpha';
       rows.tasks[3].parent_id='t3';rows.tasks[4].is_paused=true;rows.tasks[5].parent_id='t4';
       window.mock={from:table=>({
         select(){return this;},order(){return this;},in(){return this;},
@@ -90,14 +92,51 @@ const {PGlite}=require('@electric-sql/pglite');
     await a.waitForSelector('#types button');
     const count=()=>a.evaluate(()=>filtered.length);
     assert.equal(await count(),1005);
+    assert.equal(await a.locator('#cards .task-open').count(),1005);
+    assert.equal(await a.locator('.task-row.child').count(),1);
+    await a.click('#accounts button:nth-child(2)');
+    assert.equal(await count(),1004);
+    await a.click('.clone');
+    assert.equal(await count(),2);
+    await a.click('#clear');
     await a.fill('#q','숙제1000');assert.equal(await count(),1);
+    await a.click('.task-open');assert.match(await a.innerText('pre'),/t1000/);await a.keyboard.press('Escape');
+    await a.click('#table-mode');
     await a.click('#list button');assert.match(await a.innerText('pre'),/t1000/);await a.keyboard.press('Escape');
     await a.fill('#q','');
+    await a.click('#next');assert.equal(await a.innerText('#pages'),'2 / 13');
+    await a.click('#card-mode');
     for(const [flag,n] of [['숨김',1001],['구조 오류',2],['중복 의심',2],['일시중지',2],['기존 공용',1],['다른 주차',1]]){
       await a.selectOption('#flag',flag);assert.equal(await count(),n,flag);
     }
     await a.setViewportSize({width:390,height:844});
+    await a.click('#clear');
+    for(const file of ['index','overview','party_generation','raid','DB']){
+      const html=fs.readFileSync(file+'.html','utf8');
+      assert.match(html.match(/<nav class="page-nav">[\s\S]*?<\/nav>/)[0],/href="DB.html"/);
+    }
+    const tab=await a.locator('.page-nav a.active').boundingBox();
+    assert.ok(tab.x>=0&&tab.x+tab.width<=390);
     assert.ok(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(process.env.GROWTH_PREVIEW){
+      await a.evaluate(()=>{
+        const names=['달빛','하늘','불꽃','아침별'],classes=['건슬링어','기상술사','버서커','바드'];
+        const chars=names.map((name,i)=>({name,id:'c'+i,class_name:classes[i],item_level:1800-i*5,combat_power:8500-i*250,account_id:'a'}));
+        const tasks=chars.flatMap(ch=>['혼돈의 균열','가디언 토벌','주간 체크','주간 상점','길드 기부','주간 교환'].map((name,i)=>({
+          name,character_id:ch.id,id:ch.id+i,reset_type:i<2?'daily':'weekly',parent_id:i===3||i===4?ch.id+'2':null,
+          is_completed:i===1,rest_enabled:i===0,rest_current:40,rest_max:200
+        })));
+        accounts=[{id:'a',name:'본계정'},{id:'b',name:'부계정',parent_account_id:'a'}];
+        records=inspect({accounts,characters:chars,tasks,raid_presets:[],tracker_preferences:[{key:'la_daily_hidden_chars',value:'["c2"]'}],
+          expedition_tasks:['원정대 숙제','길드 기부','월드 보스'].map((name,i)=>({name,id:'a'+i,account_id:'a',reset_type:i===2?'weekly':'daily'})),
+          raid_tasks:chars.map(ch=>({id:'r'+ch.id,character_id:ch.id,name:'지평의 성당',difficulty:'3단계'})),one_time_tasks:[]});
+        clearFilters();
+      });
+      for(const width of [390,1480]){
+        await a.setViewportSize({width,height:870});
+        await a.screenshot({path:process.env.GROWTH_PREVIEW+'/growth-db'+width+'.png'});
+      }
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS: preferences migration, two clients, stale writes, viewer/test isolation, one-time undo, 1005 rows, orphan/cycle/duplicate/hidden/paused and mobile');
   }finally{await browser.close();await db.close();}

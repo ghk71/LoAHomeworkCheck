@@ -3424,3 +3424,8 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - index.html에서 스펙업 · 스킬 하단에 캐릭터·계정 일회용을 통합했다. 자동 삭제 제거, 완료 취소, 양방향 이동, 시기 목록 편집을 지원한다. 계정 공용 영역만 제거하고 데이터는 유지했다.
 - 4개 화면의 숨김·보기·필터·메모 등을 shared-settings.js와 tracker_preferences로 이관했다. 파티 작업안 저장 경로와 반복 조회를 정리했다. 관리 메뉴에 DB.html 읽기 전용 전체 조회를 추가했다.
 - tools/test-shared-settings.js: 격리된 PGlite/Edge에서 마이그레이션 재실행, 2개 클라이언트, 충돌, 뷰어/테스트 모드, 일회용 2주 경과, 1,005건 조회와 이상 상태를 검증했다. 운영 DB에 20261230_tracker_preferences.sql 직접 적용 필요.
+
+### DB 탭과 숙제 카드
+
+- 다섯 관리 화면의 최상단에 DB 탭을 추가했다. 공유 뷰어에서는 기존과 같이 관리 내비게이션을 숨긴다.
+- DB.html은 계정별 숙제와 캐릭터별 저장 항목을 카드로 모두 표시한다. 필터에서 부모가 누락되거나 연결이 잘못된 항목도 남긴다. 표 보기와 원본 조회를 유지했다. 추가 SQL 없음.
