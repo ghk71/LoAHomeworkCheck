@@ -54,6 +54,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       return r.fulfill({body:''});
     });
     const el=s=>page.locator(s),click=s=>el(s).click(),tab=m=>click('[data-mode="'+m+'"]');
+    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     await page.evaluate(()=>{
       localStorage.setItem('la_test_now',String(Date.parse('2026-11-05T10:00:00+09:00')));
@@ -65,7 +66,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       state.showInactive=false;state.hideCompleted=false;
       document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');render();
     });
-    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','스펙업 · 스킬','일회용 숙제']);
+    assert.deepEqual(await el('.mode-tab').allTextContents(),['일일 숙제','주간/월간 숙제','스펙업 · 스킬']);
     assert.equal(await el('.account-card .task-group').count(),2);
     assert.ok(await el('.account-card').evaluate(e=>e.offsetWidth===e.parentElement.clientWidth&&e.nextElementSibling.offsetTop>=e.offsetTop+e.offsetHeight));
     await click('#task-d .check');assert.equal(await el('.account-head .tag').textContent(),'1/2');
@@ -89,10 +90,10 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.equal(await el('#task-ch').count(),1);assert.equal(await el('#task-d').count(),0);
     assert.equal(await el('.account-card .task-group').count(),2);
     await click('.account-head button');assert.equal(await el('#task-reset').inputValue(),'weekly');await page.keyboard.press('Escape');
-    await tab('onetime');assert.equal(await el('#one-time-input-character-c0').count(),1);
-    await el('.one-time-head-actions .char-visibility').nth(1).click();
+    await tab('growth');assert.equal(await el('#one-time-input-character-c0').count(),1);
+    await el('.growth-owner').nth(1).click();await el('.one-time-head-actions .char-visibility').first().click();
     assert.equal(await el('#one-time-input-character-c1').count(),0);
-    assert.deepEqual(await page.evaluate(()=>['la_daily_hidden_chars','la_onetime_hidden_chars'].map(k=>JSON.parse(localStorage.getItem(k)))),[['c0'],['c1']]);
+    assert.deepEqual(await page.evaluate(()=>['la_daily_hidden_chars','la_onetime_hidden_chars'].map(k=>JSON.parse(prefs.getItem(k)))),[['c0'],['c1']]);
     await tab('daily');await click('#daily-reveal');
     assert.equal(await el(dailyToggle).textContent(),'캐릭터 표시');
     await click(dailyToggle);
@@ -237,8 +238,8 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     });
     assert.deepEqual(writes,{calls:[['characters','c0',true],['characters','c0',false]],protected:true});
     await page.reload();
-    assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[['c0'],['c1']]);
+    assert.deepEqual(await page.evaluate(()=>[[...state.hiddenDailyChars],[...state.hiddenOneTimeChars]]),[[],[]]);
     assert.deepEqual(errors,[]);
-    console.log('PASS: four homework tabs, account tiles, cycles, nested tasks, filters, hide/restore, guardian catalog, SQL constraints');
+    console.log('PASS: three homework tabs, account tiles, cycles, nested tasks, filters, hide/restore, guardian catalog, SQL constraints');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

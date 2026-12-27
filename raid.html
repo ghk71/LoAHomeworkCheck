@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared-settings.js"></script>
 <style>
 
 /* ══════════════════════════════════════════════════════
@@ -1497,7 +1498,7 @@ function setViewerAccount(id){
   localStorage.removeItem('la_viewer_ov_chars');
   viewerPendingCharId=null;
   const ids=viewerScopeCharIds(accounts,allChars,id);
-  if(ids.length)localStorage.setItem(SCH_HL_KEY,JSON.stringify(ids));
+  if(ids.length)prefs.setItem(SCH_HL_KEY,JSON.stringify(ids));
   schHighlightChars=new Set(ids);
   renderSchFilter();
   renderSchedule();
@@ -1507,7 +1508,7 @@ function changeViewerAccount(){
   localStorage.removeItem(VIEWER_ACC_KEY);
   localStorage.removeItem('la_viewer_ov_chars');
   viewerPendingCharId=null;
-  localStorage.removeItem(SCH_HL_KEY);
+  prefs.removeItem(SCH_HL_KEY);
   schHighlightChars=new Set();
   switchViewerTab('ov');
 }
@@ -1929,7 +1930,7 @@ async function deleteViewerRaidTask(taskId){
 }
 
 // ─── State ───
-let sb,accounts=[],allChars=[],raids=[],parties=[],schedules=[],overrides={},notices={},noticeComments={},noticeCommentsAvailable=true,noticeCommentsCollapsed=localStorage.getItem('la_notice_comments_collapsed')!=='0',unplacedPanelCollapsed=localStorage.getItem('la_unplaced_panel_collapsed')==='1',unplacedPreviewPartyId=null,raidTasksAll={},raidGroupSettings={},raidGroupSettingsAvailable=true;
+let sb,accounts=[],allChars=[],raids=[],parties=[],schedules=[],overrides={},notices={},noticeComments={},noticeCommentsAvailable=true,noticeCommentsCollapsed=true,unplacedPanelCollapsed=false,unplacedPreviewPartyId=null,raidTasksAll={},raidGroupSettings={},raidGroupSettingsAvailable=true;
 let selPartyId=null,selGroupName=null,weekOffset=0,partySize=4,selPresetId=null;
 let raidDiscordSentCache={};
 const SHARE_STATE_KEY='la_active_share_link';
@@ -1940,12 +1941,12 @@ if(!savedShareUsable)localStorage.removeItem(SHARE_STATE_KEY);
 let pickCtx={mode:'party',partyId:null,slotIndex:null,scheduleId:null,tempSlot:null};
 let tempPartyDraft=[];
 let ovrEditSchId=null;
-let openRaidGroups=new Set(safeJson('la_raid_open_groups',[]));
-let openRaidPresets=new Set(safeJson('la_raid_open_presets',[]));
-let showHiddenRaidList=localStorage.getItem('la_raid_show_hidden_list')==='1';
+let openRaidGroups=new Set();
+let openRaidPresets=new Set();
+let showHiddenRaidList=false;
 const WEEK_DAY_NUMS=[3,4,5,6,0,1,2];
 const DKO=['일','월','화','수','목','금','토'];
-function saveRaidOpenState(){localStorage.setItem('la_raid_open_groups',JSON.stringify([...openRaidGroups]));localStorage.setItem('la_raid_open_presets',JSON.stringify([...openRaidPresets]));}
+function saveRaidOpenState(){prefs.setItem('la_raid_open_groups',JSON.stringify([...openRaidGroups]));prefs.setItem('la_raid_open_presets',JSON.stringify([...openRaidPresets]));}
 function normalizeTempChanges(tc={}){
   const out={added:{},removed:{},_restored:!!(tc._restored??tc.restored)};
   Object.entries(tc.added||{}).forEach(([cid,info])=>{out.added[cid]={wasNew:!!(info.wasNew??info.was_new),taskId:info.taskId||info.task_id||null,hadPreset:!!(info.hadPreset??info.had_preset)};});
@@ -1980,6 +1981,14 @@ async function init(){
   }
   const cfg=getConfig();if(!cfg){window.location.href='index.html';return;}
   sb=createClient(cfg.url,cfg.key);
+  await prefs.load(sb,isViewer);
+  openRaidGroups=new Set(prefs.json('la_raid_open_groups',[]));
+  openRaidPresets=new Set(prefs.json('la_raid_open_presets',[]));
+  showHiddenRaidList=prefs.getItem('la_raid_show_hidden_list')==='1';
+  noticeCommentsCollapsed=prefs.getItem('la_notice_comments_collapsed')!=='0';
+  unplacedPanelCollapsed=prefs.getItem('la_unplaced_panel_collapsed')==='1';
+  const repo=prefs.getItem('la_icon_repo');
+  if(/^[\w.-]+\/[\w.-]+$/.test(repo))ICON_REPO=repo;
   let raidTasksData=[];
   try{
     if(!isViewer&&!isTestMode())await runRaidWeekRollover();
@@ -1999,7 +2008,12 @@ async function init(){
     const[r1,r2,r3,r4,r5,r6,r7,r8,r9]=results;
     accounts=r1.data||[];allChars=r2.data||[];raids=r3.data||[];
     parties=r4.data||[];
-    const members=r5.data||[];parties.forEach(p=>{p.members=members.filter(m=>m.party_id===p.id).sort((a,b)=>a.slot_index-b.slot_index);});
+    const memberGroups=new Map();
+    for(const member of r5.data||[]){
+      if(!memberGroups.has(member.party_id))memberGroups.set(member.party_id,[]);
+      memberGroups.get(member.party_id).push(member);
+    }
+    parties.forEach(p=>{p.members=(memberGroups.get(p.id)||[]).sort((a,b)=>a.slot_index-b.slot_index);});
     schedules=r6.data||[];
     (r7.data||[]).forEach(o=>{overrides[o.schedule_id+'_'+o.week_start_date]=normalizeOverride(o);});
     (r8.data||[]).forEach(n=>{notices[n.week_start_date]=n;});
@@ -2075,11 +2089,11 @@ function rdClean(){document.querySelectorAll('.r-drag,.r-dnd-v,.r-dnd-h,.r-dnd-d
 function getAllGroupNames(){
   const dbNames=[...new Set(raids.map(r=>r.name))];
   const settingNames=Object.values(raidGroupSettings).sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||String(a.name||'').localeCompare(String(b.name||''))).map(x=>x.name);
-  const extras=safeJson('la_raid_groups',[]).filter(n=>!dbNames.includes(n)&&!settingNames.includes(n));
+  const extras=prefs.json('la_raid_groups',[]).filter(n=>!dbNames.includes(n)&&!settingNames.includes(n));
   const all=[...settingNames,...dbNames.filter(n=>!settingNames.includes(n)),...extras];
   const hasDbOrder=new Set(settingNames.map(n=>Number(raidGroupSettings[n]?.sort_order)||0)).size>1;
   if(hasDbOrder)return all;
-  const saved=safeJson('la_raid_group_order',[]);
+  const saved=prefs.json('la_raid_group_order',[]);
   if(!saved.length)return all;
   return[...saved.filter(n=>all.includes(n)),...all.filter(n=>!saved.includes(n))];
 }
@@ -2093,13 +2107,13 @@ async function loadRaidGroupSettings(){
     return;
   }
   (data||[]).forEach(r=>{raidGroupSettings[r.name]=r;});
-  if(!isViewer){
+  if(!isViewer&&!isTestMode()){
     await migrateLegacyRaidGroupSettings();
     await migrateLegacyRaidGroupOrder();
   }
 }
 async function migrateLegacyRaidGroupOrder(){
-  const saved=safeJson('la_raid_group_order',[]);if(!saved.length)return;
+  const saved=prefs.json('la_raid_group_order',[]);if(!saved.length)return;
   const values=Object.values(raidGroupSettings),hasDbOrder=new Set(values.map(x=>Number(x.sort_order)||0)).size>1;
   if(hasDbOrder)return;
   const names=[...saved.filter(n=>values.some(x=>x.name===n)||raids.some(r=>r.name===n)),...getAllGroupNames().filter(n=>!saved.includes(n))];
@@ -2109,7 +2123,7 @@ async function migrateLegacyRaidGroupOrder(){
 }
 async function migrateLegacyRaidGroupSettings(){
   if(!raidGroupSettingsAvailable)return;
-  const names=new Set(safeJson('la_raid_groups',[]));
+  const names=new Set(prefs.json('la_raid_groups',[]));
   for(let i=0;i<localStorage.length;i++){
     const k=localStorage.key(i);
     if(k?.startsWith('la_gicon_'))names.add(k.slice('la_gicon_'.length));
@@ -2125,7 +2139,7 @@ async function migrateLegacyRaidGroupSettings(){
   if(error){console.warn('legacy raid group setting migration failed:',error.message);return;}
   (data||rows).forEach(r=>{raidGroupSettings[r.name]=r;});
   rows.forEach(r=>{localStorage.removeItem('la_gicon_'+r.name);localStorage.removeItem('la_gc_'+r.name);});
-  localStorage.removeItem('la_raid_groups');
+  prefs.removeItem('la_raid_groups');
 }
 async function saveRaidGroupSetting(name,patch){
   if(!raidGroupSettingsAvailable){toast('❗ raid_group_settings 테이블을 먼저 적용하세요');return false;}
@@ -2144,7 +2158,7 @@ function isGroupHidden(name){return raidGroupSettings[name]?.hidden===true;}
 function isPresetHidden(preset){return preset?.hidden===true;}
 function toggleHiddenRaidList(){
   showHiddenRaidList=!showHiddenRaidList;
-  localStorage.setItem('la_raid_show_hidden_list',showHiddenRaidList?'1':'0');
+  prefs.setItem('la_raid_show_hidden_list',showHiddenRaidList?'1':'0');
   renderPresetList();
 }
 async function toggleRaidGroupHidden(name,hidden){
@@ -2235,7 +2249,7 @@ async function rdDropGroup(e,destIdx){
   names.forEach((name,i)=>{raidGroupSettings[name]={...(raidGroupSettings[name]||{name}),sort_order:i};});renderPresetList();
   const {error}=await sb.rpc('save_raid_group_order_atomic',{p_names:names});
   if(error){before.forEach((name,i)=>{raidGroupSettings[name]={...(raidGroupSettings[name]||{name}),sort_order:i};});renderPresetList();toast('❗ 레이드 순서 저장 실패: '+error.message);console.error(error);return;}
-  localStorage.setItem('la_raid_group_order',JSON.stringify(names));
+  prefs.setItem('la_raid_group_order',JSON.stringify(names));
 }
 async function rdDropDiff(e,gname,destIdx){
   e.preventDefault();e.stopPropagation();rdClean();
@@ -2746,16 +2760,15 @@ async function submitRaidName(){
   if(oldName){
     raids.filter(r=>r.name===oldName).forEach(r=>{r.name=name;});
     if(oldName!==name)delete raidGroupSettings[oldName];
-    // localStorage 그룹 이름도 업데이트
-    const extras=safeJson('la_raid_groups',[]);
-    const idx=extras.indexOf(oldName);if(idx>=0)extras[idx]=name;localStorage.setItem('la_raid_groups',JSON.stringify(extras));
+    const extras=prefs.json('la_raid_groups',[]);
+    const idx=extras.indexOf(oldName);if(idx>=0)extras[idx]=name;prefs.setItem('la_raid_groups',JSON.stringify(extras));
     if(selGroupName===oldName)selGroupName=name;
     if(openRaidGroups.has(oldName)){openRaidGroups.delete(oldName);openRaidGroups.add(name);saveRaidOpenState();}
     toast('✅ 이름 변경됨');
   } else {
     // 추가: 빈 그룹도 raid_group_settings DB 테이블에 저장
-    const extras=safeJson('la_raid_groups',[]);
-    if(extras.includes(name))localStorage.setItem('la_raid_groups',JSON.stringify(extras.filter(n=>n!==name)));
+    const extras=prefs.json('la_raid_groups',[]);
+    if(extras.includes(name))prefs.setItem('la_raid_groups',JSON.stringify(extras.filter(n=>n!==name)));
     selGroupName=name;openRaidGroups.add(name);saveRaidOpenState();toast('✅ 레이드 추가됨');
   }
   closeModal('modal-raid-name');renderPresetList();
@@ -2770,8 +2783,8 @@ async function deleteGroup(groupName){
   parties=parties.filter(p=>!presetIds.has(p.preset_id));
   schedules=schedules.filter(s=>!partyIds.has(s.party_id));
   raids=raids.filter(r=>r.name!==groupName);
-  const extras=safeJson('la_raid_groups',[]).filter(n=>n!==groupName);
-  localStorage.setItem('la_raid_groups',JSON.stringify(extras));
+  const extras=prefs.json('la_raid_groups',[]).filter(n=>n!==groupName);
+  prefs.setItem('la_raid_groups',JSON.stringify(extras));
   delete raidGroupSettings[groupName];
   openRaidGroups.delete(groupName);
   gPresets.forEach(r=>openRaidPresets.delete(r.id));
@@ -2831,8 +2844,8 @@ async function submitDifficulty(){
     if(current)Object.assign(current,data||rec);toast('✅ 수정됨');
   }else{
     raids.push(data);selPresetId=data.id;
-    const extras=safeJson('la_raid_groups',[]).filter(n=>n!==groupName);
-    localStorage.setItem('la_raid_groups',JSON.stringify(extras));
+    const extras=prefs.json('la_raid_groups',[]).filter(n=>n!==groupName);
+    prefs.setItem('la_raid_groups',JSON.stringify(extras));
     toast('✅ 난이도 추가됨');
   }
   closeModal('modal-difficulty');renderPresetList();renderSchedule();
@@ -2906,26 +2919,26 @@ function getCharsInWeekSchedules(){
 }
 
 function saveSchFilter(){
-  if(schFilterChars===null){localStorage.removeItem(SCH_FILTER_KEY);return;}
-  localStorage.setItem(SCH_FILTER_KEY,JSON.stringify([...schFilterChars]));
+  if(schFilterChars===null){prefs.removeItem(SCH_FILTER_KEY);return;}
+  prefs.setItem(SCH_FILTER_KEY,JSON.stringify([...schFilterChars]));
 }
 
 function initSchFilter(){
   // 기존 필터 상태 로드 (호환성 유지)
   const filterChars=filterVisibleChars(allChars,accounts);
   const allCharIds=new Set(filterChars.map(c=>c.id));
-  const savedIds=safeJson(SCH_FILTER_KEY,null);
+  const savedIds=prefs.json(SCH_FILTER_KEY,null);
   schFilterChars=Array.isArray(savedIds)?new Set(savedIds.filter(id=>allCharIds.has(id))):null;
   if(schFilterChars&&!schFilterChars.size)schFilterChars=null;
   // 하이라이트 상태 로드
-  const hlIds=safeJson(SCH_HL_KEY,null);
+  const hlIds=prefs.json(SCH_HL_KEY,null);
   const viewerAcc=isViewer?viewerSelectedAccount(accounts):null;
   if(viewerAcc){
     const allowed=viewerScopeCharIds(accounts,allChars,viewerAcc.id);
     if(Array.isArray(hlIds))schHighlightChars=new Set(hlIds.filter(id=>allowed.includes(id)));
     else schHighlightChars=new Set(allowed);
     if(!schHighlightChars.size)schHighlightChars=new Set(allowed);
-    localStorage.setItem(SCH_HL_KEY,JSON.stringify([...schHighlightChars]));
+    prefs.setItem(SCH_HL_KEY,JSON.stringify([...schHighlightChars]));
   } else if(Array.isArray(hlIds))schHighlightChars=new Set(hlIds.filter(id=>allCharIds.has(id)));
   else schHighlightChars=new Set();
   renderSchFilter();
@@ -2984,7 +2997,7 @@ function renderSchFilter(){
   const cnt=document.getElementById('sch-fb-count');if(cnt)cnt.textContent=hlCount?`${hlCount}명 강조`:'없음';
   document.getElementById('sch-fb-toggle').textContent=schFilterOpen?'▲':'▼';
 }
-function saveHL(){localStorage.setItem(SCH_HL_KEY,JSON.stringify([...schHighlightChars]));}
+function saveHL(){prefs.setItem(SCH_HL_KEY,JSON.stringify([...schHighlightChars]));}
 function toggleHLChar(id){if(schHighlightChars.has(id))schHighlightChars.delete(id);else schHighlightChars.add(id);saveHL();renderSchFilter();renderSchedule();}
 function toggleHLGroup(ids){const allOn=ids.every(id=>schHighlightChars.has(id));ids.forEach(id=>{if(allOn)schHighlightChars.delete(id);else schHighlightChars.add(id);});saveHL();renderSchFilter();renderSchedule();}
 
@@ -3018,20 +3031,20 @@ function schPassesFilter(s,wk){
 // stored as: la_day_groups_perm (permanent), la_day_groups_WEEKKEY (week override)
 function getDayGroups(){
   const wk=getWeekKey(weekOffset);
-  const perm=safeJson('la_day_groups_perm',[]);
-  const override=safeJson('la_day_groups_'+wk,null);
+  const perm=prefs.json('la_day_groups_perm',[]);
+  const override=prefs.json('la_day_groups_'+wk,null);
   return override!==null?override:perm; // week override replaces permanent
 }
 function setDayGroups(groups,permanent){
   const wk=getWeekKey(weekOffset);
   if(permanent){
-    localStorage.setItem('la_day_groups_perm',JSON.stringify(groups));
-    localStorage.removeItem('la_day_groups_'+wk); // clear any week override
+    prefs.setItem('la_day_groups_perm',JSON.stringify(groups));
+    prefs.removeItem('la_day_groups_'+wk); // clear any week override
   } else {
-    const perm=safeJson('la_day_groups_perm',[]);
+    const perm=prefs.json('la_day_groups_perm',[]);
     const same=JSON.stringify(groups)===JSON.stringify(perm);
-    if(same)localStorage.removeItem('la_day_groups_'+wk);
-    else localStorage.setItem('la_day_groups_'+wk,JSON.stringify(groups));
+    if(same)prefs.removeItem('la_day_groups_'+wk);
+    else prefs.setItem('la_day_groups_'+wk,JSON.stringify(groups));
   }
 }
 function buildDaySlots(){
@@ -3075,10 +3088,10 @@ function openDayGroupModal(i){
   if(inGroup){
     const [a,b]=inGroup;
     const nameA=DKO[WEEK_DAY_NUMS[a]],nameB=DKO[WEEK_DAY_NUMS[b]];
-    const perm=safeJson('la_day_groups_perm',[]);
+    const perm=prefs.json('la_day_groups_perm',[]);
     const isPerm=perm.some(([pa,pb])=>pa===a&&pb===b);
     const wk=getWeekKey(weekOffset);
-    const wkOvr=localStorage.getItem('la_day_groups_'+wk);
+    const wkOvr=prefs.getItem('la_day_groups_'+wk);
     msg=`"${nameA}+${nameB}" 묶음을 해제하시겠습니까?\n\n이번 주만 해제 / 매주 해제`;
     const choice=confirm(`"${nameA}+${nameB}" 묶음을 해제합니다.\n\n[확인] = 매주 해제 (영구)\n[취소] = 취소`);
     if(!choice)return;
@@ -3262,7 +3275,7 @@ function unplacedPartiesForWeek(){
 }
 function toggleUnplacedPanel(){
   unplacedPanelCollapsed=!unplacedPanelCollapsed;
-  localStorage.setItem('la_unplaced_panel_collapsed',unplacedPanelCollapsed?'1':'0');
+  prefs.setItem('la_unplaced_panel_collapsed',unplacedPanelCollapsed?'1':'0');
   renderUnplacedPanel();
 }
 function unplacedMemberRows(p){
@@ -3900,7 +3913,7 @@ function renderNoticeComments(){
 }
 function toggleNoticeComments(){
   noticeCommentsCollapsed=!noticeCommentsCollapsed;
-  localStorage.setItem('la_notice_comments_collapsed',noticeCommentsCollapsed?'1':'0');
+  prefs.setItem('la_notice_comments_collapsed',noticeCommentsCollapsed?'1':'0');
   renderNoticeComments();
 }
 async function submitNoticeComment(){
@@ -4273,9 +4286,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 // ─── Color helpers ───
 
 // ─── Image Picker (shared) ───
-const ICON_REPO=localStorage.getItem('la_icon_repo')||'ghk71/LoAHomeworkCheck';
-const ICON_RAW=`https://raw.githubusercontent.com/${ICON_REPO}/main/`;
-const ICON_API=`https://api.github.com/repos/${ICON_REPO}/contents/`;
+let ICON_REPO='ghk71/LoAHomeworkCheck';
+const ICON_RAW=()=>`https://raw.githubusercontent.com/${ICON_REPO}/main/`;
+const ICON_API=()=>`https://api.github.com/repos/${ICON_REPO}/contents/`;
 let _pickerCb=null;
 function iconImg(url,cls='entity-icon'){return url?`<img class="${cls}" src="${url}" onerror="this.style.display='none'">`:'';}
 
@@ -4290,7 +4303,7 @@ async function loadPickerDir(path){
   let items;
   try{const c=sessionStorage.getItem(cKey);if(c)items=JSON.parse(c);}catch{}
   if(!items){
-    const r=await fetch(ICON_API+path);
+    const r=await fetch(ICON_API()+path);
     if(!r.ok){document.getElementById('picker-content').innerHTML='<div class="pick-empty">폴더를 불러올 수 없습니다<br><small>images/ 폴더가 repo에 있는지 확인하세요</small></div>';return;}
     items=await r.json();
     try{sessionStorage.setItem(cKey,JSON.stringify(items));}catch{}
@@ -4305,7 +4318,7 @@ async function loadPickerDir(path){
   // Content
   let html='';
   if(dirs.length){html+=dirs.map(d=>`<div class="pick-folder" onclick="loadPickerDir('${path}${d.name}/')">📁 ${d.name}</div>`).join('');}
-  if(imgs.length){html+=`<div class="pick-imgs">${imgs.map(f=>{const url=ICON_RAW+f.path;return`<div class="pick-img-wrap" title="${f.name}" onclick="selectPickerImg('${url}')"><img src="${url}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`;}).join('')}</div>`;}
+  if(imgs.length){html+=`<div class="pick-imgs">${imgs.map(f=>{const url=ICON_RAW()+f.path;return`<div class="pick-img-wrap" title="${f.name}" onclick="selectPickerImg('${url}')"><img src="${url}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`;}).join('')}</div>`;}
   if(!dirs.length&&!imgs.length)html='<div class="pick-empty">이미지가 없습니다</div>';
   document.getElementById('picker-content').innerHTML=html;
 }

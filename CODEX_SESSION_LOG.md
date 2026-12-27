@@ -3418,3 +3418,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - 일회용 숙제를 유지하고 바로 왼쪽에 계정 공용·캐릭터별 스펙업 체크와 스킬 노트를 추가했다. 캐릭터 심볼의 기존 세팅과 연동하고 테스트 모드의 새 탭 변경은 별도 메모리에 보관한다.
 - 로컬 PGlite 및 Edge에서 test-growth-notes, test-character-skill-settings, test-account-panels-and-records, test-toolbar-and-party-sync 검증. 운영 DB에는 20261229_growth_notes.sql을 직접 실행해야 한다.
+
+### 일회용 통합, 공용 설정 및 DB 조회
+
+- index.html에서 스펙업 · 스킬 하단에 캐릭터·계정 일회용을 통합했다. 자동 삭제 제거, 완료 취소, 양방향 이동, 시기 목록 편집을 지원한다. 계정 공용 영역만 제거하고 데이터는 유지했다.
+- 4개 화면의 숨김·보기·필터·메모 등을 shared-settings.js와 tracker_preferences로 이관했다. 파티 작업안 저장 경로와 반복 조회를 정리했다. 관리 메뉴에 DB.html 읽기 전용 전체 조회를 추가했다.
+- tools/test-shared-settings.js: 격리된 PGlite/Edge에서 마이그레이션 재실행, 2개 클라이언트, 충돌, 뷰어/테스트 모드, 일회용 2주 경과, 1,005건 조회와 이상 상태를 검증했다. 운영 DB에 20261230_tracker_preferences.sql 직접 적용 필요.

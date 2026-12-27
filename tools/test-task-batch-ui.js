@@ -22,6 +22,7 @@ for(const name of ['index','raid','overview','party_generation']){
       if(route.request().url().includes('supabase.min.js'))return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
       return route.fulfill({body:''});
     });
+    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     await page.evaluate(()=>{
       localStorage.setItem('la_test_now',String(Date.parse('2026-10-08T12:00:00+09:00')));

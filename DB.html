@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DB 숙제 조회 | 로아 숙제</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101419;color:#e9eff6;font:14px/1.5 system-ui,sans-serif;color-scheme:dark}
+main{max-width:1560px;margin:auto;padding:20px}
+header,nav,footer,.filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}header a{margin-right:auto}
+button,input,select,a{background:#1c222a;border:1px solid #384350;color:inherit;font:inherit;padding:7px 12px;text-decoration:none;border-radius:6px;min-width:0;max-width:100%}
+button,a,select{cursor:pointer}
+button:hover,a:hover{border-color:#63e7ed}
+button:disabled{opacity:.45;cursor:default}
+header span{color:#87d5ae}
+nav{margin:22px 0 12px}
+nav button{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}
+nav b{font-size:18px}
+nav [aria-pressed=true]{color:#78e8ff;border-color:#3999a9;background:#132f38}
+input{flex:1 1 260px}
+#status{color:#aabacc}
+#status.error{color:#ffb291}
+.list{max-height:65dvh;overflow:auto;border:1px solid #313c49;border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;background:#171c23}
+td,th{padding:10px 12px;white-space:nowrap;border-bottom:1px solid #2a3441}
+th{position:sticky;top:0;background:#222b36;color:#b4c6db;font-size:13px}
+td:first-child{white-space:normal;min-width:175px;max-width:390px;overflow-wrap:anywhere}
+td button{border:0;padding:0;text-align:left;background:none;color:#94e3fa;font-weight:700;overflow-wrap:anywhere}
+td button:hover{text-decoration:underline}
+small{display:block;color:#99a9bb}
+tbody tr:hover{background:#202a34}
+.tag{font-size:12px;border-radius:4px;padding:3px 6px;background:#293240;color:#c6d3e6;margin-right:4px}
+.warn{color:#ffca88;background:#3b2c20}
+footer{justify-content:center;margin:12px}
+dialog{width:min(700px,95vw);background:#191f27;border:1px solid #39475b;border-radius:8px;color:inherit}
+dialog::backdrop{background:#0009}
+dialog header{justify-content:space-between}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd6e6}
+@media(max-width:600px){main{padding:10px}h1{font-size:16px}button,select,a{padding:6px 8px}nav{gap:5px}nav b{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+  <header><a href="index.html">숙제로 돌아가기</a><h1>DB 숙제 조회</h1><span>읽기 전용</span><button id="reload">다시 조회</button></header>
+  <nav id="types" aria-label="숙제 종류"></nav>
+  <div class="filters">
+    <input type="search" id="q" aria-label="숙제 검색" placeholder="숙제명, 계정, 캐릭터, ID, 복제 그룹 검색">
+    <select id="account" aria-label="계정"><option value="">모든 계정</option></select>
+    <select id="flag" aria-label="상태">
+      <option value="">모든 상태</option><option>구조 오류</option><option>중복 의심</option><option>숨김</option>
+      <option>일시중지</option><option>복제 그룹</option><option>하위 숙제</option><option>완료 기록</option><option>기존 공용</option><option>다른 주차</option>
+    </select>
+    <button id="clear">필터 초기화</button>
+  </div>
+  <p id="status" role="status"></p>
+  <div class="list">
+    <table>
+      <thead><tr><th>숙제 / ID</th><th>종류</th><th>계정</th><th>캐릭터</th><th>상위 숙제</th><th>저장 상태</th><th>복제 그룹</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+  </div>
+  <footer><button id="prev">이전</button><span id="pages"></span><button id="next">다음</button></footer>
+</main>
+<dialog id="detail"><header><b id="source"></b><button onclick="this.closest('dialog').close()">닫기</button></header><pre></pre></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const types={all:'전체',tasks:'캐릭터',expedition_tasks:'계정',raid_tasks:'레이드',one_time_tasks:'일회용',growth_items:'스펙업',guardian_frontier:'가디언'};
+const columns={accounts:'id,name,growth_items',characters:'id,name,account_id,show_raid_tasks,growth_items,guardian_frontier,show_guardian_frontier',
+  tasks:'*',expedition_tasks:'*',raid_tasks:'*',one_time_tasks:'*',tracker_preferences:'key,value'};
+const hiddenKeys=['la_hidden_accs','la_daily_hidden_chars','la_onetime_hidden_chars'];
+const pageSize=80;
+let records=[],filtered=[],type='all',page=0,loading=false;
+async function readAll(client,table){
+  const key=table==='tracker_preferences'?'key':'id',rows=[],seen=new Set();
+  let total;
+  do{
+    let query=client.from(table).select(columns[table],{count:'exact'}).order(key);
+    if(key==='key')query=query.in('key',hiddenKeys);
+    const {data,error,count}=await query.range(rows.length,rows.length+499);
+    if(error)throw new Error(table+': '+error.message);
+    if(!Number.isInteger(count)||total!==undefined&&total!==count||!data.length&&rows.length<count)
+      throw new Error(table+' 조회 중 건수가 바뀌었습니다. 다시 조회해주세요.');
+    total=count;
+    for(const row of data){
+      if(seen.has(row[key]))throw new Error(table+' 중복 응답. 다시 조회해주세요.');
+      seen.add(row[key]);rows.push(row);
+    }
+  }while(rows.length<total);
+  return rows;
+}
+function inspect(db){
+  const byId=list=>new Map(list.map(row=>[row.id,row]));
+  const accounts=byId(db.accounts),characters=byId(db.characters);
+  const settings=new Map(db.tracker_preferences.map(r=>[r.key,r.value]));
+  const [hiddenAcc,hiddenDaily,hiddenOnce]=hiddenKeys.map(k=>new Set(JSON.parse(settings.get(k)||'[]')));
+  const rows=[],matches=new Map();
+  const day=new Date(Date.now()+3*3600000);
+  day.setUTCDate(day.getUTCDate()-(day.getUTCDay()+4)%7);
+  const week=day.toISOString().slice(0,10);
+  function append(table,t,scope,id,parents){
+    const ch=scope==='character'?characters.get(id):null;
+    const acc=accounts.get(scope==='account'?id:ch?.account_id);
+    const tags=[],issues=[];
+    if(!['character','account'].includes(scope)||!acc||scope!=='account'&&!ch)issues.push('소유자 없음');
+    const parent=parents?.get(t.parent_id);
+    const path=new Set([t.id]);
+    let node=t,paused=t.is_paused,cycle=t.reset_type;
+    while(node.parent_id){
+      node=parents?.get(node.parent_id);
+      if(!node){issues.push('상위 없음');break;}
+      if(path.has(node.id)){issues.push('상위 순환');break;}
+      if((node.account_id||node.character_id)!==id){issues.push('상위 소유자 불일치');break;}
+      path.add(node.id);
+      if(node.is_paused)paused=true;
+      cycle=node.reset_type;
+    }
+    if(issues.length)tags.push('구조 오류');
+    if(hiddenAcc.has(acc?.id)||table==='tasks'&&cycle==='daily'&&hiddenDaily.has(ch?.id)
+      ||table==='one_time_tasks'&&hiddenOnce.has(ch?.id)||table==='raid_tasks'&&ch?.show_raid_tasks===false
+      ||table==='guardian_frontier'&&ch?.show_guardian_frontier===false)tags.push('숨김');
+    if(t.temp_week_start_date&&t.temp_week_start_date!==week)tags.push('다른 주차');
+    if(paused)tags.push('일시중지');
+    if(t.is_completed||t.completedAt)tags.push('완료 기록');
+    if(t.parent_id)tags.push('하위 숙제');
+    if(t.clone_group_id)tags.push('복제 그룹');
+    if(table==='growth_items'&&!ch)tags.push('기존 공용');
+    const name=[t.name,t.difficulty].filter(Boolean).join(' ')||'(이름 없음)';
+    const signature=JSON.stringify([table,scope,id,t.parent_id,name.trim().toLowerCase(),t.reset_type||t.period,t.reset_day,t.activate_day,t.active_days,t.active_dates]);
+    const first=matches.get(signature);
+    if(first){
+      if(!first.tags.includes('중복 의심'))first.tags.push('중복 의심');
+      tags.push('중복 의심');
+    }
+    const row={t,table,scope,id,name,ch,acc,parent,tags,issues,
+      text:[name,id,acc?.name,acc?.id,ch?.name,t.id,t.clone_group_id,t.parent_id,parent?.name,t.preset_id].join(' ').toLowerCase()};
+    matches.set(signature,row);rows.push(row);
+  }
+  for(const table of ['tasks','expedition_tasks','raid_tasks','one_time_tasks']){
+    const parents=byId(db[table]);
+    for(const t of db[table])append(table,t,table==='one_time_tasks'?t.owner_type:table==='expedition_tasks'?'account':'character',
+      t.owner_id||t.account_id||t.character_id,parents);
+  }
+  for(const [scope,list] of [['character',db.characters],['account',db.accounts]]){
+    for(const owner of list)for(const item of owner.growth_items||[])append('growth_items',item,scope,owner.id);
+  }
+  for(const ch of db.characters){
+    const saved=ch.guardian_frontier;
+    if(saved&&Object.keys(saved).length)append('guardian_frontier',{name:'가디언 프론티어',id:ch.id,...saved},'character',ch.id);
+  }
+  return rows;
+}
+function filter(){
+  const term=$('q').value.trim().toLowerCase(),account=$('account').value,flag=$('flag').value;
+  const counts=Object.fromEntries(Object.keys(types).map(t=>[t,0]));
+  filtered=records.filter(row=>{
+    if(account&&row.acc?.id!==account||flag&&!row.tags.includes(flag)||!row.text.includes(term))return false;
+    counts.all++;counts[row.table]++;
+    return type==='all'||row.table===type;
+  });
+  $('types').innerHTML=Object.keys(types).map(t=>`<button data-type="${t}" aria-pressed="${t===type}">${types[t]} <b>${counts[t]}</b></button>`).join('');
+  $('status').textContent=filtered.length+' / '+records.length+'건 · 저장된 행 기준 · 중복 의심은 같은 대상, 상위 숙제, 이름 및 주기 기준';
+  showPage(0);
+}
+function showPage(index){
+  const last=Math.max(0,Math.ceil(filtered.length/pageSize)-1);
+  page=Math.min(last,Math.max(0,index));
+  $('prev').disabled=!page;$('next').disabled=page===last;
+  $('pages').textContent=(page+1)+' / '+(last+1);
+  const start=page*pageSize;
+  $('list').innerHTML=filtered.slice(start,start+pageSize).map(({t,table,acc,ch,name,parent,issues,tags},i)=>`
+    <tr><td><button data-index="${start+i}">${esc(name)}</button><small>${esc(t.id)}</small></td>
+    <td>${types[table]}<small>${esc(t.reset_type||t.period||'')}</small></td>
+    <td>${esc(acc?.name||'미확인')}</td><td>${esc(ch?.name||'·')}</td><td>${esc(parent?.name||'·')}</td>
+    <td>${tags.map(tag=>`<span class="tag ${['중복 의심','구조 오류'].includes(tag)?'warn':''}">${tag}</span>`).join('')||'·'}<small>${issues.join(', ')}</small></td>
+    <td>${t.clone_group_id?`<button data-group="${start+i}" title="복제 그룹 전체 조회">${esc(t.clone_group_id.slice(0,8))}</button>`:'·'}</td></tr>`).join('')||'<tr><td colspan="7">조회 결과가 없습니다.</td></tr>';
+  document.querySelector('.list').scrollTop=0;
+}
+function clearFilters(term=''){
+  type='all';$('q').value=term;$('flag').value='';$('account').value='';
+  filter();
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.group)return clearFilters(filtered[b.dataset.group].t.clone_group_id);
+  const row=filtered[b.dataset.index];
+  $('source').textContent=row.table==='growth_items'?(row.ch?'characters':'accounts')+'.growth_items':row.table==='guardian_frontier'?'characters.guardian_frontier':row.table;
+  $('detail').querySelector('pre').textContent=JSON.stringify({owner_id:row.id,...row.t},null,2);
+  $('detail').showModal();
+};
+$('types').onclick=e=>{const b=e.target.closest('button');if(b){type=b.dataset.type;filter();}};
+$('prev').onclick=()=>showPage(page-1);
+$('next').onclick=()=>showPage(page+1);
+$('clear').onclick=()=>clearFilters();
+$('q').oninput=filter;
+$('account').onchange=$('flag').onchange=filter;
+$('reload').onclick=refresh;
+async function refresh(){
+  if(loading)return;
+  loading=true;
+  document.querySelectorAll('.filters > *,#reload').forEach(el=>el.disabled=true);
+  $('types').replaceChildren();$('status').className='';$('status').textContent='전체 숙제 조회 중…';
+  records=[];filtered=[];showPage(0);
+  try{
+    const url=localStorage.getItem('la_url'),key=localStorage.getItem('la_key');
+    if(!url||!key)throw new Error('숙제 화면에서 Supabase 연결을 먼저 설정해주세요.');
+    const client=supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const db=Object.fromEntries(await Promise.all(Object.keys(columns).map(async table=>[table,await readAll(client,table)])));
+    records=inspect(db);
+    const prev=$('account').value;
+    $('account').replaceChildren(new Option('모든 계정',''),...db.accounts.map(a=>new Option(a.name,a.id)));
+    $('account').value=prev;
+    document.querySelectorAll('.filters > *').forEach(el=>el.disabled=false);
+    filter();
+  }catch(e){
+    $('status').className='error';$('status').textContent='전체 조회 실패: '+e.message;
+  }finally{loading=false;$('reload').disabled=false;}
+}
+refresh();
+</script>
+</body>
+</html>

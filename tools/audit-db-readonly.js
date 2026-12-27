@@ -60,7 +60,7 @@ async function main(){
   const script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).find(s=>s.includes('function renderTaskGroups'));
   const marker="document.querySelectorAll('.overlay').forEach";
   if(!script?.includes(marker))throw new Error('Could not isolate renderer; review audit script');
-  const context=vm.createContext({console,window:{addEventListener:()=>{}},supabase:{createClient:()=>{throw new Error('Audit cannot create DB clients');}},localStorage:{getItem:()=>null},snapshot,Date,Map,Set,Intl,URL,structuredClone,crypto:require('node:crypto').webcrypto});
+  const context=vm.createContext({console,document:{addEventListener:()=>{}},window:{addEventListener:()=>{}},supabase:{createClient:()=>{throw new Error('Audit cannot create DB clients');}},localStorage:{getItem:()=>null},snapshot,Date,Map,Set,Intl,URL,structuredClone,crypto:require('node:crypto').webcrypto});
   vm.runInContext(script.slice(0,script.indexOf(marker)),context,{timeout:10000});
   vm.runInContext(`
     state.accounts=snapshot.accounts;state.chars=snapshot.characters;state.hideCompleted=false;state.showInactive=true;
@@ -107,8 +107,7 @@ async function main(){
   for(const row of snapshot.one_time_tasks||[]){
     const valid=row.owner_type==='character'?chars.has(row.owner_id):row.owner_type==='account'&&accounts.has(row.owner_id);
     if(!valid)item('one_time_tasks',row,'소유자 없음 또는 소유 유형 오류','structural_missing');
-    else if(row.is_completed&&row.completed_at&&row.completed_at<=dayBoundary)item('one_time_tasks',row,'완료 후 일일 초기화 경과: 기존 자동 정리 대상','expired_onetime');
-    else if(row.is_completed)item('one_time_tasks',row,'완료로 숨김 (다음 초기화까지 보관)','conditional_hidden');
+    else if(row.is_completed)item('one_time_tasks',row,'완료로 숨김 (직접 삭제 전까지 보관)','conditional_hidden');
   }
   for(const table of ['raid_tasks','currencies','custom_popups'])for(const row of snapshot[table]||[]){
     const ch=chars.get(row.character_id);
@@ -122,11 +121,11 @@ async function main(){
   const summaries={};
   for(const issue of issues){const key=issue.category+'/'+issue.table;summaries[key]=(summaries[key]||0)+1;}
   const report={at:now.toISOString(),project:new URL(base).host,method:'GET only; exact-count paginated queries',counts,visibility,week,dayBoundary,summaries,issues,errors,
-    caveats:['브라우저의 localStorage 숨김/필터/접힘 상태는 조회하지 않음','일시중지/완료/비활성/섹션 숨김/다른 주차는 불필요 데이터로 단정하지 않음','여러 GET 요청이므로 동일 시점의 트랜잭션 스냅샷은 아님','백업/요청 기록/공유링크/전송 기록은 화면에 없더라도 내부에서 사용될 수 있음','DB 전체 스키마가 아닌 현재 schema.sql의 관련 테이블을 공개 키 접근 범위에서 점검']};
+    caveats:['공유 숨김 설정은 DB.html에서 별도 확인','일시중지/완료/비활성/섹션 숨김/다른 주차는 불필요 데이터로 단정하지 않음','여러 GET 요청이므로 동일 시점의 트랜잭션 스냅샷은 아님','백업/요청 기록/공유링크/전송 기록은 화면에 없더라도 내부에서 사용될 수 있음','DB 전체 스키마가 아닌 현재 schema.sql의 관련 테이블을 공개 키 접근 범위에서 점검']};
   const output=fs.mkdtempSync(path.join(os.tmpdir(),'loa-db-audit-'));
   fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2),'utf8');
   fs.writeFileSync(path.join(output,'snapshot.json'),JSON.stringify(snapshot,null,2),'utf8');
-  const lines=['# DB 읽기 전용 점검', '', '- 기준: '+report.at,'- DB 변경/삭제: 없음','- 보고서: report.json','- 조회 결과 사본(완전한 DB 백업 아님): snapshot.json','', '## 테이블 건수','',...Object.entries(counts).map(([t,n])=>'- '+t+': '+n),'','## 표시 점검','',...Object.entries(visibility).map(([t,v])=>'- '+t+': '+JSON.stringify(v)),'','## 분류','',...Object.entries(summaries).map(([k,v])=>'- '+k+': '+v),'','## 주의','',...report.caveats.map(c=>'- '+c),'',...errors.map(e=>'- 조회 오류: '+e),'','## 구조상 누락 / 폐기 기능 / 만료 일회용','',...issues.filter(i=>['structural_missing','unexplained_missing','retired_feature','expired_onetime'].includes(i.category)).map(i=>`- ${i.table} | ${i.account||'-'} / ${i.character||'-'} | ${i.name||'-'} | ${i.reason} | ${i.id}`)];
+  const lines=['# DB 읽기 전용 점검', '', '- 기준: '+report.at,'- DB 변경/삭제: 없음','- 보고서: report.json','- 조회 결과 사본(완전한 DB 백업 아님): snapshot.json','', '## 테이블 건수','',...Object.entries(counts).map(([t,n])=>'- '+t+': '+n),'','## 표시 점검','',...Object.entries(visibility).map(([t,v])=>'- '+t+': '+JSON.stringify(v)),'','## 분류','',...Object.entries(summaries).map(([k,v])=>'- '+k+': '+v),'','## 주의','',...report.caveats.map(c=>'- '+c),'',...errors.map(e=>'- 조회 오류: '+e),'','## 구조상 누락 / 폐기 기능','',...issues.filter(i=>['structural_missing','unexplained_missing','retired_feature'].includes(i.category)).map(i=>`- ${i.table} | ${i.account||'-'} / ${i.character||'-'} | ${i.name||'-'} | ${i.reason} | ${i.id}`)];
   fs.writeFileSync(path.join(output,'report.md'),lines.join('\n')+'\n','utf8');
   console.log(JSON.stringify({output,counts,visibility,summaries,errors},null,2));
 }

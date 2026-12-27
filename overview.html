@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared-settings.js"></script>
 <style>
 
 /* ══════════════════════════════════════════════════════
@@ -764,15 +765,14 @@ body::before{background:none;}
 <script>
 const{createClient}=supabase;
 function getConfig(){const u=localStorage.getItem('la_url'),k=localStorage.getItem('la_key');return u&&k?{url:u,key:k}:null;}
-function safeJson(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback;}catch(e){console.warn('localStorage JSON parse failed:',key,e);return fallback;}}
 
 let sb,accounts=[],characters=[],raidTasks=[],raidTasksByChar=new Map(),tempRaidTaskIds=new Set(),tempRemovedRaidTaskIds=new Set(),tempRemovedPresetByTask={},raidGroupSettings={},raidGroupSettingsAvailable=true,raidToggleBusy=new Set();
 let weekOffset=0;
-let collapsedAccs=new Set(safeJson('la_ov_collapsed',[]));
+let collapsedAccs=new Set();
 let selectedChars=new Set(); // selected character ids for filter
 let filterOpen=false;
-let incompleteOnly=localStorage.getItem('la_ov_incomplete_only')==='1';
-let tempStatusFilter=localStorage.getItem('la_ov_temp_filter')||'all';
+let incompleteOnly=false;
+let tempStatusFilter='all';
 
 const DAYS=['일','월','화','수','목','금','토'];
 function raidTaskAppliesToSelectedWeek(t){const wk=getWeekKey(weekOffset);return !!t&&(!t.temp_week_start_date||t.temp_week_start_date===wk);}
@@ -796,6 +796,12 @@ function getRaidTasksForChar(charId){return raidTasksByChar.get(charId)||[];}
 async function init(){
   const cfg=getConfig();if(!cfg){window.location.href='index.html';return;}
   sb=createClient(cfg.url,cfg.key);
+  await prefs.load(sb);
+  collapsedAccs=new Set(prefs.json('la_ov_collapsed',[]));
+  incompleteOnly=prefs.getItem('la_ov_incomplete_only')==='1';
+  tempStatusFilter=prefs.getItem('la_ov_temp_filter')||'all';
+  const repo=prefs.getItem('la_icon_repo');
+  if(/^[\w.-]+\/[\w.-]+$/.test(repo))ICON_REPO=repo;
   try{if(!isTestMode())await runRaidWeekRollover();await loadAll();}
   catch(error){console.error(error);toast('❗ 레이드 현황 로딩 실패: '+(error.message||error));}
 }
@@ -857,7 +863,7 @@ async function loadAll(){
   // Init filter: all chars with raids selected by default
   const charsWithRaids=charsWithRaidTasks();
   const raidCharIds=new Set(charsWithRaids.map(c=>c.id));
-  const savedIds=safeJson('la_ov_sel_chars',null);
+  const savedIds=prefs.json('la_ov_sel_chars',null);
   selectedChars=new Set(Array.isArray(savedIds)?savedIds.filter(id=>raidCharIds.has(id)):[...raidCharIds]);
   if(!selectedChars.size)selectedChars=new Set(raidCharIds);
   await autoReset();
@@ -983,7 +989,7 @@ async function markPartyLinkedRaidTasks(){
 }
 
 // ─── Filter ───
-function saveFilter(){localStorage.setItem('la_ov_sel_chars',JSON.stringify([...selectedChars]));}
+function saveFilter(){prefs.setItem('la_ov_sel_chars',JSON.stringify([...selectedChars]));}
 function toggleFilterBar(){filterOpen=!filterOpen;applyFilterOpenState();}
 function applyFilterOpenState(){document.getElementById('cfb-body').style.display=filterOpen?'flex':'none';document.getElementById('cfb-toggle').textContent=filterOpen?'▼':'▶';}
 function renderFilterBar(){
@@ -1056,13 +1062,13 @@ function applyOverviewToolbar(){
 }
 function toggleIncompleteOnly(){
   incompleteOnly=!incompleteOnly;
-  localStorage.setItem('la_ov_incomplete_only',incompleteOnly?'1':'0');
+  prefs.setItem('la_ov_incomplete_only',incompleteOnly?'1':'0');
   applyOverviewToolbar();
   render();
 }
 function setTempStatusFilter(v){
   tempStatusFilter=v||'all';
-  localStorage.setItem('la_ov_temp_filter',tempStatusFilter);
+  prefs.setItem('la_ov_temp_filter',tempStatusFilter);
   applyOverviewToolbar();
   render();
 }
@@ -1111,10 +1117,13 @@ function render(){
   // Account sections - filtered (부계정 그룹핑)
   const visibleAccs=filterVisibleAccounts(accounts);
   const mainAccounts=visibleAccs.filter(a=>!a.parent_account_id);
-  function accCharCards(acc){
-    const allCharsOfAcc=filterVisibleChars(characters).filter(c=>c.account_id===acc.id);
-    return allCharsOfAcc.filter(c=>getDisplayRaidTasksForChar(c.id).length&&selectedChars.has(c.id));
+  const byAccount=new Map();
+  for(const ch of characters){
+    if(!selectedChars.has(ch.id)||!getDisplayRaidTasksForChar(ch.id).length)continue;
+    if(!byAccount.has(ch.account_id))byAccount.set(ch.account_id,[]);
+    byAccount.get(ch.account_id).push(ch);
   }
+  const accCharCards=acc=>byAccount.get(acc.id)||[];
   function accStats(chars){
     const total=chars.reduce((s,c)=>s+getDisplayRaidTasksForChar(c.id).length,0);
     const done=chars.reduce((s,c)=>s+getDisplayRaidTasksForChar(c.id).filter(isEffDone).length,0);
@@ -1327,16 +1336,16 @@ function renderSummary(){
 
 function toggleAcc(id){
   if(collapsedAccs.has(id))collapsedAccs.delete(id);else collapsedAccs.add(id);
-  localStorage.setItem('la_ov_collapsed',JSON.stringify([...collapsedAccs]));
+  prefs.setItem('la_ov_collapsed',JSON.stringify([...collapsedAccs]));
   render();
 }
 
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2600);}
 
 // ─── Image Picker (shared) ───
-const ICON_REPO=localStorage.getItem('la_icon_repo')||'ghk71/LoAHomeworkCheck';
-const ICON_RAW=`https://raw.githubusercontent.com/${ICON_REPO}/main/`;
-const ICON_API=`https://api.github.com/repos/${ICON_REPO}/contents/`;
+let ICON_REPO='ghk71/LoAHomeworkCheck';
+const ICON_RAW=()=>`https://raw.githubusercontent.com/${ICON_REPO}/main/`;
+const ICON_API=()=>`https://api.github.com/repos/${ICON_REPO}/contents/`;
 let _pickerCb=null;
 function iconImg(url,cls='entity-icon'){return url?`<img class="${cls}" src="${url}" onerror="this.style.display='none'">`:'';} 
 
@@ -1351,7 +1360,7 @@ async function loadPickerDir(path){
   let items;
   try{const c=sessionStorage.getItem(cKey);if(c)items=JSON.parse(c);}catch{}
   if(!items){
-    const r=await fetch(ICON_API+path);
+    const r=await fetch(ICON_API()+path);
     if(!r.ok){document.getElementById('picker-content').innerHTML='<div class="pick-empty">폴더를 불러올 수 없습니다<br><small>images/ 폴더가 repo에 있는지 확인하세요</small></div>';return;}
     items=await r.json();
     try{sessionStorage.setItem(cKey,JSON.stringify(items));}catch{}
@@ -1366,7 +1375,7 @@ async function loadPickerDir(path){
   // Content
   let html='';
   if(dirs.length){html+=dirs.map(d=>`<div class="pick-folder" onclick="loadPickerDir('${path}${d.name}/')">📁 ${d.name}</div>`).join('');}
-  if(imgs.length){html+=`<div class="pick-imgs">${imgs.map(f=>{const url=ICON_RAW+f.path;return`<div class="pick-img-wrap" title="${f.name}" onclick="selectPickerImg('${url}')"><img src="${url}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`;}).join('')}</div>`;}
+  if(imgs.length){html+=`<div class="pick-imgs">${imgs.map(f=>{const url=ICON_RAW()+f.path;return`<div class="pick-img-wrap" title="${f.name}" onclick="selectPickerImg('${url}')"><img src="${url}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`;}).join('')}</div>`;}
   if(!dirs.length&&!imgs.length)html='<div class="pick-empty">이미지가 없습니다</div>';
   document.getElementById('picker-content').innerHTML=html;
 }

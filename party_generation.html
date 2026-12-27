@@ -6,6 +6,7 @@
 <title>로스트아크 파티 생성</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared-settings.js"></script>
 <style>
 :root{
   --bg:#0f1115;
@@ -424,7 +425,7 @@ const state={
   selectedAccount:ALL,selectedChars:new Set(),filterSelectionLoaded:false,filterOpen:false,
   selectedLeftAccount:ALL,selectedRaidGroup:null,showHiddenAccounts:false,search:'',drag:null,editCharId:null,editInfoCharId:null,draftId:null,
   isApplying:false,applyStatus:'',
-  lostarkApiToken:'',lostarkApiSave:!!localStorage.getItem('la_lostark_api_token'),apiUpdateExcluded:new Set(safeJson('la_lostark_update_excluded',[]))
+  lostarkApiToken:'',lostarkApiSave:!!localStorage.getItem('la_lostark_api_token'),apiUpdateExcluded:new Set()
 };
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
@@ -434,22 +435,6 @@ function getConfig(){const url=localStorage.getItem('la_url'),key=localStorage.g
 function saveConfig(){const u=document.getElementById('setup-url').value.trim(),k=document.getElementById('setup-key').value.trim();if(!u||!k){toast('URL과 key를 입력하세요');return;}localStorage.setItem('la_url',u);localStorage.setItem('la_key',k);location.reload();}
 function openModal(id){document.getElementById(id)?.classList.add('open');}
 function closeModal(id){document.getElementById(id)?.classList.remove('open');}
-function fallbackSaveWorkbenchState(){
-  try{
-    localStorage.setItem(WORKBENCH_STORAGE_KEY,JSON.stringify({
-      savedAt:new Date().toISOString(),
-      candidateMap:state.candidateMap,
-      removedPartyIds:[...state.removedPartyIds],candidateChanges:state.candidateChanges,
-      hiddenPresets:[...state.hiddenPresets],
-      collapsedPresets:[...state.collapsedPresets],
-      collapsedParties:[...state.collapsedParties],
-      hideAssignedCandidates:state.hideAssignedCandidates,
-      showHiddenAccounts:state.showHiddenAccounts,
-      selectedChars:[...state.selectedChars],
-      parties:state.partyDrafts.map(p=>({...p}))
-    }));
-  }catch(e){console.warn('party_generation local workbench save failed:',e);}
-}
 function applyWorkbenchPayload(data,opts={}){
   if(!data||typeof data!=='object')return;
   if(data.candidateMap&&typeof data.candidateMap==='object')state.candidateMap=data.candidateMap;
@@ -470,32 +455,39 @@ function applyWorkbenchPayload(data,opts={}){
   if(!opts.skipParties&&Array.isArray(data.parties)){
     state.partyDrafts=data.parties.map(p=>({...p,slots:Array.from({length:Number(p.party_size)||4},(_,i)=>p.slots?.[i]||null)}));
     // A saved draft's missing rows are not explicit deletion requests.
+    const included=new Set(state.partyDrafts.map(d=>d.id));
     for(const p of state.parties){
-      if(!state.removedPartyIds.has(p.id)&&!state.partyDrafts.some(d=>d.id===p.id))state.partyDrafts.push(basePartyDraft(p));
+      if(!state.removedPartyIds.has(p.id)&&!included.has(p.id))state.partyDrafts.push(basePartyDraft(p));
     }
   }
-}
-function loadLocalWorkbenchState(){
-  const data=safeJson(WORKBENCH_STORAGE_KEY,null);
-  if(!data||typeof data!=='object')return;
-  applyWorkbenchPayload(data);
 }
 async function loadDbWorkbenchState(){
   try{
     const {data,error}=await sb.from('party_generation_drafts').select('*').order('updated_at',{ascending:false}).limit(1);
     if(error)throw error;
     const row=(data||[])[0];
-    if(row){state.draftId=row.id;applyWorkbenchPayload(row.data||{});state.workbenchDbAvailable=true;return true;}
     const local=safeJson(WORKBENCH_STORAGE_KEY,null);
+    if(row){
+      state.draftId=row.id;state.workbenchDbAvailable=true;
+      if(local&&Date.parse(local.savedAt)>Date.parse(row.updated_at)&&!isTestMode()&&
+        confirm('이 기기에 DB보다 최근에 작성한 파티 생성안이 있습니다. DB 작업안으로 가져올까요?')){
+        applyWorkbenchPayload(local);
+        state.workbenchDirty=true;await saveWorkbenchStateToDb();
+      }else{
+        applyWorkbenchPayload(row.data||{});
+        if(!isTestMode()&&local&&Date.parse(local.savedAt)<=Date.parse(row.updated_at))localStorage.removeItem(WORKBENCH_STORAGE_KEY);
+      }
+      return true;
+    }
     if(local&&typeof local==='object'){
       applyWorkbenchPayload(local);
-      scheduleWorkbenchSave();
+      if(!isTestMode()){state.workbenchDirty=true;await saveWorkbenchStateToDb();}
       return true;
     }
   }catch(e){
     state.workbenchDbAvailable=false;
-    console.warn('party_generation DB workbench load failed, using local fallback:',e);
-    loadLocalWorkbenchState();
+    console.warn('party_generation DB workbench load failed:',e);
+    throw e;
   }
   return false;
 }
@@ -516,9 +508,9 @@ function draftPayload(){
 }
 function saveLocalWorkbenchState(){scheduleWorkbenchSave();}
 // Mirror the committed edit in open tabs without replacing unrelated draft changes.
-window.addEventListener('storage',event=>{
-  if(event.key!=='la_raid_edit'||!event.newValue||isTestMode())return;
-  const {url,task,draftId,previousName,previousId,combatPower}=JSON.parse(event.newValue);
+if(typeof BroadcastChannel!=='undefined')new BroadcastChannel('la_raid_edit').addEventListener('message',event=>{
+  if(!event.data||isTestMode())return;
+  const {url,task,draftId,previousName,previousId,combatPower}=event.data;
   if(url!==getConfig()?.url||!task)return;
   const cid=task.character_id,ch=charById(cid),target=raidById(task.preset_id);
   if(!ch||!target)return;
@@ -539,19 +531,26 @@ window.addEventListener('storage',event=>{
   const oldPartyIds=new Set(state.parties.filter(p=>p.preset_id===previousId).map(p=>p.id));
   state.members=state.members.filter(m=>m.character_id!==cid||!oldPartyIds.has(m.party_id));
   if(state.editCharId===cid)closeModal('modal-candidate');
-  fallbackSaveWorkbenchState();
   if(state.workbenchSaving)saveLocalWorkbenchState();
   render();
 });
 function scheduleWorkbenchSave(){
+  if(isTestMode())return;
   state.workbenchChangeSeq++;
   state.workbenchDirty=true;
-  fallbackSaveWorkbenchState();
   clearTimeout(state.workbenchSaveTimer);
   state.workbenchSaveTimer=setTimeout(()=>saveWorkbenchStateToDb(),650);
 }
+window.addEventListener('beforeunload',event=>{
+  if(state.workbenchDirty||state.workbenchSaving){event.preventDefault();event.returnValue='';}
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&state.workbenchDirty&&!state.workbenchSaving&&!state.isApplying){
+    clearTimeout(state.workbenchSaveTimer);saveWorkbenchStateToDb();
+  }
+});
 async function saveWorkbenchStateToDb(){
-  if(!sb)return;
+  if(!sb||isTestMode())return;
   if(state.workbenchSaving){
     clearTimeout(state.workbenchSaveTimer);
     state.workbenchSaveTimer=setTimeout(()=>saveWorkbenchStateToDb(),750);
@@ -569,28 +568,37 @@ async function saveWorkbenchStateToDb(){
       if(error)throw error;
       state.draftId=data.id;
     }
+    localStorage.removeItem(WORKBENCH_STORAGE_KEY);
     state.workbenchSavedSeq=saveSeq;
     state.workbenchDirty=state.workbenchChangeSeq!==saveSeq;
     state.workbenchDbAvailable=true;
-    renderStatus();
   }catch(e){
     state.workbenchDbAvailable=false;
+    toast("파티 생성안 저장 실패: "+(e.message||e),5000);
     console.warn('party_generation DB workbench save failed:',e);
-    renderStatus();
   }finally{
     state.workbenchSaving=false;
-    if(state.workbenchDirty){
+    renderStatus();
+    if(state.workbenchDirty&&state.workbenchDbAvailable){
       clearTimeout(state.workbenchSaveTimer);
       state.workbenchSaveTimer=setTimeout(()=>saveWorkbenchStateToDb(),250);
     }
   }
 }
+async function stopScheduledSave(){
+  clearTimeout(state.workbenchSaveTimer);
+  while(state.workbenchSaving)await new Promise(resolve=>setTimeout(resolve,25));
+  clearTimeout(state.workbenchSaveTimer);
+}
 async function clearLocalWorkbenchState(){
+  if(isTestMode())return;
+  await stopScheduledSave();
   if(state.draftId){
     const{error}=await sb.from('party_generation_drafts').delete().eq('id',state.draftId);
     if(error)throw error;
   }
   localStorage.removeItem(WORKBENCH_STORAGE_KEY);
+  state.workbenchDirty=false;
   state.draftId=null;
 }
 function setApplyState(active,msg=''){
@@ -632,15 +640,19 @@ function orderedAccounts(accounts=filterVisibleAccounts()){
   return out;
 }
 function groupNames(){
-  const dbNames=[];for(const r of state.raids){if(r.name&&!dbNames.includes(r.name))dbNames.push(r.name);}
-  const settingNames=Object.values(state.raidGroupSettings).filter(x=>dbNames.includes(x.name)).sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||String(a.name).localeCompare(String(b.name))).map(x=>x.name);
+  const names=new Set(state.raids.map(r=>r.name).filter(Boolean)),dbNames=[...names];
+  const settingNames=Object.values(state.raidGroupSettings).filter(x=>names.has(x.name)).sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||String(a.name).localeCompare(String(b.name))).map(x=>x.name);
   if(new Set(settingNames.map(n=>Number(state.raidGroupSettings[n]?.sort_order)||0)).size>1)return[...settingNames,...dbNames.filter(n=>!settingNames.includes(n))];
-  const saved=safeJson('la_raid_group_order',[]);
-  return saved.length?[...saved.filter(n=>dbNames.includes(n)),...dbNames.filter(n=>!saved.includes(n))]:dbNames;
+  const saved=prefs.json('la_raid_group_order',[]);
+  return saved.length?[...saved.filter(n=>names.has(n)),...dbNames.filter(n=>!saved.includes(n))]:dbNames;
 }
 function sortedRaids(){return sortRows(state.raids);}
 function groupPresets(name){return sortedRaids().filter(r=>r.name===name);}
-function presetsByGroup(){const out={};for(const name of groupNames())out[name]=groupPresets(name);return out;}
+function presetsByGroup(){
+  const out=Object.fromEntries(groupNames().map(name=>[name,[]]));
+  for(const raid of sortedRaids())if(raid.name)out[raid.name].push(raid);
+  return out;
+}
 function isCompanion(p){return /^동료\s/.test(p?.difficulty||'');}
 function raidEntryText(p){
   const power=Number(p?.min_combat_power)||0;
@@ -698,6 +710,8 @@ async function init(){
   if(!cfg){document.getElementById('setup').style.display='flex';document.getElementById('app').classList.remove('active');return;}
   document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');
   sb=createClient(cfg.url,cfg.key);
+  await prefs.load(sb);
+  state.apiUpdateExcluded=new Set(prefs.json('la_lostark_update_excluded',[]));
   try{if(!isTestMode())await runRaidWeekRollover();await loadData();}
   catch(error){console.error(error);toast('로드 실패: '+(error.message||error));}
 }
@@ -816,7 +830,7 @@ function renderStatus(){
   const active=activePartyDrafts();
   const total=active.length,filled=active.reduce((n,p)=>n+p.slots.filter(Boolean).length,0);
   const hidden=state.hiddenPresets.size;
-  const saveText=state.workbenchSaving?'DB 저장 중':state.workbenchDirty?'DB 저장 대기':state.workbenchDbAvailable?'DB 저장됨':'DB 저장 실패';
+  const saveText=state.workbenchSaving?'DB 저장 중':!state.workbenchDbAvailable?'DB 저장 실패':state.workbenchDirty?'DB 저장 대기':'DB 저장됨';
   document.getElementById('status-line').innerHTML=`<span>파티 ${total}개</span><span>배치 ${filled}명</span>${hidden?`<span>숨김 난이도 ${hidden}개</span>`:''}<span>${saveText}</span>${state.applyStatus?`<span>${esc(state.applyStatus)}</span>`:''}${state.draftId?`<span>저장안 ${esc(state.draftId.slice(0,8))}</span>`:''}`;
 }
 function renderAccountFilter(){
@@ -856,7 +870,7 @@ function renderAccountFilter(){
   document.getElementById('hidden-toggle').textContent=state.showHiddenAccounts?'숨김 계정 끄기':'숨김 계정 보기';
 }
 function toggleCharacterFilter(){state.filterOpen=!state.filterOpen;renderAccountFilter();}
-function saveCharFilter(){localStorage.setItem('la_pg_sel_chars',JSON.stringify([...state.selectedChars]));saveLocalWorkbenchState();}
+function saveCharFilter(){prefs.setItem('la_pg_sel_chars',JSON.stringify([...state.selectedChars]));saveLocalWorkbenchState();}
 function toggleChar(id){if(state.selectedChars.has(id))state.selectedChars.delete(id);else state.selectedChars.add(id);saveCharFilter();render();}
 function toggleCharGroup(ids){const allOn=ids.every(id=>state.selectedChars.has(id));ids.forEach(id=>{if(allOn)state.selectedChars.delete(id);else state.selectedChars.add(id);});saveCharFilter();render();}
 function selectAllChars(){state.selectedChars=new Set(filterSelectableChars().map(c=>c.id));saveCharFilter();render();}
@@ -873,7 +887,7 @@ function filterSelectableChars(){
 }
 function initCharacterFilter(keepSaved=false){
   const allIds=new Set(state.chars.map(c=>c.id));
-  const saved=safeJson('la_pg_sel_chars',null);
+  const saved=prefs.json('la_pg_sel_chars',null);
   if(state.filterSelectionLoaded||keepSaved){
     state.selectedChars=new Set([...state.selectedChars].filter(id=>allIds.has(id)));
     return;
@@ -1323,21 +1337,11 @@ function saveCandidateEdit(){
 }
 
 async function uploadDraft(){
-  const payload=draftPayload();
-  try{
-    if(state.draftId){
-      const {error}=await sb.from('party_generation_drafts').update({name:'기본 파티 생성안',data:payload,updated_at:new Date().toISOString()}).eq('id',state.draftId);
-      if(error)throw error;
-    }else{
-      const {data,error}=await sb.from('party_generation_drafts').insert({name:'기본 파티 생성안',data:payload}).select().single();
-      if(error)throw error;state.draftId=data.id;
-    }
-    state.workbenchSavedSeq=state.workbenchChangeSeq;
-    state.workbenchDirty=false;
-    state.workbenchDbAvailable=true;
-    toast('저장안을 업로드했습니다');
-    renderStatus();
-  }catch(err){console.error(err);toast('업로드 실패: party_generation_drafts SQL 적용이 필요할 수 있습니다');}
+  if(isTestMode()){toast('테스트 모드에서는 업로드하지 않습니다.');return;}
+  if(state.isApplying||state.workbenchSaving){toast('이미 저장 중입니다.');return;}
+  clearTimeout(state.workbenchSaveTimer);
+  await saveWorkbenchStateToDb();
+  if(state.workbenchDbAvailable&&!state.workbenchDirty)toast('저장안을 업로드했습니다');
 }
 async function loadLatestDraft(){
   const {data,error}=await sb.from('party_generation_drafts').select('*').order('updated_at',{ascending:false}).limit(1);
@@ -1438,7 +1442,7 @@ async function runCharacterApiUpdate(){
   state.lostarkApiToken=token;
   if(state.lostarkApiSave)localStorage.setItem('la_lostark_api_token',token);else localStorage.removeItem('la_lostark_api_token');
   state.apiUpdateExcluded=apiExcludedFromDom();
-  localStorage.setItem('la_lostark_update_excluded',JSON.stringify([...state.apiUpdateExcluded]));
+  prefs.setItem('la_lostark_update_excluded',JSON.stringify([...state.apiUpdateExcluded]));
   const targets=state.chars.filter(ch=>!state.apiUpdateExcluded.has(ch.id));
   if(!targets.length){toast('업데이트 대상이 없습니다');return;}
   const btn=document.getElementById('api-update-run-btn');if(btn)btn.disabled=true;
@@ -1476,6 +1480,7 @@ async function runCharacterApiUpdate(){
 }
 
 async function applyDraft(){
+  if(isTestMode()){toast('테스트 모드에서는 적용하지 않습니다.');return;}
   if(state.isApplying){toast('이미 적용 중입니다',3000);return;}
   const report=validateDraft(false);
   if(report.errors.length){
@@ -1491,9 +1496,7 @@ async function applyDraft(){
   const emptied=state.partyDrafts.filter(p=>state.originalPartyIds.has(p.id)&&!p.slots.some(Boolean)&&partyDraftChanged(p)).map(p=>p.id);
   const deleteIds=[...new Set([...state.removedPartyIds,...emptied])].filter(id=>state.originalPartyIds.has(id));
   try{
-    clearTimeout(state.workbenchSaveTimer);
-    while(state.workbenchSaving)await new Promise(resolve=>setTimeout(resolve,25));
-    clearTimeout(state.workbenchSaveTimer);
+    await stopScheduledSave();
     setApplyState(true,'레이드 숙제 변경안 계산 중');
     const taskMutations=await buildRaidTaskSyncMutations();
     const partyPayload=nonEmpty.filter(partyDraftChanged).map(p=>({
@@ -1515,8 +1518,8 @@ async function applyDraft(){
     setApplyState(true,'적용 결과 확인 중');
     await loadData({skipLocalWorkbench:true});
     state.workbenchChangeSeq++;state.workbenchDirty=true;
-    fallbackSaveWorkbenchState();
     await saveWorkbenchStateToDb();
+    if(!state.workbenchDbAvailable){toast('파티 적용 완료 · 생성안 저장 실패. 업로드를 다시 시도하세요.',6000);return;}
     const sec=((performance.now()-startedAt)/1000).toFixed(1);
     toast(`적용 완료: 파티 ${nonEmpty.length}개, ${sec}초`,5200);
   }catch(err){
@@ -1566,7 +1569,11 @@ async function buildRaidTaskSyncMutations(){
   const {data:freshTasks,error:loadError}=await fetchAllPages((from,to)=>sb.from('raid_tasks').select('*').in('character_id',charIds).order('sort_order').order('created_at').order('id').range(from,to));
   if(loadError)throw loadError;
   const tasks=(freshTasks||[]).filter(task=>!task.temp_week_start_date);
-  const existingByKey=new Map();
+  const existingByKey=new Map(),byCharacter=new Map();
+  for(const task of tasks){
+    if(!byCharacter.has(task.character_id))byCharacter.set(task.character_id,[]);
+    byCharacter.get(task.character_id).push(task);
+  }
   tasks.filter(t=>t.preset_id&&t.character_id).forEach(t=>{
     const key=`${t.character_id}:${t.preset_id}`;
     if(!existingByKey.has(key))existingByKey.set(key,t);
@@ -1575,7 +1582,8 @@ async function buildRaidTaskSyncMutations(){
   const claimedTaskIds=new Set();
   for(const item of uniq){
     const preset=raidById(item.presetId);if(!preset)continue;
-    const groupTasks=tasks.filter(t=>t.character_id===item.charId&&isSameRaidGroupTask(t,preset));
+    const personal=byCharacter.get(item.charId)||[];
+    const groupTasks=personal.filter(t=>isSameRaidGroupTask(t,preset));
     // Filters, automatic level defaults and hidden difficulty settings are not deletion/edit intent.
     if(groupTasks.length&&!changedGroups.has(groupKey(item.charId,preset.name))){
       groupTasks.forEach(t=>claimedTaskIds.add(t.id));continue;
@@ -1588,7 +1596,7 @@ async function buildRaidTaskSyncMutations(){
       mutations.push({op:'update',id:exact.id,patch:payload});
       continue;
     }
-    const linkedByName=tasks.find(t=>t.character_id===item.charId&&!claimedTaskIds.has(t.id)&&(isSamePresetTask(t,preset)||isSameRaidGroupTask(t,preset)));
+    const linkedByName=personal.find(t=>!claimedTaskIds.has(t.id)&&(isSamePresetTask(t,preset)||isSameRaidGroupTask(t,preset)));
     if(linkedByName){
       claimedTaskIds.add(linkedByName.id);
       mutations.push({op:'update',id:linkedByName.id,patch:{...payload,preset_id:preset.id}});

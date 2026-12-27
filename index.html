@@ -2,11 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" type="image/png" href="images/homework/cube4.png">
+<link rel="icon" type="image/png" href="images/homework/nakwon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>로스트아크 숙제 트래커</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared-settings.js"></script>
 <style>
 :root{
   --bg:#0f1115;
@@ -214,7 +215,6 @@ body.manage-active .mode-done{display:inline-flex}
 .rest-box.rest-ready .rest-group::before{background:linear-gradient(90deg,#38bdf8,#818cf8)}
 .rest-hit{position:absolute;top:0;bottom:0;border:0;background:transparent;padding:0}
 .rest-hit:hover{background:rgba(255,255,255,.16)}
-.one-time-page{display:grid;gap:20px}
 .one-time-section{display:grid;gap:10px}
 .one-time-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dbeafe;font-size:.9rem;font-weight:950}
 .one-time-section-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
@@ -608,7 +608,7 @@ body.manage-active .mode-done{display:inline-flex}
   .growth-mode .tool-row{margin:0}
   .growth-mode #mode-help{display:none}
 }
-.growth-mode .action-mode-picker,.growth-mode .tool-menu:has(#task-view-options),.growth-mode #add-current-task,.growth-mode #add-account-task{display:none!important}
+.growth-mode .action-mode-picker,.growth-mode .tool-menu:has(#task-view-options),.growth-mode #add-account-task{display:none!important}
 .growth-page{max-width:1500px;margin:auto;padding:2px 4px 24px}
 .gi{width:16px;height:16px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .growth-page button:focus-visible,.growth-modal button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -617,7 +617,6 @@ body.manage-active .mode-done{display:inline-flex}
 .growth-owner:hover,.growth-tool:hover,.growth-copy:hover{background:var(--panel-hover);color:var(--text);border-color:var(--line-2)}
 .growth-owner[aria-pressed=true]{background:#17343d;border-color:#40cbdb;box-shadow:inset 0 -2px #40cbdb}
 .growth-owner .avatar{height:32px;width:32px}
-.growth-owner.common .avatar{color:var(--purple)}
 .growth-owner .gi{width:19px;height:19px}
 .growth-owner-info{flex:1;min-width:0;display:grid;gap:4px;font-size:.8rem}
 .growth-owner-info strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -681,7 +680,7 @@ body.manage-active .mode-done{display:inline-flex}
 .growth-modal .textarea{line-height:1.6;min-height:72px}
 .growth-modal .growth-period button,.growth-modal .growth-stage button{flex:1}
 .growth-modal .growth-stage{flex-wrap:wrap;gap:5px}
-.growth-modal .growth-stage .btn{padding:8px 6px;font-size:.75rem;white-space:nowrap}
+.growth-modal .growth-stage .btn{padding:8px 6px;font-size:.75rem;white-space:normal}
 .growth-modal .growth-stage .input{flex:2;min-width:105px}
 .growth-modal button:disabled,.growth-mark:disabled{opacity:.62;cursor:wait}
 @media(max-width:900px){
@@ -700,7 +699,7 @@ body.manage-active .mode-done{display:inline-flex}
   .growth-mode .tool-row{margin-top:2px}
   .growth-mode #mode-help{display:none}
 }
-.growth-starters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.growth-starters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:9px}
 .growth-starters .growth-blank{margin-top:0}
 .growth-starters .task-icon{width:34px;height:34px}
 .growth-starters .growth-blank{background:var(--panel);border-style:solid;color:var(--text)}
@@ -708,6 +707,33 @@ body.manage-active .mode-done{display:inline-flex}
 .growth-starters .growth-blank .gi{width:18px;height:18px}
 .growth-blank.other{min-height:70px;flex-direction:row;gap:8px}
 .growth-blank.other .gi{width:18px;height:18px}
+.growth-jump{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.growth-jump button{height:30px;padding:0 10px}
+.growth-mode .one-time-section{border-top:2px solid var(--gold);margin-top:22px;padding-top:14px}
+.growth-mode .one-time-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px}
+.growth-mode .one-time-block{background:var(--panel);box-shadow:none;border:1px solid var(--line)}
+.growth-mode .one-time-block:last-child .one-time-head{color:var(--gold)}
+.one-time-section-title{flex-wrap:wrap}
+.one-time-section-actions label{font-size:.78rem;color:var(--muted);display:flex;align-items:center}
+.one-time-section-actions input{accent-color:var(--accent)}
+.one-time-row.completed .one-time-name{color:var(--muted);text-decoration:line-through}
+.one-time-input-row{align-items:center}
+.growth-starters .growth-blank strong{max-width:100%;overflow-wrap:anywhere}
+.growth-stage .btn{overflow-wrap:anywhere;max-width:100%}
+#phase-items{display:grid;gap:8px}
+.phase-row{display:flex;align-items:center;gap:8px}
+#phase-items .input{min-width:0;flex:1}
+#phase-items{max-height:60dvh;overflow-y:auto}
+.tool-pop a.btn{text-decoration:none;font-size:.82rem}
+#modal-phases .modal-foot button:first-child{margin-right:auto}
+.growth-link{color:var(--accent);background:transparent;border:0;display:inline-flex;align-items:center;justify-content:center;padding:2px;flex:none}
+.growth-link:hover{color:var(--text)}
+.growth-link .gi{width:18px;height:18px}
+@media(max-width:640px){
+  .growth-jump{margin:0;width:100%}
+  .growth-mode .one-time-grid{gap:10px}
+  .one-time-head{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -735,8 +761,7 @@ body.manage-active .mode-done{display:inline-flex}
     <div class="mode-tabs">
       <button class="mode-tab active" data-mode="daily" onclick="setMode('daily')">일일 숙제</button>
       <button class="mode-tab" data-mode="weekly" onclick="setMode('weekly')">주간/월간 숙제</button>
-      <button class="mode-tab" data-mode="growth" onclick="setMode('growth')">스펙업 · 스킬</button>
-      <button class="mode-tab" data-mode="onetime" onclick="setMode('onetime')">일회용 숙제</button>
+      <button class="mode-tab" data-mode="growth" onclick="setMode('growth')" title="스펙업 · 스킬 · 일회용 숙제">스펙업 · 스킬</button>
       <span class="tiny" id="clock"></span>
       <span class="test-badge" id="test-badge">TEST MODE</span>
     </div>
@@ -775,6 +800,7 @@ body.manage-active .mode-done{display:inline-flex}
           <button class="btn" onclick="toggleToolMenu('manage')">관리</button>
           <div class="tool-pop" id="manage-panel">
             <button class="btn" onclick="openPausedTaskManager()">일시중지 관리</button>
+            <a class="btn" href="DB.html">DB 숙제 조회</a>
             <button class="btn" onclick="openTaskCatalog()">같은 숙제 모아보기</button>
             <button class="btn" onclick="openAccountSettings()">계정 설정</button>
             <details class="tool-advanced"><summary>고급 관리</summary><button class="btn" onclick="openTaskParentRepair()">캐릭터 숙제 구조 점검</button><button class="btn" onclick="openTaskParentRepair(true)">계정 숙제 구조 점검</button></details>
@@ -787,7 +813,7 @@ body.manage-active .mode-done{display:inline-flex}
     </div>
     <div class="global-memo-panel hidden" id="global-memo-panel">
       <div class="global-memo-head"><span>메모</span><button class="btn" onclick="toggleGlobalMemo()">닫기</button></div>
-      <textarea class="global-memo-input" id="global-memo-input" placeholder="필요한 메모를 적어두세요." oninput="saveGlobalMemo()"></textarea>
+      <textarea class="global-memo-input" id="global-memo-input" placeholder="필요한 메모를 적어두세요." onblur="flushMemo()" oninput="saveGlobalMemo()"></textarea>
     </div>
   </div>
   <div class="content" id="content"></div>
@@ -1205,6 +1231,17 @@ body.manage-active .mode-done{display:inline-flex}
   <symbol id="gi-Users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
   <symbol id="gi-X" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
 </svg>
+<div class="overlay" id="modal-phases">
+  <div class="modal growth-modal">
+    <div class="modal-head"><b>시기 관리</b><small>시기를 삭제해도 작성한 노트는 유지됩니다.</small></div>
+    <div class="modal-body" id="phase-items"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="addGrowthPhase()">+ 시기 추가</button>
+      <button class="btn" onclick="closeModal('modal-phases')">취소</button>
+      <button class="btn primary" id="phase-save" onclick="saveGrowthPhases()">저장</button>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="modal-growth">
   <div class="modal growth-modal" role="dialog" aria-modal="true" aria-labelledby="growth-editor-title">
     <div class="modal-head"><div id="growth-editor-title" class="modal-title"></div><button type="button" class="btn icon" onclick="closeModal('modal-growth')" aria-label="닫기"><svg class="gi" aria-hidden="true"><use href="#gi-X"/></svg></button></div>
@@ -1243,20 +1280,11 @@ const {createClient}=supabase;
 let sb=null;
 const DAYS=['일','월','화','수','목','금','토'];
 const LAST_ACCOUNT_KEY='la_redesign_selected_account';
-function safeJson(key,fallback){
-  try{
-    const raw=localStorage.getItem(key);
-    return raw?JSON.parse(raw):fallback;
-  }catch(e){
-    console.warn('localStorage JSON parse failed:',key,e);
-    return fallback;
-  }
-}
 const state={
   mode:'daily',
   actionMode:'normal',
   openMenu:null,
-  selectedAccount:localStorage.getItem(LAST_ACCOUNT_KEY)||null,
+  selectedAccount:null,
   selectedChar:'all',
   accounts:[],
   chars:[],
@@ -1264,22 +1292,23 @@ const state={
   expTasks:{},
   oneTimeTasks:{character:{},account:{}},
   oneTimeAvailable:true,
+  showOneDone:false,
   raidTasks:{},
   notes:{},
   presets:{},
   raidGroupSettings:{},
-  hiddenAccounts:new Set(safeJson('la_hidden_accs',[])),
-  hiddenOneTimeChars:new Set(safeJson('la_onetime_hidden_chars',[])),
+  hiddenAccounts:new Set(),
+  hiddenOneTimeChars:new Set(),
   showHiddenOneTimeChars:false,
-  hiddenDailyChars:new Set(safeJson('la_daily_hidden_chars',[])),
-  expandedAccountTasks:new Set(safeJson('la_expanded_account_tasks',[])),
+  hiddenDailyChars:new Set(),
+  expandedAccountTasks:new Set(),
   showHiddenDailyChars:false,
   showHiddenAccounts:false,
-  collapsedGuardian:new Set(safeJson('la_collapsed_guardian',[])),
-  collapsedRaid:new Set(safeJson('la_redesign_collapsed_raid',[])),
-  collapsedNotes:new Set(safeJson('la_redesign_collapsed_notes',[])),
-  hideCompleted:localStorage.getItem('la_redesign_hide_done')==='1',
-  showInactive:localStorage.getItem('la_redesign_show_inactive')==='1',
+  collapsedGuardian:new Set(),
+  collapsedRaid:new Set(),
+  collapsedNotes:new Set(),
+  hideCompleted:false,
+  showInactive:false,
   closingPreview:false,
   closingFold:null,
   closingRows:[],
@@ -1312,7 +1341,7 @@ const state={
   viewScrolls:{},
   lostarkApiToken:'',
   lostarkApiSave:!!localStorage.getItem('la_lostark_api_token'),
-  apiUpdateExcluded:new Set(safeJson('la_lostark_update_excluded',[])),
+  apiUpdateExcluded:new Set(),
   lastResetBoundaryKey:null,
   resetRefreshRunning:false
 };
@@ -1365,8 +1394,8 @@ function toggleToolMenu(menu){
 }
 function applyActionMode(){
   document.querySelectorAll('[name="task-action-mode"]').forEach(input=>input.checked=input.value===state.actionMode);
-  document.getElementById('add-current-task').textContent=state.mode==='onetime'?'+ 일회용 숙제':'+ 캐릭터 숙제';
-  document.getElementById('add-account-task').classList.toggle('hidden',state.mode==='onetime');
+  document.getElementById('add-current-task').textContent=state.mode==='growth'?'+ 일회용 숙제':'+ 캐릭터 숙제';
+  document.getElementById('add-account-task').classList.toggle('hidden',state.mode==='growth');
   document.body.classList.toggle('action-copy',state.actionMode==='copy');
   document.body.classList.toggle('action-edit',state.actionMode==='edit');
   document.body.classList.toggle('action-child',state.actionMode==='child');
@@ -1397,15 +1426,15 @@ function applyActionMode(){
 function initGlobalMemo(){
   const panel=document.getElementById('global-memo-panel');
   const input=document.getElementById('global-memo-input');
-  if(input)input.value=localStorage.getItem('la_global_memo')||'';
-  if(panel)panel.classList.toggle('hidden',localStorage.getItem('la_global_memo_open')!=='1');
+  if(input)input.value=prefs.getItem('la_global_memo')||'';
+  if(panel)panel.classList.toggle('hidden',prefs.getItem('la_global_memo_open')!=='1');
 }
 function toggleGlobalMemo(){
   const panel=document.getElementById('global-memo-panel');
   if(!panel)return;
   const willOpen=panel.classList.contains('hidden');
   panel.classList.toggle('hidden',!willOpen);
-  localStorage.setItem('la_global_memo_open',willOpen?'1':'0');
+  prefs.setItem('la_global_memo_open',willOpen?'1':'0');
   if(willOpen)setTimeout(()=>document.getElementById('global-memo-input')?.focus(),0);
 }
 let globalMemoSaveTimer=null;
@@ -1414,16 +1443,22 @@ function saveGlobalMemo(){
   if(!input)return;
   const value=input.value;
   clearTimeout(globalMemoSaveTimer);
-  globalMemoSaveTimer=setTimeout(()=>localStorage.setItem('la_global_memo',value),250);
+  globalMemoSaveTimer=setTimeout(()=>{globalMemoSaveTimer=null;prefs.setItem('la_global_memo',value);},250);
 }
-window.addEventListener('beforeunload',()=>{const input=document.getElementById('global-memo-input');if(input)localStorage.setItem('la_global_memo',input.value);});
+function flushMemo(){
+  if(!globalMemoSaveTimer)return;
+  clearTimeout(globalMemoSaveTimer);globalMemoSaveTimer=null;
+  prefs.setItem('la_global_memo',document.getElementById('global-memo-input').value);
+}
+window.addEventListener('beforeunload',flushMemo,{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMemo();});
 
 const TASK_AUDIT_KEY='la_task_audit_v1';
 function readTaskAudit(){
-  try{return JSON.parse(localStorage.getItem(TASK_AUDIT_KEY)||'[]')||[];}catch{return[];}
+  try{return JSON.parse(prefs.getItem(TASK_AUDIT_KEY)||'[]')||[];}catch{return[];}
 }
 function writeTaskAudit(items){
-  localStorage.setItem(TASK_AUDIT_KEY,JSON.stringify((items||[]).slice(0,80)));
+  prefs.setItem(TASK_AUDIT_KEY,JSON.stringify((items||[]).slice(0,80)));
 }
 function auditTaskEvent(action,detail){
   const event={at:new Date().toISOString(),action,...(detail||{})};
@@ -1480,6 +1515,15 @@ async function init(){
   document.getElementById('setup').style.display='none';
   document.getElementById('app').classList.add('active');
   sb=createClient(cfg.url,cfg.key);
+  await prefs.load(sb);
+  state.selectedAccount=prefs.getItem(LAST_ACCOUNT_KEY);
+  state.hideCompleted=prefs.getItem('la_redesign_hide_done')==='1';
+  state.showInactive=prefs.getItem('la_redesign_show_inactive')==='1';
+  for(const [field,key] of Object.entries({
+    hiddenAccounts:'la_hidden_accs',hiddenOneTimeChars:'la_onetime_hidden_chars',hiddenDailyChars:'la_daily_hidden_chars',
+    expandedAccountTasks:'la_expanded_account_tasks',collapsedGuardian:'la_collapsed_guardian',
+    collapsedRaid:'la_redesign_collapsed_raid',collapsedNotes:'la_redesign_collapsed_notes',apiUpdateExcluded:'la_lostark_update_excluded'
+  }))state[field]=new Set(prefs.json(key,[]));
   ensureClock();
   initGlobalMemo();
   try{if(!isTestMode())await runRaidWeekRollover();await reloadAll();}
@@ -1510,8 +1554,8 @@ async function reloadAll(){
     if(catalogRes.error)console.warn('[guardian_catalog]',catalogRes.error);
     const available=visibleAccounts();
     if(!available.some(a=>a.id===state.selectedAccount))state.selectedAccount=available[0]?.id||null;
-    if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
-    else localStorage.removeItem(LAST_ACCOUNT_KEY);
+    if(state.selectedAccount)prefs.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
+    else prefs.removeItem(LAST_ACCOUNT_KEY);
     await loadAccountData();
     state.lastResetBoundaryKey=getOpenPageResetBoundaryKey();
     render();
@@ -1575,7 +1619,6 @@ async function loadAccountData(){
   state.oneTimeTasks={character:oneCharRes.buckets,account:oneAccRes.buckets};
   state.oneTimeAvailable=oneCharRes.available&&oneAccRes.available;
   await checkRecentCreatedTasksPresence({tasks:taskRes.rows,expedition_tasks:expRes.rows});
-  await cleanupOneTimeTasks([...(oneCharRes.rows||[]),...(oneAccRes.rows||[])]);
   await Promise.all([
     autoResetTasks(taskRes.rows,'tasks'),
     autoResetRaidList(currentRaidRows),
@@ -1584,25 +1627,23 @@ async function loadAccountData(){
   await loadRaidMetaForCurrent();
 }
 
-async function fetchRowsByOwner(table,ownerField,ownerIds){
+async function fetchRowsByOwner(table,ownerField,ownerIds,ownerType=null){
   const buckets={};
   ownerIds.forEach(id=>{buckets[id]=[];});
   if(!ownerIds.length)return{rows:[],buckets};
   const rows=[];
   const pageSize=1000;
-  for(let from=0;;from+=pageSize){
-    const to=from+pageSize-1;
-    const {data,error}=await sb.from(table)
-      .select('*')
-      .in(ownerField,ownerIds)
-      .order('sort_order')
-      .order('created_at')
-      .order('id')
-      .range(from,to);
+  let total;
+  for(;;){
+    let query=sb.from(table).select('*',rows.length?{}:{count:'exact'}).in(ownerField,ownerIds);
+    if(ownerType)query=query.eq('owner_type',ownerType);
+    const {data,error,count}=await query.order('sort_order').order('created_at').order('id')
+      .range(rows.length,rows.length+pageSize-1);
     if(error)throw error;
-    const page=data||[];
-    rows.push(...page);
-    if(page.length<pageSize)break;
+    if(!data?.length)break;
+    rows.push(...data);
+    total??=count;
+    if(total!=null?rows.length>=total:data.length<pageSize)break;
   }
   rows.forEach(row=>{
     const ownerId=row[ownerField];
@@ -1613,46 +1654,15 @@ async function fetchRowsByOwner(table,ownerField,ownerIds){
 }
 
 async function fetchOneTimeRows(ownerType,ownerIds){
-  const buckets={};
-  ownerIds.forEach(id=>{buckets[id]=[];});
-  if(!ownerIds.length)return{rows:[],buckets,available:true};
-  const rows=[];
-  const pageSize=1000;
-  for(let from=0;;from+=pageSize){
-    const to=from+pageSize-1;
-    const {data,error}=await sb.from('one_time_tasks')
-      .select('*')
-      .eq('owner_type',ownerType)
-      .in('owner_id',ownerIds)
-      .order('sort_order')
-      .order('created_at')
-      .order('id')
-      .range(from,to);
-    if(error){
-      console.warn('[one-time-tasks] load failed',error);
-      return{rows:[],buckets,available:false};
-    }
-    const page=data||[];
-    rows.push(...page);
-    if(page.length<pageSize)break;
+  try{
+    const result=await fetchRowsByOwner('one_time_tasks','owner_id',ownerIds,ownerType);
+    return {...result,available:true};
+  }catch(error){
+    console.warn('[one-time-tasks] load failed',error);
+    return {rows:[],buckets:{},available:false};
   }
-  rows.forEach(row=>{
-    const ownerId=row.owner_id;
-    if(!buckets[ownerId])buckets[ownerId]=[];
-    if(!row.is_completed)buckets[ownerId].push(row);
-  });
-  return{rows,buckets,available:true};
 }
 
-async function cleanupOneTimeTasks(rows){
-  if(!state.oneTimeAvailable||!rows?.length)return;
-  const boundary=getLastResetUTC('daily',3);
-  const stale=rows.filter(t=>t.is_completed&&t.completed_at&&new Date(t.completed_at)<=boundary);
-  if(!stale.length)return;
-  if(isTestMode())return;
-  const {error}=await sb.from('one_time_tasks').delete().in('id',stale.map(t=>t.id));
-  if(error)console.warn('[one-time-tasks] cleanup failed',error);
-}
 
 function selectedAccount(){return state.accounts.find(a=>a.id===state.selectedAccount)||null;}
 function isAccountHidden(id){return state.hiddenAccounts.has(id);}
@@ -1688,7 +1698,7 @@ function setMode(mode){
 }
 async function selectAccount(id){
   state.selectedAccount=id;state.selectedChar='all';
-  if(id)localStorage.setItem(LAST_ACCOUNT_KEY,id);
+  if(id)prefs.setItem(LAST_ACCOUNT_KEY,id);
   if(state.mode==='growth'){growthView.filter='';render();}
   try{await loadRaidMetaForCurrent();if(state.mode!=='growth')render();}
   catch(error){console.error(error);toast('레이드 정보 로딩 실패: '+(error.message||error));}
@@ -1994,8 +2004,8 @@ async function loadTempRaidTaskIds(){
   schRows.forEach(s=>{schedulePreset[s.id]=presetMap[partyPreset[s.party_id]];});
   removedBySchedule.forEach(x=>{if(schedulePreset[x.scheduleId])state.tempRemovedPresetByTask[x.taskId]=schedulePreset[x.scheduleId];});
 }
-function toggleHideCompleted(){state.hideCompleted=!state.hideCompleted;localStorage.setItem('la_redesign_hide_done',state.hideCompleted?'1':'0');render();}
-function toggleShowInactive(){state.showInactive=!state.showInactive;localStorage.setItem('la_redesign_show_inactive',state.showInactive?'1':'0');render();}
+function toggleHideCompleted(){state.hideCompleted=!state.hideCompleted;prefs.setItem('la_redesign_hide_done',state.hideCompleted?'1':'0');render();}
+function toggleShowInactive(){state.showInactive=!state.showInactive;prefs.setItem('la_redesign_show_inactive',state.showInactive?'1':'0');render();}
 function pausedTaskEntries(){
   const rows=[];
   const append=(owner,isExp,account)=>{
@@ -2125,7 +2135,7 @@ async function toggleShowHiddenAccounts(){
   state.showHiddenAccounts=!state.showHiddenAccounts;
   const first=visibleAccounts()[0];
   if(!state.selectedAccount||(!state.showHiddenAccounts&&state.hiddenAccounts.has(state.selectedAccount)))state.selectedAccount=first?.id||null;
-  if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
+  if(state.selectedAccount)prefs.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
   await loadRaidMetaForCurrent();
   render();
   renderAccountSettings();
@@ -2133,9 +2143,9 @@ async function toggleShowHiddenAccounts(){
 async function toggleHideAccount(event,id){
   if(event)event.stopPropagation();
   if(state.hiddenAccounts.has(id))state.hiddenAccounts.delete(id);else state.hiddenAccounts.add(id);
-  localStorage.setItem('la_hidden_accs',JSON.stringify([...state.hiddenAccounts]));
+  prefs.setItem('la_hidden_accs',JSON.stringify([...state.hiddenAccounts]));
   if(!state.showHiddenAccounts&&state.selectedAccount===id)state.selectedAccount=visibleAccounts()[0]?.id||null;
-  if(state.selectedAccount)localStorage.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
+  if(state.selectedAccount)prefs.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
   await loadRaidMetaForCurrent();
   render();
   renderAccountSettings();
@@ -2143,14 +2153,14 @@ async function toggleHideAccount(event,id){
 function toggleGuardianCollapse(id){
   const set=state.collapsedGuardian;
   if(set.has(id))set.delete(id);else set.add(id);
-  localStorage.setItem('la_collapsed_guardian',JSON.stringify([...set]));
+  prefs.setItem('la_collapsed_guardian',JSON.stringify([...set]));
   render();
 }
 function toggleSectionCollapse(kind,charId){
   const set=kind==='raid'?state.collapsedRaid:state.collapsedNotes;
   const key=kind==='raid'?'la_redesign_collapsed_raid':'la_redesign_collapsed_notes';
   if(set.has(charId))set.delete(charId);else set.add(charId);
-  localStorage.setItem(key,JSON.stringify([...set]));
+  prefs.setItem(key,JSON.stringify([...set]));
   render();
 }
 function collapseAllSections(){
@@ -2159,7 +2169,7 @@ function collapseAllSections(){
   const expand=chars.every(id=>sets.every(([set])=>set.has(id)));
   for(const [set,key] of sets){
     chars.forEach(id=>expand?set.delete(id):set.add(id));
-    localStorage.setItem(key,JSON.stringify([...set]));
+    prefs.setItem(key,JSON.stringify([...set]));
   }
   render();
 }
@@ -2543,7 +2553,6 @@ function render(){
   const content=document.getElementById('content');
   if(!state.accounts.length){content.innerHTML='<div class="empty">계정이 없습니다. 기존 index.html에서 계정을 먼저 추가하세요.</div>';state.lastRenderedMode=state.mode;return;}
   if(state.mode==='growth')renderGrowth(content);
-  else if(state.mode==='onetime')renderOneTime(content);
   else renderRecurringTasks(content);
   if(document.getElementById('modal-closing-item').classList.contains('open'))renderClosingItem();
   restoreViewScroll(state.mode);
@@ -2795,26 +2804,36 @@ function renderClosingItem(){
   document.getElementById('closing-item-title').textContent=owner.name+' · '+task.name;
   document.getElementById('closing-item-body').innerHTML=taskGroup(task,tree.children[task.id]||[],isExp,owner.id,0,tree,true);
 }
-function renderOneTime(content){
-  document.getElementById('mode-help').textContent='캐릭터별/계정별 일회용 체크리스트를 한 곳에서 관리합니다. 완료하면 숨겨지고 다음 일일 초기화 이후 삭제됩니다.';
-  const allChars=visibleChars();
-  const hiddenCount=allChars.filter(ch=>state.hiddenOneTimeChars.has(ch.id)).length;
-  const chars=state.showHiddenOneTimeChars?allChars:allChars.filter(ch=>!state.hiddenOneTimeChars.has(ch.id));
-  const accounts=selectedAccounts();
-  const charCards=chars.map(ch=>renderOneTimeOwnerBlock('character',ch.id,ch.name,[ch.class_name,ch.item_level?`Lv.${Number(ch.item_level).toLocaleString()}`:''].filter(Boolean).join(' · '),ch.icon_url||'')).join('');
-  const accountCards=accounts.map(acc=>renderOneTimeOwnerBlock('account',acc.id,acc.name,'계정 일회용 숙제')).join('');
-  content.innerHTML=`<div class="one-time-page">
-    <section class="one-time-section">
-      <div class="one-time-section-title"><span>캐릭터 일회용 숙제</span><span class="one-time-section-actions"><span class="tag">${chars.length}/${allChars.length}</span>${hiddenCount?`<button class="mini-btn" onclick="toggleShowHiddenOneTimeChars()">${state.showHiddenOneTimeChars?'숨긴 캐릭터 감추기':`숨긴 캐릭터 ${hiddenCount}명 보기`}</button>`:''}</span></div>
-      <div class="one-time-grid">${charCards||'<div class="empty">표시할 캐릭터가 없습니다</div>'}</div>
-    </section>
-    <section class="one-time-section">
-      <div class="one-time-section-title"><span>계정 일회용 숙제</span><span class="tag">${accounts.length}</span></div>
-      <div class="one-time-grid">${accountCards||'<div class="empty">표시할 계정이 없습니다</div>'}</div>
-    </section>
-  </div>`;
+function renderOneTime(owner){
+  const account=selectedAccounts()[0];if(!account)return '';
+  const hidden=owner&&state.hiddenOneTimeChars.has(owner.id);
+  const character=owner?(hidden&&!state.showHiddenOneTimeChars?
+    `<aside class="one-time-block"><div class="one-time-head">${esc(owner.name)} · 일회용 숙제 ${characterVisibilityButton(owner.id,owner.name,false)}</div>
+    <button class="btn" onclick="toggleShowHiddenOneTimeChars()">숨긴 목록 보기</button></aside>`:
+    renderOneTimeOwnerBlock('character',owner.id,owner.name,'캐릭터 일회용 숙제',owner.icon_url)):'';
+  return `<section class="one-time-section"><div class="one-time-section-title">
+    <span>일회용 숙제</span><div class="one-time-section-actions">
+    <label><input type="checkbox" ${state.showOneDone?'checked':''} onchange="state.showOneDone=this.checked;renderGrowth()"> 완료 포함</label>
+    <button class="growth-add" onclick="openGlobalTaskCreate()">${growthIcon('Plus')}여러 대상 추가</button></div></div>
+    <div class="one-time-grid">${character}${renderOneTimeOwnerBlock('account',account.id,account.name,'계정 일회용 숙제')}</div></section>`;
 }
-
+function jumpGrowth(id){
+  growthView.owners.set(state.selectedAccount,'character:'+id);
+  growthView.filter='';
+  setMode('growth');
+  requestAnimationFrame(()=>window.scrollTo(0,0));
+}
+function jumpHomework(mode,id){
+  if(mode==='daily'&&state.hiddenDailyChars.has(id))state.showHiddenDailyChars=true;
+  setMode(mode);
+  requestAnimationFrame(()=>{
+    const card=document.querySelector(scrollKeySelector(mode+':'+id));
+    if(!card)return;
+    const top=document.querySelector('.topbar').getBoundingClientRect().bottom;
+    window.scrollBy(0,card.getBoundingClientRect().top-top-12);
+    card.animate([{outline:'2px solid #22d3ee'},{outline:'2px solid transparent'}],{duration:1700});
+  });
+}
 const growthDefaults=[
   ['yeonma_armor','무기/방어구 연마','daily'],['yeonma_accesari','보구/장신구 연마','daily'],
   ['gakin','각인 스크롤','daily'],['maryeok','마력 주입','weekly'],['gem','젬 가공','weekly']
@@ -2830,17 +2849,16 @@ function growthTool(icon,label,action){
 function growthTargets(){
   const account=selectedAccounts()[0];
   if(!account)return [];
-  const list=selectedCharsForAccount().map(owner=>({owner,scope:'character'}));
-  list.unshift({owner:account,scope:'account'});
-  return list.map(({owner,scope})=>{
+  return selectedCharsForAccount().map(owner=>{
+    const scope='character';
     const key=scope+':'+owner.id;
     const record=growthView.sandbox.get(key)||owner;
-    const items=record.growth_items??(scope==='account'?[]:growthDefaults);
+    const items=record.growth_items??growthDefaults;
     return {owner,scope,key,record,items,notes:record.skill_settings??[]};
   });
 }
 function growthSelected(targets=growthTargets()){
-  return targets.find(t=>t.key===growthView.owners.get(state.selectedAccount))||targets[1]||targets[0];
+  return targets.find(t=>t.key===growthView.owners.get(state.selectedAccount))||targets[0];
 }
 function growthComplete(item){
   const since=getLastResetUTC(item.period,3).getTime();
@@ -2853,19 +2871,20 @@ function selectGrowthTarget(index){
   growthView.owners.set(state.selectedAccount,t.key);
   renderGrowth();
 }
+const oneTimeDrafts=new Map();
 function renderGrowth(content=document.getElementById('content')){
   if(state.mode!=='growth')return;
   document.getElementById('mode-help').textContent='';
   if(growthView.test!==isTestMode()){growthView.sandbox.clear();growthView.test=isTestMode();}
   const targets=growthTargets(),current=growthSelected(targets);
-  if(!current){content.innerHTML='<div class="empty">표시할 계정이 없습니다</div>';return;}
-  const {items,notes,owner,scope}=current;
-  const account=scope==='account',prev=content.querySelector('.growth-roster')?.scrollLeft||0;
+  if(!current){content.innerHTML=renderOneTime(null)||'<div class="empty">표시할 계정이 없습니다</div>';return;}
+  const {items,notes,owner}=current;
+  const prev=content.querySelector('.growth-roster')?.scrollLeft||0;
   const roster=targets.map((t,i)=>{
-    const common=t.scope==='account',label=common?'계정 공용':t.owner.name;
+    const label=t.owner.name;
     const total=t.items.length,done=t.items.filter(growthComplete).length;
-    const avatar=common?growthIcon('Users'):t.owner.icon_url?`<img src="${esc(t.owner.icon_url)}" alt="">`:esc(label.slice(0,1));
-    return `<button class="growth-owner ${common?'common':''}" aria-pressed="${t===current}" title="${esc(label)}" onclick="selectGrowthTarget(${i})">
+    const avatar=t.owner.icon_url?`<img src="${esc(t.owner.icon_url)}" alt="">`:esc(label.slice(0,1));
+    return `<button class="growth-owner" aria-pressed="${t===current}" title="${esc(label)}" onclick="selectGrowthTarget(${i})">
       <span class="avatar">${avatar}</span><span class="growth-owner-info"><strong>${esc(label)}</strong><small>${total?
         `<span class="growth-meter ${done===total?'full':''}"><i style="width:${100*done/total}%"></i></span>${done}/${total}`:
         `스킬 노트 ${t.notes.length}개`}</small></span></button>`;
@@ -2900,17 +2919,18 @@ function renderGrowth(content=document.getElementById('content')){
   const add=(note,label)=>`<button class="growth-add" onclick="openGrowthEditor(${note})">${growthIcon('Plus')}${label}</button>`;
   content.innerHTML=`<div class="growth-page">
     <div class="growth-roster">${roster}</div>
-    <div class="growth-identity"><span>${esc(selectedAccount().name)} /</span><b>${esc(account?'계정 공용':owner.name)}</b>${account?'':`<span>${esc(owner.class_name)}</span>${owner.combat_power?`<span class="growth-power">전투력 ${Number(owner.combat_power).toLocaleString('ko-KR')}</span>`:''}`}</div>
+    <div class="growth-identity"><span>${esc(selectedAccount().name)} /</span><b>${esc(owner.name)}</b><span>${esc(owner.class_name||'')}</span>${owner.combat_power?`<span class="growth-power">전투력 ${Number(owner.combat_power).toLocaleString('ko-KR')}</span>`:''}
+      <div class="growth-jump"><button class="mini-btn" onclick="jumpHomework('daily','${owner.id}')">일일 숙제</button><button class="mini-btn" onclick="jumpHomework('weekly','${owner.id}')">주간/월간 숙제</button></div></div>
     <div class="growth-columns">
       <section class="growth-pane"><div class="growth-hd">${growthIcon('ChevronsUp')}<strong>스펙업</strong><span class="growth-total">${items.filter(growthComplete).length} / ${items.length}</span>
         <div class="growth-actions">${add(false,'항목 추가')}</div></div>
         ${checklist||'<button class="growth-blank" onclick="openGrowthEditor(false)">'+growthIcon('Plus')+'스펙업 항목 추가</button>'}
       </section>
       <section class="growth-pane notes"><div class="growth-hd">${growthIcon('BookOpen')}<strong>스킬 노트</strong><span class="growth-total">${notes.length}</span>
-        <div class="growth-actions">${add(true,'세팅 추가')}</div></div>
+        <div class="growth-actions"><button class="mini-btn" onclick="openGrowthPhases()">시기 관리</button>${add(true,'세팅 추가')}</div></div>
         ${filter}${skillList||growthStarters()}
       </section>
-    </div></div>`;
+    </div>${renderOneTime(owner)}</div>`;
   const rail=content.querySelector('.growth-roster');
   rail.scrollLeft=prev;
   const active=rail.querySelector('[aria-pressed=true]');
@@ -2918,10 +2938,34 @@ function renderGrowth(content=document.getElementById('content')){
     rail.scrollLeft=active.offsetLeft-rail.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
   }
 }
+function growthPhases(){
+  return prefs.json('la_growth_phases',['초반','중반','후반']);
+}
 function growthStarters(){
   return `<div class="growth-sub"><b>낙원</b><small>시즌별 세팅</small></div>
-    <div class="growth-starters">${['초반','중반','후반'].map(phase=>`<button class="growth-blank" onclick="openGrowthEditor(true,-1,false,'낙원','${phase}')">${iconImg('images/homework/nakwon.png')}<strong>${phase}</strong>${growthIcon('Plus')}</button>`).join('')}</div>
+    <div class="growth-starters">${growthPhases().map((phase,i)=>`<button class="growth-blank" onclick="openGrowthEditor(true,-1,false,'낙원',growthPhases()[${i}])">${iconImg('images/homework/nakwon.png')}<strong>${esc(phase)}</strong>${growthIcon('Plus')}</button>`).join('')}</div>
     <button class="growth-blank other" onclick="openGrowthEditor(true,-1,false,'기타')">${growthIcon('BookOpen')}다른 콘텐츠 세팅 추가</button>`;
+}
+function addGrowthPhase(name=''){
+  const item=document.createElement('div');
+  item.className='phase-row';
+  item.innerHTML=`<input class="input" maxlength="50" placeholder="시기 이름" aria-label="시기 이름" value="${esc(name)}">
+    ${growthTool('Trash2','시기 삭제','this.parentElement.remove()')}`;
+  document.getElementById('phase-items').appendChild(item);
+  if(!name)item.firstElementChild.focus();
+}
+function openGrowthPhases(){
+  document.getElementById('phase-items').replaceChildren();
+  growthPhases().forEach(name=>addGrowthPhase(name));
+  openModal('modal-phases');
+}
+async function saveGrowthPhases(){
+  const names=Array.from(document.querySelectorAll('#phase-items input'),el=>el.value.trim());
+  if(names.some(n=>!n)||names.length!==new Set(names).size){toast('비어 있거나 중복된 이름을 확인해주세요.');return;}
+  const btn=document.getElementById('phase-save');btn.disabled=true;
+  const ok=await prefs.setItem('la_growth_phases',JSON.stringify(names));
+  btn.disabled=false;
+  if(ok){closeModal('modal-phases');renderGrowth();}
 }
 function copyGrowthText(index,field){
   const text=growthSelected()?.notes[index]?.[field];
@@ -2977,7 +3021,7 @@ function openGrowthEditor(note,index=-1,duplicate=false,content='',phase=''){
       <datalist id="growth-categories">${categories.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
     </div>
     <div class="field full"><label for="growth-phase">시즌 · 시기</label>
-      <div class="growth-stage">${['초반','중반','후반'].map(label=>`<button type="button" class="btn" onclick="document.getElementById('growth-phase').value='${label}'">${label}</button>`).join('')}
+      <div class="growth-stage">${growthPhases().map(label=>`<button type="button" class="btn" onclick="document.getElementById('growth-phase').value=this.textContent">${esc(label)}</button>`).join('')}
         <input class="input" id="growth-phase" value="${esc(row.phase)}" placeholder="직접 입력 (선택)">
       </div>
     </div>${nameField}
@@ -3185,7 +3229,7 @@ function charHeader(ch,tasks,hot=false,complete=false){
   const tools=`<div class="card-tools">${complete?'<span class="char-done-badge">완료</span>':''}<span class="tag ${complete?'green':''}">${done}/${total}</span><button class="btn icon" title="이 캐릭터에 숙제 추가" onclick="openCreateTask('char','${ch.id}','${daily?'daily':'weekly'}')">+</button><button class="mini-btn action-only action-edit" onclick="openCharacterModal('${ch.id}')">정보</button><button class="mini-btn danger action-only action-delete" onclick="deleteCharacter('${ch.id}')">삭제</button></div>`;
   return`<div class="char-head ${daily?'daily-head':''}">
     <button type="button" class="avatar skill-trigger" title="스킬 세팅" aria-label="${esc(ch.name)} 스킬 세팅" onclick="openSkillSettings('${ch.id}')">${ch.icon_url?`<img src="${esc(ch.icon_url)}" alt="">`:'검'}</button>
-    <div class="char-meta"><div class="char-name"><span class="char-name-text">${esc(ch.name)}</span>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/goods/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${ch.combat_power?`<span class="char-power">${Number(ch.combat_power).toLocaleString()}</span>`:''}</div></div>
+    <div class="char-meta"><div class="char-name"><span class="char-name-text">${esc(ch.name)}</span><button type="button" class="growth-link" title="스펙업 · 스킬" aria-label="${esc(ch.name)} 스펙업 · 스킬" onclick="jumpGrowth('${ch.id}')">${growthIcon('ChevronsUp')}</button>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/homework/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${ch.combat_power?`<span class="char-power">${Number(ch.combat_power).toLocaleString()}</span>`:''}</div></div>
     ${daily?`<div class="daily-head-actions">${tools}${characterVisibilityButton(ch.id,ch.name,true)}</div>`:tools}
   </div>`;
 }
@@ -3223,25 +3267,33 @@ function characterVisibilityButton(id,name,daily){
   const hidden=(daily?state.hiddenDailyChars:state.hiddenOneTimeChars).has(id);
   const action=daily?'toggleDailyCharacterHidden':'toggleOneTimeCharacterHidden';
   const label=hidden?'캐릭터 표시':'캐릭터 숨기기';
-  return `<button type="button" class="mini-btn char-visibility" title="${daily?'일일':'일회용'} 숙제 탭에서만 ${esc(name)} ${label}" onclick="${action}('${id}')">${label}</button>`;
+  return `<button type="button" class="mini-btn char-visibility" title="${daily?'일일':'일회용'} 숙제 목록에서만 ${esc(name)} ${label}" onclick="${action}('${id}')">${label}</button>`;
+}
+function persistHiddenCharacters(field,key){
+  const snapshot=JSON.stringify([...state[field]]);
+  prefs.setItem(key,snapshot).then(saved=>{
+    if(!saved&&JSON.stringify([...state[field]])===snapshot){
+      state[field]=new Set(prefs.json(key,[]));render();
+    }
+  });
 }
 function toggleDailyCharacterHidden(charId){
   const hidden=state.hiddenDailyChars;
   if(hidden.has(charId))hidden.delete(charId);
   else{hidden.add(charId);state.showHiddenDailyChars=false;}
   if(!hidden.size)state.showHiddenDailyChars=false;
-  localStorage.setItem('la_daily_hidden_chars',JSON.stringify([...hidden]));
+  persistHiddenCharacters('hiddenDailyChars','la_daily_hidden_chars');
   render();
 }
 function toggleOneTimeCharacterHidden(charId){
   if(state.hiddenOneTimeChars.has(charId))state.hiddenOneTimeChars.delete(charId);
   else{state.hiddenOneTimeChars.add(charId);state.showHiddenOneTimeChars=false;}
   if(!state.hiddenOneTimeChars.size)state.showHiddenOneTimeChars=false;
-  localStorage.setItem('la_onetime_hidden_chars',JSON.stringify([...state.hiddenOneTimeChars]));
+  persistHiddenCharacters('hiddenOneTimeChars','la_onetime_hidden_chars');
   render();
 }
 function renderOneTimeOwnerBlock(ownerType,ownerId,title='일회용 숙제',subtitle='',iconUrl=''){
-  const list=oneTimeBucket(ownerType,ownerId);
+  const all=oneTimeBucket(ownerType,ownerId),list=state.showOneDone?all:all.filter(t=>!t.is_completed);
   const safeType=ownerType==='account'?'account':'character';
   const inputId=`one-time-input-${safeType}-${ownerId}`;
   const ownerHidden=safeType==='character'&&state.hiddenOneTimeChars.has(ownerId);
@@ -3256,17 +3308,17 @@ function renderOneTimeOwnerBlock(ownerType,ownerId,title='일회용 숙제',subt
   return`<aside class="one-time-block ${ownerHidden?'hidden-owner':''}">
     <div class="one-time-head">${ownerMain}<span class="one-time-head-actions"><span class="one-time-count">${list.length}</span>${visibility}</span></div>
     <div class="one-time-input-row">
-      <input id="${inputId}" class="one-time-input" type="text" maxlength="80" placeholder="체크리스트 추가" onkeydown="if(event.key==='Enter')addOneTimeTask('${safeType}','${ownerId}')">
+      <input id="${inputId}" class="one-time-input" value="${esc(oneTimeDrafts.get(inputId)||'')}" oninput="oneTimeDrafts.set(this.id,this.value)" type="text" maxlength="80" placeholder="체크리스트 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing)addOneTimeTask('${safeType}','${ownerId}')">
       <button class="btn icon" title="일회용 숙제 추가" onclick="addOneTimeTask('${safeType}','${ownerId}')">+</button>
     </div>
     <div class="one-time-list">${list.length?list.map(t=>oneTimeRow(t,safeType,ownerId)).join(''):'<div class="empty">추가된 항목이 없습니다</div>'}</div>
   </aside>`;
 }
 function oneTimeRow(t,ownerType,ownerId){
-  return`<div class="one-time-row">
+  return`<div class="one-time-row ${t.is_completed?'completed':''}">
     <span class="one-time-name" title="${esc(t.name)}">${esc(t.name)}</span>
     <span class="one-time-actions">
-      <button class="check square" title="완료 후 숨김" aria-label="일회용 숙제 완료" onclick="completeOneTimeTask('${t.id}','${ownerType}','${ownerId}')"></button>
+      <button class="check square ${t.is_completed?'on':''}" title="${t.is_completed?'완료 취소':'완료 후 숨김'}" aria-label="일회용 숙제 ${t.is_completed?'복원':'완료'}" onclick="completeOneTimeTask('${t.id}','${ownerType}','${ownerId}')"></button>
       <button class="one-time-delete" title="삭제" aria-label="일회용 숙제 삭제" onclick="deleteOneTimeTask('${t.id}','${ownerType}','${ownerId}')">&times;</button>
     </span>
   </div>`;
@@ -3277,7 +3329,7 @@ function toggleAccountChildren(button,id){
   document.getElementById('children-'+id).hidden=!expanded;
   if(expanded)state.expandedAccountTasks.add(id);
   else state.expandedAccountTasks.delete(id);
-  localStorage.setItem('la_expanded_account_tasks',JSON.stringify([...state.expandedAccountTasks]));
+  prefs.setItem('la_expanded_account_tasks',JSON.stringify([...state.expandedAccountTasks]));
 }
 function accountTaskDragAttrs(task,ownerId){
   return `data-task-id="${task.id}" draggable="true" ondragstart="dragStart(event,'expedition_tasks','${task.id}','${ownerId}','${task.parent_id||''}')"`;
@@ -3647,7 +3699,7 @@ async function addOneTimeTask(ownerType,ownerId){
   const record={owner_type:ownerType,owner_id:ownerId,name,is_completed:false,completed_at:null,sort_order:list.length};
   if(isTestMode()){
     list.push({...record,id:`test-${Date.now()}-${Math.random().toString(36).slice(2)}`,created_at:appNowIso()});
-    if(input)input.value='';
+    if(input&&input.value.trim()===name){oneTimeDrafts.delete(input.id);input.value='';}
     render();
     toast('테스트 모드: 임시로 추가했습니다');
     return;
@@ -3655,23 +3707,24 @@ async function addOneTimeTask(ownerType,ownerId){
   const {data,error}=await sb.from('one_time_tasks').insert(record).select().single();
   if(error){console.error('[one-time-tasks] insert failed',error);toast('일회용 숙제 추가 실패');return;}
   list.push(data);
-  if(input)input.value='';
+  if(input&&input.value.trim()===name){oneTimeDrafts.delete(input.id);input.value='';}
   render();
 }
 async function completeOneTimeTask(id,ownerType,ownerId){
-  const list=ensureOneTimeBucket(ownerType,ownerId);
-  const idx=list.findIndex(t=>t.id===id);
-  if(idx<0)return;
-  const [item]=list.splice(idx,1);
-  render();
-  if(isTestMode())return;
-  const {error}=await sb.from('one_time_tasks').update({is_completed:true,completed_at:appNowIso()}).eq('id',id);
-  if(error){
-    console.error('[one-time-tasks] complete failed',error);
-    list.splice(idx,0,item);
-    render();
-    toast('일회용 숙제 저장 실패');
-  }
+  const row=oneTimeBucket(ownerType,ownerId).find(t=>t.id===id);
+  const key='once:'+id;
+  if(!row||!withBusy(key))return;
+  const before={is_completed:row.is_completed,completed_at:row.completed_at};
+  const patch={is_completed:!row.is_completed,completed_at:row.is_completed?null:appNowIso()};
+  Object.assign(row,patch);renderGrowth();
+  try{
+    if(!isTestMode()){
+      const {error}=await sb.from('one_time_tasks').update(patch).eq('id',id).select('id').single();
+      if(error)throw error;
+    }
+  }catch(error){
+    Object.assign(row,before);renderGrowth();toast('일회용 숙제 저장 실패: '+error.message);
+  }finally{clearBusy(key);}
 }
 async function deleteOneTimeTask(id,ownerType,ownerId){
   const list=ensureOneTimeBucket(ownerType,ownerId);
@@ -3956,7 +4009,7 @@ async function editRaidPreset(ctx,p){
       Object.assign(task,data.task,{has_party_link:false});
       const combatPower=state.chars.find(c=>c.id===charId)?.combat_power;
       try{
-        localStorage.setItem('la_raid_edit',JSON.stringify({url:getConfig()?.url,task:data.task,draftId:data.draftId,previousName:data.previousName,previousId,combatPower,at:Date.now()}));
+        const channel=new BroadcastChannel('la_raid_edit');channel.postMessage({url:getConfig()?.url,task:data.task,draftId:data.draftId,previousName:data.previousName,previousId,combatPower,at:Date.now()});channel.close();
       }catch(error){console.warn('파티 생성 탭 알림 실패',error);}
     }
     state.presets[p.id]=p;
@@ -4219,7 +4272,7 @@ async function runCharacterApiUpdate(){
   state.lostarkApiToken=token;
   if(state.lostarkApiSave)localStorage.setItem('la_lostark_api_token',token);else localStorage.removeItem('la_lostark_api_token');
   state.apiUpdateExcluded=apiExcludedFromDom();
-  localStorage.setItem('la_lostark_update_excluded',JSON.stringify([...state.apiUpdateExcluded]));
+  prefs.setItem('la_lostark_update_excluded',JSON.stringify([...state.apiUpdateExcluded]));
   const targets=state.chars.filter(ch=>!state.apiUpdateExcluded.has(ch.id));
   if(!targets.length){toast('업데이트 대상이 없습니다');return;}
   const btn=document.getElementById('api-update-run-btn');
@@ -4664,7 +4717,7 @@ async function fetchTaskGroupRows(ctx){
 function openGlobalTaskCreate(isExp=false){
   if(saveTaskDraft.busy||continueGlobalTaskCreate.busy)return;
   state.openMenu=null;applyActionMode();
-  if(state.mode!=='onetime'){
+  if(state.mode!=='growth'){
     openCreateTask(isExp?'account':'char',null,state.mode==='daily'?'daily':'weekly');
     state.taskDraft={isExp,ownerId:null,parentSourceId:null,nodes:[],selected:[],requestId:crypto.randomUUID()};
     document.getElementById('create-target').textContent='적용 대상 미선택';
@@ -4672,10 +4725,10 @@ function openGlobalTaskCreate(isExp=false){
   }
   state.taskStart={mode:state.mode,isExp:false,selected:{character:[],account:[]},records:null};
   document.getElementById('task-start-title').textContent='일회용 숙제 추가';
-  document.getElementById('task-start-onetime').classList.toggle('hidden',state.mode!=='onetime');
+  document.getElementById('task-start-onetime').classList.toggle('hidden',state.mode!=='growth');
   document.getElementById('task-start-name').value='';
   document.querySelector('[name="task-start-owner"][value="character"]').checked=true;
-  document.getElementById('task-start-next').textContent=state.mode==='onetime'?'선택 대상에 추가':'숙제 설정';
+  document.getElementById('task-start-next').textContent=state.mode==='growth'?'선택 대상에 추가':'숙제 설정';
   renderTaskTargets('task-start-targets',state.taskStart.isExp,taskTargetEntries(state.taskStart.isExp));
   openModal('modal-task-start');
 }

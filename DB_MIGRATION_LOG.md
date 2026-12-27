@@ -854,3 +854,9 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 
 - `supabase/migrations/20261229_growth_notes.sql` 전체를 Supabase SQL Editor에서 한 번 실행한다. 기존 캐릭터 세팅 컬럼이 없는 경우도 포함하며 반복 실행 가능하다.
 - accounts와 characters의 growth_items는 NULL이면 기본값, 빈 배열이면 모두 제거한 상태다. 기존 skill_settings 배열은 그대로 두고 새 기록에 content, phase, combo를 추가한다. save_growth_list_atomic은 이전 목록이 일치할 때만 한 소유자의 한 목록을 갱신한다. 기존 숙제 데이터는 변경하지 않는다.
+
+## 2026-12-30 - 공유 설정
+
+- 기존 설치에서는 `20261229_growth_notes.sql` 적용 후 `supabase/migrations/20261230_tracker_preferences.sql` 전체를 실행한다. 재실행 가능. 기존 숙제, 스킬, 완료 기록은 변경하지 않는다.
+- `tracker_preferences(key,value,revision)`는 프로젝트 공용이다. `save_tracker_preference` RPC는 동일 키의 이전 revision 확인 후 저장한다. 초기화한 키는 NULL로 남겨 다른 브라우저의 과거 값이 복원되지 않게 한다.
+- 주로 쓰던 브라우저에서 테스트 모드를 끄고 관리자 페이지를 먼저 연다. 이전 값이 없는 키만 이관하고 DB 저장값과 일치하는 로컬 키만 지운다. 다른 기기에서는 다시 열 때 DB 기준으로 불러온다. 공유 링크 진입은 이관하지 않는다.

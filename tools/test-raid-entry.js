@@ -89,6 +89,7 @@ async function seed(){
       if(url.origin==='http://localhost'&&url.pathname.endsWith('.html'))return r.fulfill({contentType:'text/html',body:read(url.pathname.slice(1)).replace(/^init\(\);$/m,'')});
       return r.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('supabase.min.js')?'window.supabase={createClient:()=>({})}':''});
     });
+    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     for(const file of ['index','overview','party_generation','raid']){
       await page.goto('http://localhost/'+file+'.html');
       const results=await page.evaluate(rows=>rows.filter(r=>+r.min_combat_power).map(p=>{
@@ -109,8 +110,9 @@ async function seed(){
           sb={rpc:async(name,args)=>({data:{task:{...task,preset_id:args.p_preset_id},previousName:old.name}})};
           await openAddRaidTask('c','t');
           const selected=document.querySelectorAll('#raid-preset-list .preset-item:disabled').length;
+          const channel=new BroadcastChannel('la_raid_edit'),received=new Promise(resolve=>channel.onmessage=e=>resolve(e.data));
           await editRaidPreset(state.raidPicker,next);
-          return [selected,task.preset_id===next.id,task.has_party_link,JSON.parse(localStorage.la_raid_edit).previousId===old.id];
+          return [selected,task.preset_id===next.id,task.has_party_link,(await received).previousId===old.id];
         },presets);
         assert.deepEqual(result,[1,true,false,true]);
       }
@@ -133,15 +135,15 @@ async function seed(){
         });
         assert.deepEqual(await page.locator('.pool-char-name').allTextContents(),['후보2']);
         assert.ok(!await page.evaluate(()=>state.partyDrafts[0].slots[0]));
-        const chip=await page.evaluate(rows=>{
+        const chip=await page.evaluate(async rows=>{
           state.raids=rows;
           const solo=rows.find(p=>p.name==='벨가르딘'&&p.difficulty==='동료 노말');
           const party=state.partyDrafts[0];
           applyWorkbenchPayload({hiddenPresets:[solo.id,party.preset_id]});
           party.slots[0]='c2';
-          window.dispatchEvent(new StorageEvent('storage',{key:'la_raid_edit',newValue:JSON.stringify({
+          const channel=new BroadcastChannel('la_raid_edit');channel.postMessage({
             url:getConfig()?.url,task:{id:'task',character_id:'c2',preset_id:solo.id},previousName:'세르카',previousId:party.preset_id
-          })}));
+          });await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
           return [candidateChip(state.chars[2],{group:solo.name,preset:solo}),state.hiddenPresets.size,party.slots[0],state.candidateMap.c2.벨가르딘?.checked,state.candidateMap.c2.세르카.checked];
         },presets);
         assert.doesNotMatch(chip[0],/party-hidden|파티숨김/);

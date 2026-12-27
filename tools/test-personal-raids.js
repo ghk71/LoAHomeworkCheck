@@ -13,6 +13,7 @@ const {chromium}=require('playwright');
       if(path==='/raid.html')return route.fulfill({contentType:'text/html',body:fs.readFileSync('raid.html','utf8').replace(/^init\(\);/m,'')});
       return route.fulfill({contentType:'text/javascript',body:path.endsWith('supabase.min.js')?'window.supabase={createClient:()=>({})}':''});
     });
+    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/raid.html');
     await page.evaluate(()=>{
       const week=getWeekKey(0);

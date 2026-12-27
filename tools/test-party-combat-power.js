@@ -24,6 +24,7 @@ for(const name of ['index','raid','overview','party_generation']){
       if(url.origin==='http://localhost'&&url.pathname==='/images/homework/guardian_frontier.png')return route.fulfill({contentType:'image/png',body:fs.readFileSync('images/homework/guardian_frontier.png')});
       return route.fulfill({body:''});
     });
+    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/party_generation.html');
     await page.evaluate(()=>{
       saveLocalWorkbenchState=()=>{};

@@ -77,6 +77,7 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
     const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>r.fulfill({contentType:r.request().url()==='http://localhost/index.html'?'text/html':'text/javascript',body:r.request().url()==='http://localhost/index.html'?html:r.request().url().includes('supabase.min.js')?'window.supabase={createClient:()=>({})}':''}));
+    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     page.setDefaultTimeout(5000);
     await page.evaluate(()=>{
