@@ -68,6 +68,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .topbar{position:sticky;top:42px;z-index:10;background:rgba(18,21,27,.86);border-bottom:1px solid var(--line);backdrop-filter:blur(18px);padding:11px 14px 10px}
 .mode-tabs,.account-tabs,.filter-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .mode-tabs{margin-bottom:9px}
+a.mode-tab{text-decoration:none}
 .mode-tab,.pill{border:1px solid var(--line);background:rgba(31,36,44,.78);color:var(--muted);border-radius:999px;padding:7px 12px;font-weight:850;font-size:.8rem}
 .mode-tab.active,.pill.active{background:linear-gradient(135deg,#e8fbff,#dcd6ff);color:#081018;border-color:transparent}
 .pill.complete{border-color:rgba(40,229,154,.5);color:#a8ffd0;background:rgba(40,229,154,.13)}
@@ -119,7 +120,7 @@ body.manage-active .mode-done{display:inline-flex}
 .char-card.done{border-color:rgba(40,229,154,.42);box-shadow:inset 0 0 0 1px rgba(40,229,154,.12),0 0 0 1px rgba(40,229,154,.04)}
 .char-card[draggable=true],.account-card[draggable=true],.task-row[draggable=true],.raid-row[draggable=true],.note-row[draggable=true]{cursor:grab}
 .drag-over{outline:2px solid rgba(34,211,238,.55);outline-offset:2px}
-.char-head{height:58px;padding:10px 12px;background:linear-gradient(135deg,rgba(39,47,58,.86),rgba(31,38,48,.86));display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);flex:none;min-width:0}
+.char-head{padding:8px 12px;background:linear-gradient(135deg,rgba(39,47,58,.86),rgba(31,38,48,.86));display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:6px 9px;border-bottom:1px solid var(--line);flex:none;min-width:0}
 .char-card.hot .char-head{background:linear-gradient(135deg,rgba(30,117,133,.28),rgba(64,72,92,.28))}
 .char-card.done .char-head{background:linear-gradient(135deg,rgba(19,92,68,.42),rgba(31,44,39,.9))}
 .avatar{width:34px;height:34px;border-radius:8px;background:#171c23;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;color:var(--muted)}
@@ -526,8 +527,7 @@ body.manage-active .mode-done{display:inline-flex}
 .account-tiles .task-title>span:not(.title-actions){white-space:normal;overflow-wrap:anywhere}
 .account-tiles .task-title{flex-wrap:wrap}
 .account-tiles .task-title>.task-icon{flex:none}
-.char-head.daily-head{height:auto;min-height:68px;padding-block:7px}
-.daily-head-actions{display:grid;justify-items:end;gap:4px;flex:none}
+.char-head-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .char-visibility{white-space:nowrap}
 .hidden-owner .char-visibility{color:var(--gold);border-color:currentColor}
 .char-card.hidden-owner{border-color:var(--gold)}
@@ -708,7 +708,7 @@ body.manage-active .mode-done{display:inline-flex}
 .growth-blank.other{min-height:70px;flex-direction:row;gap:8px}
 .growth-blank.other .gi{width:18px;height:18px}
 .growth-jump{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.growth-jump button{height:30px;padding:0 10px}
+.growth-jump button,.char-head .growth-link{white-space:nowrap;height:30px;padding:0 10px}
 .growth-mode .one-time-section{border-top:2px solid var(--gold);margin-top:22px;padding-top:14px}
 .growth-mode .one-time-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px}
 .growth-mode .one-time-block{background:var(--panel);box-shadow:none;border:1px solid var(--line)}
@@ -720,15 +720,18 @@ body.manage-active .mode-done{display:inline-flex}
 .one-time-input-row{align-items:center}
 .growth-starters .growth-blank strong{max-width:100%;overflow-wrap:anywhere}
 .growth-stage .btn{overflow-wrap:anywhere;max-width:100%}
-#phase-items{display:grid;gap:8px}
+#phase-items{display:grid;gap:8px;margin-top:14px;padding:2px}
+#modal-phases .modal-body{display:grid;gap:8px}
+#modal-phases .modal-head{flex-wrap:wrap;gap:6px}
+#modal-phases .modal-head small{color:var(--muted)}
+#phase-content{width:100%;min-width:0}
+#phase-items:empty::before{content:'등록된 시기가 없습니다';color:var(--muted);text-align:center;padding:15px}
 .phase-row{display:flex;align-items:center;gap:8px}
-#phase-items .input{min-width:0;flex:1}
+#modal-phases .phase-row .input{min-width:0;flex:1}
+#modal-phases .phase-row .btn{white-space:nowrap;flex:none}
 #phase-items{max-height:60dvh;overflow-y:auto}
 .tool-pop a.btn{text-decoration:none;font-size:.82rem}
 #modal-phases .modal-foot button:first-child{margin-right:auto}
-.growth-link{color:var(--accent);background:transparent;border:0;display:inline-flex;align-items:center;justify-content:center;padding:2px;flex:none}
-.growth-link:hover{color:var(--text)}
-.growth-link .gi{width:18px;height:18px}
 @media(max-width:640px){
   .growth-jump{margin:0;width:100%}
   .growth-mode .one-time-grid{gap:10px}
@@ -747,7 +750,6 @@ body.manage-active .mode-done{display:inline-flex}
   <a href="raid.html" class="pnav-item">🏰 레이드</a>
   <a href="overview.html" class="pnav-item">📊 레이드 현황</a>
   <a href="party_generation.html" class="pnav-item">🧩 파티 생성</a>
-  <a href="info.html" class="pnav-item">정보</a>
   <a href="DB.html" class="pnav-item">DB</a>
 </nav>
 
@@ -769,6 +771,7 @@ body.manage-active .mode-done{display:inline-flex}
       <button class="mode-tab active" data-mode="daily" onclick="setMode('daily')">일일 숙제</button>
       <button class="mode-tab" data-mode="weekly" onclick="setMode('weekly')">주간/월간 숙제</button>
       <button class="mode-tab" data-mode="growth" onclick="setMode('growth')" title="스펙업 · 스킬 · 일회용 숙제">스펙업 · 스킬</button>
+      <a class="mode-tab" href="info.html">정보</a>
       <span class="tiny" id="clock"></span>
       <span class="test-badge" id="test-badge">TEST MODE</span>
     </div>
@@ -1241,7 +1244,15 @@ body.manage-active .mode-done{display:inline-flex}
 <div class="overlay" id="modal-phases">
   <div class="modal growth-modal">
     <div class="modal-head"><b>시기 관리</b><small>시기를 삭제해도 작성한 노트는 유지됩니다.</small></div>
-    <div class="modal-body" id="phase-items"></div>
+    <div class="modal-body">
+      <label for="phase-content">콘텐츠</label>
+      <select class="select" id="phase-content" onchange="switchPhaseContent()"></select>
+      <div class="phase-row">
+        <input class="input" id="phase-new" placeholder="새 콘텐츠 이름" aria-label="새 콘텐츠 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();event.stopPropagation();addPhaseContent()}">
+        <button type="button" class="btn" onclick="addPhaseContent()">콘텐츠 추가</button>
+      </div>
+      <div id="phase-items"></div>
+    </div>
     <div class="modal-foot">
       <button class="btn" onclick="addGrowthPhase()">+ 시기 추가</button>
       <button class="btn" onclick="closeModal('modal-phases')">취소</button>
@@ -1378,6 +1389,7 @@ function ensureClock(){
 }
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){
+  if(id==='modal-phases'&&document.getElementById('phase-save').disabled)return;
   if(id==='modal-growth'&&growthEdit?.saving)return;
   if(id==='modal-skill-settings'&&!closeSkillSettings())return;
   document.getElementById(id).classList.remove('open');
@@ -1513,6 +1525,8 @@ async function checkRecentCreatedTasksPresence(rowsByTable){
 }
 
 async function init(){
+  const initialMode=new URLSearchParams(location.search).get('mode');
+  if(['weekly','growth'].includes(initialMode))state.mode=initialMode;
   const cfg=getConfig();
   if(!cfg){
     document.getElementById('setup').style.display='flex';
@@ -1698,6 +1712,11 @@ function visibleChars(){
 }
 function setMode(mode){
   if(mode===state.mode)return;
+  if(location.search.includes('mode=')){
+    const url=new URL(location.href);
+    url.searchParams.delete('mode');
+    history.replaceState(null,'',url);
+  }
   saveViewScroll(state.mode);
   if(mode==='growth')state.actionMode='normal';
   state.mode=mode;state.selectedChar='all';state.openMenu=null;
@@ -2945,8 +2964,21 @@ function renderGrowth(content=document.getElementById('content')){
     rail.scrollLeft=active.offsetLeft-rail.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
   }
 }
-function growthPhases(){
-  return prefs.json('la_growth_phases',['초반','중반','후반']);
+const contentPhasesKey='la_growth_content_phases';
+function contentPhases(){
+  return new Map(Object.entries(prefs.json(contentPhasesKey,{})));
+}
+function growthCategories(){
+  const contents=new Set(['낙원','레이드','가디언 프론티어','기타',...contentPhases().keys()]);
+  for(const ch of state.chars){
+    const record=growthView.sandbox.get('character:'+ch.id)||ch;
+    for(const note of record.skill_settings||[])if(note.content)contents.add(note.content);
+  }
+  return [...contents];
+}
+function growthPhases(content='낙원'){
+  // Unconfigured content inherits the old common list, including intentional empty lists.
+  return contentPhases().get(content.trim()||'기타')??prefs.json('la_growth_phases',['초반','중반','후반']);
 }
 function growthStarters(){
   return `<div class="growth-sub"><b>낙원</b><small>시즌별 세팅</small></div>
@@ -2961,18 +2993,62 @@ function addGrowthPhase(name=''){
   document.getElementById('phase-items').appendChild(item);
   if(!name)item.firstElementChild.focus();
 }
+let phaseDraft;
 function openGrowthPhases(){
-  document.getElementById('phase-items').replaceChildren();
-  growthPhases().forEach(name=>addGrowthPhase(name));
+  const select=document.getElementById('phase-content');
+  select.replaceChildren(...growthCategories().map(name=>new Option(name,name)));
+  phaseDraft={lists:contentPhases(),current:null,test:isTestMode()};
+  select.value=growthView.filter||'낙원';
+  document.getElementById('phase-new').value='';
+  switchPhaseContent();
   openModal('modal-phases');
 }
-async function saveGrowthPhases(){
+function capturePhases(){
+  if(!phaseDraft.current)return;
   const names=Array.from(document.querySelectorAll('#phase-items input'),el=>el.value.trim());
-  if(names.some(n=>!n)||names.length!==new Set(names).size){toast('비어 있거나 중복된 이름을 확인해주세요.');return;}
-  const btn=document.getElementById('phase-save');btn.disabled=true;
-  const ok=await prefs.setItem('la_growth_phases',JSON.stringify(names));
-  btn.disabled=false;
+  phaseDraft.lists.set(phaseDraft.current,names);
+}
+function switchPhaseContent(){
+  capturePhases();
+  const content=document.getElementById('phase-content').value;
+  phaseDraft.current=content;
+  document.getElementById('phase-items').replaceChildren();
+  (phaseDraft.lists.get(content)??growthPhases(content)).forEach(name=>addGrowthPhase(name));
+}
+function addPhaseContent(){
+  const input=document.getElementById('phase-new'),name=input.value.trim();
+  if(!name){input.focus();return;}
+  const select=document.getElementById('phase-content');
+  if(!Array.from(select.options).some(o=>o.value===name))select.add(new Option(name,name));
+  select.value=name;input.value='';
+  switchPhaseContent();
+}
+async function saveGrowthPhases(){
+  if(phaseDraft.test!==isTestMode()){toast('모드가 변경되었습니다. 다시 열어주세요.');return;}
+  if(document.getElementById('phase-new').value.trim())addPhaseContent();
+  capturePhases();
+  for(const [name,phases] of phaseDraft.lists){
+    if(phases.some(n=>!n)||phases.length!==new Set(phases).size){
+      document.getElementById('phase-content').value=name;switchPhaseContent();
+      toast(name+'의 비어 있거나 중복된 이름을 확인해주세요.');return;
+    }
+  }
+  const controls=document.querySelectorAll('#modal-phases :is(input,select,button)');
+  controls.forEach(el=>el.disabled=true);
+  const ok=await prefs.setItem(contentPhasesKey,JSON.stringify(Object.fromEntries(phaseDraft.lists)));
+  controls.forEach(el=>el.disabled=false);
   if(ok){closeModal('modal-phases');renderGrowth();}
+}
+function refreshGrowthStages(){
+  const phase=document.getElementById('growth-phase');
+  const names=growthPhases(document.getElementById('growth-content').value);
+  const buttons=names.map(name=>{
+    const btn=document.createElement('button');
+    btn.type='button';btn.className='btn';btn.textContent=name;
+    btn.onclick=()=>{phase.value=name;};
+    return btn;
+  });
+  phase.parentElement.replaceChildren(...buttons,phase);
 }
 function copyGrowthText(index,field){
   const text=growthSelected()?.notes[index]?.[field];
@@ -3021,14 +3097,14 @@ function openGrowthEditor(note,index=-1,duplicate=false,content='',phase=''){
   document.getElementById('growth-editor-title').textContent=target.owner.name+' · '+(note?'스킬 세팅':'스펙업 항목')+(editing?' 수정':duplicate?' 복제':' 추가');
   document.getElementById('growth-delete').classList.toggle('hidden',!editing);
   const nameField=`<div class="field full"><label for="growth-name">${note?'세팅명':'항목명'}</label><input id="growth-name" class="input" value="${esc(row.name)}" placeholder="${note?'예: 증명 보스전':'예: 장비 연마'}"></div>`;
-  const categories=[...new Set(['낙원','레이드','가디언 프론티어',...target.notes.map(n=>n.content).filter(Boolean)])];
+  const categories=note?growthCategories():[];
   const fields=note?`
     <div class="field full"><label for="growth-content">콘텐츠</label>
       <input class="input" id="growth-content" list="growth-categories" placeholder="콘텐츠 선택 또는 직접 입력" value="${esc(row.content||'기타')}">
       <datalist id="growth-categories">${categories.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
     </div>
     <div class="field full"><label for="growth-phase">시즌 · 시기</label>
-      <div class="growth-stage">${growthPhases().map(label=>`<button type="button" class="btn" onclick="document.getElementById('growth-phase').value=this.textContent">${esc(label)}</button>`).join('')}
+      <div class="growth-stage">
         <input class="input" id="growth-phase" value="${esc(row.phase)}" placeholder="직접 입력 (선택)">
       </div>
     </div>${nameField}
@@ -3043,6 +3119,13 @@ function openGrowthEditor(note,index=-1,duplicate=false,content='',phase=''){
     </div></div>`;
   document.getElementById('growth-fields').innerHTML='<div class="form-grid">'+fields+'</div>';
   if(!note)setGrowthPeriod(row.period);
+  else{
+    document.getElementById('growth-content').oninput=()=>{
+      document.getElementById('growth-phase').value='';
+      refreshGrowthStages();
+    };
+    refreshGrowthStages();
+  }
   openModal('modal-growth');
   document.getElementById('growth-name').focus();
 }
@@ -3234,10 +3317,14 @@ function charHeader(ch,tasks,hot=false,complete=false){
   const azena=ch.azena_blessing===true;
   const daily=state.mode==='daily';
   const tools=`<div class="card-tools">${complete?'<span class="char-done-badge">완료</span>':''}<span class="tag ${complete?'green':''}">${done}/${total}</span><button class="btn icon" title="이 캐릭터에 숙제 추가" onclick="openCreateTask('char','${ch.id}','${daily?'daily':'weekly'}')">+</button><button class="mini-btn action-only action-edit" onclick="openCharacterModal('${ch.id}')">정보</button><button class="mini-btn danger action-only action-delete" onclick="deleteCharacter('${ch.id}')">삭제</button></div>`;
-  return`<div class="char-head ${daily?'daily-head':''}">
+  return`<div class="char-head">
     <button type="button" class="avatar skill-trigger" title="스킬 세팅" aria-label="${esc(ch.name)} 스킬 세팅" onclick="openSkillSettings('${ch.id}')">${ch.icon_url?`<img src="${esc(ch.icon_url)}" alt="">`:'검'}</button>
-    <div class="char-meta"><div class="char-name"><span class="char-name-text">${esc(ch.name)}</span><button type="button" class="growth-link" title="스펙업 · 스킬" aria-label="${esc(ch.name)} 스펙업 · 스킬" onclick="jumpGrowth('${ch.id}')">${growthIcon('ChevronsUp')}</button>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/homework/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${ch.combat_power?`<span class="char-power">${Number(ch.combat_power).toLocaleString()}</span>`:''}</div></div>
-    ${daily?`<div class="daily-head-actions">${tools}${characterVisibilityButton(ch.id,ch.name,true)}</div>`:tools}
+    <div class="char-meta"><div class="char-name"><span class="char-name-text" title="${esc(ch.name)}">${esc(ch.name)}</span>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/homework/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${ch.combat_power?`<span class="char-power">${Number(ch.combat_power).toLocaleString()}</span>`:''}</div></div>
+    ${tools}
+    <div class="char-head-actions">
+      <button type="button" class="mini-btn growth-link" aria-label="${esc(ch.name)} 스펙업 · 스킬" onclick="jumpGrowth('${ch.id}')">스펙업 · 스킬</button>
+      ${daily?characterVisibilityButton(ch.id,ch.name,true):''}
+    </div>
   </div>`;
 }
 function buildTaskTree(list){

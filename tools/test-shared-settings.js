@@ -52,6 +52,8 @@ const {PGlite}=require('@electric-sql/pglite');
     }),null);
     assert.equal((await db.query('select * from tracker_preferences')).rows.length,1);
     assert.deepEqual(await b.evaluate(async()=>{await prefs.load(client);return prefs.json('la_daily_hidden_chars',[]);}),['c']);
+    await a.evaluate(()=>prefs.setItem('la_growth_content_phases',JSON.stringify({'레이드':['트라이','숙련']})));
+    assert.deepEqual(await b.evaluate(async()=>{await prefs.load(client);return growthPhases('레이드');}),['트라이','숙련']);
     assert.deepEqual(await a.evaluate(()=>Promise.all(['1','2'].map(v=>prefs.setItem('la_global_memo',v)))),[true,true]);
     assert.equal(await b.evaluate(()=>prefs.setItem('la_global_memo','stale')),false);
     const before=writes.length;
@@ -73,6 +75,10 @@ const {PGlite}=require('@electric-sql/pglite');
       return [visible,stored,document.querySelectorAll('.one-time-row:not(.completed)').length];
     });
     assert.deepEqual(done,[0,1,1]);assert.equal(writes.length,before);
+    for(const mode of ['weekly','growth']){
+      await b.goto('http://localhost/index.html?mode='+mode);
+      assert.equal(await b.evaluate(()=>state.mode),mode);
+    }
     await a.addInitScript(()=>{
       localStorage.la_url='http://localhost';localStorage.la_key='test';
       const rows={accounts:[{id:'a',name:'본계정',growth_items:[{id:'legacy',name:'이전'}]}],

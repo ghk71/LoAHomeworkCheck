@@ -8,7 +8,7 @@ const prefs=(()=>{
     'la_ov_collapsed','la_ov_incomplete_only','la_ov_temp_filter','la_ov_sel_chars',
     'la_pg_sel_chars','la_raid_group_order','la_raid_groups','la_raid_open_groups','la_raid_open_presets',
     'la_raid_show_hidden_list','la_notice_comments_collapsed','la_unplaced_panel_collapsed',
-    'la_sch_filter','la_sch_highlight','la_day_groups_perm','la_icon_repo','la_growth_phases'
+    'la_sch_filter','la_sch_highlight','la_day_groups_perm','la_icon_repo','la_growth_phases','la_growth_content_phases'
   ]);
   const shared=key=>keys.has(key)||/^la_day_groups_\d{4}-\d\d-\d\d$/.test(key);
   const values=new Map(),confirmed=new Map(),versions=new Map(),pending=new Map();

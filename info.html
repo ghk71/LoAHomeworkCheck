@@ -26,8 +26,11 @@ svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;stroke-linecap:rou
 .pnav-item{padding:0 22px;color:var(--muted);text-decoration:none;border-right:1px solid var(--line);font-size:.82rem;flex:none}
 .pnav-item:hover,.pnav-item.active{color:#eefcff;background:#ffffff0b}
 .pnav-item.active{box-shadow:inset 0 -2px #22d3ee}
-main{display:grid;grid-template-columns:minmax(280px,23%) minmax(0,1fr);min-height:calc(100dvh - 42px)}
-aside{background:#161b22;border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:42px;align-self:start;height:calc(100dvh - 42px);display:flex;flex-direction:column;gap:12px}
+.mode-tabs{display:flex;gap:7px;padding:11px 14px;background:#12151b;border-bottom:1px solid var(--line);overflow-x:auto}
+.mode-tab{border:1px solid var(--line);border-radius:999px;background:#1f242c;color:var(--muted);padding:7px 12px;font-size:.8rem;font-weight:850;text-decoration:none;white-space:nowrap}
+.mode-tab.active{background:linear-gradient(135deg,#e8fbff,#dcd6ff);color:#081018;border-color:transparent}
+main{display:grid;grid-template-columns:minmax(280px,23%) minmax(0,1fr);min-height:calc(100dvh - 102px)}
+aside{background:#161b22;border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:42px;align-self:start;height:calc(100dvh - 102px);display:flex;flex-direction:column;gap:12px}
 .row,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .row{justify-content:space-between}
 h1{display:flex;align-items:center;gap:8px;font-size:17px;margin:0}
@@ -84,18 +87,24 @@ dialog button{position:fixed;right:12px;top:12px}
   button{padding:7px 9px}
   #subject{margin-top:15px}
   .pnav-item{padding:0 4px;font-size:12px}
-  .page-nav .active{min-width:38px;background:#191d24}
+  .mode-tabs{gap:4px;padding:10px}
+  .mode-tab{padding:7px 8px;font-size:.74rem}
 }
 </style>
 </head>
 <body>
 <nav class="page-nav">
-  <a href="index.html" class="pnav-item">⚔️ 숙제</a>
+  <a href="index.html" class="pnav-item active">⚔️ 숙제</a>
   <a href="raid.html" class="pnav-item">🏰 레이드</a>
   <a href="overview.html" class="pnav-item">📊 레이드 현황</a>
   <a href="party_generation.html" class="pnav-item">🧩 파티 생성</a>
-  <a href="info.html" class="pnav-item active" aria-current="page">정보</a>
   <a href="DB.html" class="pnav-item">DB</a>
+</nav>
+<nav class="mode-tabs" aria-label="숙제">
+  <a class="mode-tab" href="index.html">일일 숙제</a>
+  <a class="mode-tab" href="index.html?mode=weekly">주간/월간 숙제</a>
+  <a class="mode-tab" href="index.html?mode=growth">스펙업 · 스킬</a>
+  <a class="mode-tab active" href="info.html" aria-current="page">정보</a>
 </nav>
 <!-- Lucide icons: docs/lucide-license.txt -->
 <svg style="display:none" aria-hidden="true">
@@ -149,7 +158,7 @@ dialog button{position:fixed;right:12px;top:12px}
 <dialog id="zoom"><button title="닫기" aria-label="닫기"><svg><use href="#gi-X"/></svg></button><img alt="확대 이미지"></dialog>
 <script>
 const $=id=>document.getElementById(id);
-document.querySelector(".pnav-item.active").scrollIntoView({inline:"nearest",block:"nearest"});
+document.querySelector(".mode-tab.active").scrollIntoView({inline:"nearest",block:"nearest"});
 const test=!!localStorage.getItem('la_test_now');
 const fields='id,title,category,paragraphs,updated_at,revision';
 const sandbox=new Map();

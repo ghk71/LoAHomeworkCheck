@@ -3434,3 +3434,12 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - 정보 탭과 info_notes SQL 추가. 프로젝트 공용 글의 분류, 검색, 이미지 붙여넣기와 파일 삽입, 링크, 확대, 수정과 삭제를 지원한다.
 - tools/test-info.js로 격리 PGlite와 Edge에서 SQL 재실행, 본문·이미지 저장/조회, 충돌 처리, 테스트 모드와 모바일 화면을 확인한다. 운영 DB에는 20261231_info_notes.sql 적용 필요.
+
+### 콘텐츠별 시기와 정보 탭 이동
+
+- 공용 설정의 la_growth_content_phases에 콘텐츠별 목록을 저장한다. 기존 la_growth_phases는 미설정 콘텐츠의 기본값으로 유지한다. 기존 노트 행은 변경하지 않는다.
+- 최상단 정보 링크를 숙제의 스펙업 · 스킬 오른쪽으로 이동했다. info.html에서 index.html로 복귀할 때 mode 쿼리로 주간·월간 또는 스펙업 탭을 선택한다. 추가 SQL 없음.
+
+### 캐릭터 카드의 스펙업 이동 버튼
+
+- 일일 및 주간/월간 카드의 작은 화살표를 캐릭터 정보 아래의 스펙업 · 스킬 버튼으로 교체했다. 일일 숨김 및 심볼의 스킬 세팅 동작은 유지한다. DB 변경 없음.

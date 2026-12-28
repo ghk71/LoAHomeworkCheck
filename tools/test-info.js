@@ -9,7 +9,9 @@ const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r','');
   const errors=[];
   try{
     for(const file of ['info','index','DB','overview','party_generation','raid']){
-      assert.match(read(file+'.html'),/<nav class="page-nav">[^]*?href="info.html"/);
+      const html=read(file+'.html');
+      assert.doesNotMatch(html.match(/<nav class="page-nav">[^]*?<\/nav>/)[0],/href="info.html"/);
+      if(file==='index'||file==='info')assert.match(html,/스펙업 · 스킬<\/(?:a|button)>\s*<a [^>]*href="info.html"[^>]*>정보<\/a>/);
     }
     assert.ok(read('schema.sql').includes(sql.trim()));
     await db.exec('create role anon;create role authenticated;');
@@ -69,6 +71,9 @@ const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r','');
       await page.waitForFunction(()=>!busy);
     };
     await page.goto('http://localhost/info.html');
+    assert.equal(await loc('.mode-tabs .active').textContent(),'정보');
+    assert.equal(await loc('.mode-tabs a').nth(1).getAttribute('href'),'index.html?mode=weekly');
+    assert.equal(await loc('.mode-tabs a').nth(2).getAttribute('href'),'index.html?mode=growth');
     await page.fill('#title','주간 레이드 메모');await page.fill('#tag','레이드');
     await page.fill('textarea','파티 배치 순서\n참고: https://example.com');
     await loc('textarea').evaluate(el=>el.setSelectionRange(9,9));
