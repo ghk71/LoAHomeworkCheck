@@ -319,6 +319,33 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await guardian.getByText('미진행').isVisible());
     assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'0/1');
     assert.deepEqual(rollover.rows[1],{name:'공통 가디언',icon_url:'images/homework/guardian_frontier.png',stage:0,best:8});
+    const goal=guardian.locator('select');
+    await guardian.getByLabel('목표 한 단계 올리기').click();
+    assert.equal(await goal.inputValue(),'9');
+    await guardian.getByRole('button',{name:'설정',exact:true}).click();
+    await el('.guardian-form [name=stage]').nth(1).fill('10');
+    await el('#modal-guardian [type=submit]').click();
+    assert.equal(await goal.inputValue(),'10');
+    await guardian.getByLabel('이번 주 한 단계 올리기').click();
+    assert.equal(await goal.inputValue(),'11');
+    await guardian.getByLabel('이번 주 한 단계 내리기').click();
+    assert.equal(await goal.inputValue(),'11');
+    await guardian.getByLabel('목표 한 단계 내리기').click();
+    assert.equal(await goal.inputValue(),'10');
+    assert.ok(await guardian.getByText('목표 달성').isVisible());
+    if(process.env.GROWTH_PREVIEW)await guardian.screenshot({path:path.join(process.env.GROWTH_PREVIEW,'guardian-target.png')});
+    assert.equal(await page.evaluate(()=>guardianData({guardian_frontier:{
+      week:getRaidWeekKey(),target:9,main:1,rows:[{stage:14},{stage:10,best:12},{}]
+    }}).target),10);
+    await guardian.getByLabel('목표 한 단계 내리기').click();
+    await page.evaluate(()=>render());
+    assert.equal(await goal.inputValue(),'9');
+    await guardian.getByLabel('이번 주 한 단계 올리기').click();
+    assert.equal(await goal.inputValue(),'11');
+    await goal.selectOption('0');
+    await guardian.getByLabel('이번 주 한 단계 올리기').click();
+    assert.equal(await goal.inputValue(),'0');
+    assert.ok(await guardian.getByLabel('목표 한 단계 내리기').isDisabled());
     const writes=await page.evaluate(async()=>{
       localStorage.removeItem('la_test_now');
       const ch=state.chars[0],calls=[];
