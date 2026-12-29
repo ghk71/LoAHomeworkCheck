@@ -3443,3 +3443,9 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 ### 캐릭터 카드의 스펙업 이동 버튼
 
 - 일일 및 주간/월간 카드의 작은 화살표를 캐릭터 정보 아래의 스펙업 · 스킬 버튼으로 교체했다. 일일 숨김 및 심볼의 스킬 세팅 동작은 유지한다. DB 변경 없음.
+
+### 가디언 목표와 전투력 보상표
+
+- 기존 guardian_frontier JSON에 캐릭터별 target을 추가했다. 설정 저장 및 주간 초기화 시 유지하며 추가 SQL은 없다.
+- 제공된 표에서 아이콘 11개를 추출해 images/homework에 저장했다. 목표 보상과 전체 15단계 비교는 같은 데이터를 사용한다. 전투력 옆에서 9개 구간과 현재·다음 단계를 확인할 수 있다.
+- tools/test-account-panels-and-records.js에 보상 화면, 전투력 경계, 아이콘 로딩 및 목표 유지 검사를 추가했다.

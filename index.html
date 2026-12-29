@@ -130,7 +130,7 @@ body.manage-active .mode-done{display:inline-flex}
 .char-meta{min-width:0;flex:1;overflow:hidden}
 .char-name{font-weight:900;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
 .char-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.char-sub{font-size:.75rem;display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
+.char-sub{font-size:.75rem;display:flex;align-items:center;gap:2px 6px;min-width:0;flex-wrap:wrap;white-space:nowrap}
 .char-class{color:#dbeafe;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .char-level{color:#8dd7ff;font-weight:850;flex:none}
 .char-power{color:#ffd985;font-weight:850;flex:none}
@@ -262,6 +262,13 @@ body.manage-active .mode-done{display:inline-flex}
 .guardian-step .btn.icon:disabled{opacity:.4}
 .guardian-week .task-icon{width:30px;height:30px}
 .guardian-block img{-webkit-user-drag:none}
+.guardian-goal,.power-with-help{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.guardian-goal{padding:6px 8px;font-size:.78rem;color:var(--muted)}
+.guardian-goal select{margin-left:auto;border:1px solid var(--line-2);border-radius:6px;background:#141d26;color:var(--accent);font:inherit;padding:4px 6px;cursor:pointer}
+.reward-help{padding:0;width:24px;height:24px;border-radius:50%;border:1px solid #477580;background:#162d37;color:#a4eeff;font:bold 14px Arial;cursor:pointer;flex:none}
+.reward-help:hover,.reward-help:focus-visible{color:white;border-color:var(--accent);background:#23515f}
+.power-with-help .reward-help{background:#302b20;border-color:#80693d;color:#ffda88}
+.power-with-help .reward-help:hover,.power-with-help .reward-help:focus-visible{border-color:var(--gold);background:#524224}
 .guardian-grid .guardian-label{display:flex;align-items:center;gap:5px;min-width:0}
 .guardian-label .task-icon{width:18px;height:18px}
 .guardian-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;margin-top:9px;font-size:.78rem;font-variant-numeric:tabular-nums}
@@ -544,6 +551,36 @@ body.manage-active .mode-done{display:inline-flex}
 .modal-title{font-size:1.05rem;font-weight:1000}
 .modal-body{padding:16px 20px}
 .modal-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+#modal-rewards{padding:10px}
+#reward-toggle[hidden]{display:none}
+.reward-scroll{overflow:auto;max-height:max(180px,calc(90vh - 150px))}
+#modal-rewards .modal{width:min(540px,100%);display:flex;flex-direction:column;overflow:hidden}
+#modal-rewards .modal.full{width:min(1080px,100%)}
+#modal-rewards .modal-head{flex-wrap:wrap;gap:8px;padding:14px 16px}
+#modal-rewards .modal-title{margin-right:auto}
+#reward-content{overflow:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;font-size:.83rem;font-variant-numeric:tabular-nums}
+.reward-summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;color:#cad8eb}
+.reward-summary strong{color:var(--accent);font-size:1rem}
+.reward-summary b{color:var(--gold);margin-left:auto}
+.reward-pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.reward-group{padding:10px;background:#1e252e;border:1px solid var(--line);border-radius:7px}
+.reward-group h4{margin:0 0 6px;color:#bcd9f6}
+.reward-item{display:flex;align-items:center;gap:6px;min-height:34px}
+.reward-item+.reward-item{border-top:1px solid var(--line)}
+.reward-item b{margin-left:auto}
+#reward-content img{vertical-align:middle;border-radius:4px;width:21px;height:21px}
+.reward-table{width:100%;border-spacing:0;text-align:center;white-space:nowrap}
+.reward-table :is(td,th){padding:7px 6px;border-bottom:1px solid var(--line)}
+.reward-table thead{position:sticky;top:0;z-index:2;color:#c0d6ee;background:#242e39}
+.reward-table thead th{background:#242e39}
+.reward-table tbody tr:nth-child(even){background:#1a2028}
+.reward-table tbody tr.current{background:#153c44;color:#83f4ff;font-weight:900}
+.reward-table.guardian{min-width:930px;font-size:.79rem}
+.reward-table.guardian tbody :is(td,th){padding-block:5px}
+.reward-table.guardian tr>*:first-child{position:sticky;left:0;background:#242e39}
+.reward-table.guardian tbody tr.current th{background:#153c44}
+.reward-table.guardian thead tr:first-child th:nth-child(n+3),.reward-table.guardian thead tr+tr th:is(:nth-child(3),:nth-child(7)),.reward-table.guardian tbody td:is(:nth-child(4),:nth-child(8)){border-left:1px solid var(--line-2)}
+.reward-table.guardian thead tr+tr th:first-child{position:static}
 .skill-modal{width:min(880px,100%);display:flex;flex-direction:column;overflow:hidden}
 .skill-modal .modal-head{flex-wrap:wrap;flex-shrink:0;padding:14px 16px}
 .skill-modal .modal-title{overflow-wrap:anywhere;min-width:0;flex:1 1 160px;font-size:.95rem}
@@ -1089,6 +1126,16 @@ body.manage-active .mode-done{display:inline-flex}
   </div>
 </div>
 
+<div class="overlay" id="modal-rewards">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="reward-title">
+    <div class="modal-head">
+      <div class="modal-title" id="reward-title"></div>
+      <button class="btn" id="reward-toggle" type="button" aria-controls="reward-content">전체 보기</button>
+      <button class="btn" type="button" onclick="closeModal('modal-rewards')">닫기</button>
+    </div>
+    <div id="reward-content"></div>
+  </section>
+</div>
 <div class="overlay" id="modal-guardian">
   <form class="modal" style="width:min(630px,100%)" onsubmit="event.preventDefault();saveGuardianEditor()">
     <div class="modal-head"><div><div class="modal-title">가디언 프론티어</div><div class="tiny" id="guardian-character"></div></div><button class="btn" type="button" onclick="closeModal('modal-guardian')">닫기</button></div>
@@ -2945,7 +2992,7 @@ function renderGrowth(content=document.getElementById('content')){
   const add=(note,label)=>`<button class="growth-add" onclick="openGrowthEditor(${note})">${growthIcon('Plus')}${label}</button>`;
   content.innerHTML=`<div class="growth-page">
     <div class="growth-roster">${roster}</div>
-    <div class="growth-identity"><span>${esc(selectedAccount().name)} /</span><b>${esc(owner.name)}</b><span>${esc(owner.class_name||'')}</span>${owner.combat_power?`<span class="growth-power">전투력 ${Number(owner.combat_power).toLocaleString('ko-KR')}</span>`:''}
+    <div class="growth-identity"><span>${esc(selectedAccount().name)} /</span><b>${esc(owner.name)}</b><span>${esc(owner.class_name||'')}</span>${powerWithHelp(owner,true)}
       <div class="growth-jump"><button class="mini-btn" onclick="jumpHomework('daily','${owner.id}')">일일 숙제</button><button class="mini-btn" onclick="jumpHomework('weekly','${owner.id}')">주간/월간 숙제</button></div></div>
     <div class="growth-columns">
       <section class="growth-pane"><div class="growth-hd">${growthIcon('ChevronsUp')}<strong>스펙업</strong><span class="growth-total">${items.filter(growthComplete).length} / ${items.length}</span>
@@ -3319,7 +3366,7 @@ function charHeader(ch,tasks,hot=false,complete=false){
   const tools=`<div class="card-tools">${complete?'<span class="char-done-badge">완료</span>':''}<span class="tag ${complete?'green':''}">${done}/${total}</span><button class="btn icon" title="이 캐릭터에 숙제 추가" onclick="openCreateTask('char','${ch.id}','${daily?'daily':'weekly'}')">+</button><button class="mini-btn action-only action-edit" onclick="openCharacterModal('${ch.id}')">정보</button><button class="mini-btn danger action-only action-delete" onclick="deleteCharacter('${ch.id}')">삭제</button></div>`;
   return`<div class="char-head">
     <button type="button" class="avatar skill-trigger" title="스킬 세팅" aria-label="${esc(ch.name)} 스킬 세팅" onclick="openSkillSettings('${ch.id}')">${ch.icon_url?`<img src="${esc(ch.icon_url)}" alt="">`:'검'}</button>
-    <div class="char-meta"><div class="char-name"><span class="char-name-text" title="${esc(ch.name)}">${esc(ch.name)}</span>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/homework/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${ch.combat_power?`<span class="char-power">${Number(ch.combat_power).toLocaleString()}</span>`:''}</div></div>
+    <div class="char-meta"><div class="char-name"><span class="char-name-text" title="${esc(ch.name)}">${esc(ch.name)}</span>${azena?`<span class="azena-badge" title="아제나의 축복 적용"><img src="images/homework/azena.png" alt="아제나의 축복"></span>`:''}</div><div class="char-sub"><span class="char-class">${esc(ch.class_name||'')}</span>${ch.item_level?`<span class="char-level">${Number(ch.item_level).toLocaleString()}</span>`:''}${powerWithHelp(ch)}</div></div>
     ${tools}
     <div class="char-head-actions">
       <button type="button" class="mini-btn growth-link" aria-label="${esc(ch.name)} 스펙업 · 스킬" onclick="jumpGrowth('${ch.id}')">스펙업 · 스킬</button>
@@ -3462,6 +3509,102 @@ function renderDailyCard(ch){
   </section>`;
 }
 // Merge older first-reward records into the permanent best before resetting weekly progress.
+// 전투력 하한은 해당 단계에 포함된다.
+const POWER_REWARD_LIMITS=[0,1100,2200,4750,6100,7500,9600,12700,16100];
+
+function powerWithHelp(ch,growth=false){
+  const power=ch.combat_power;
+  const value=power==null||power===''?'미입력':Number(power).toLocaleString('ko-KR');
+  return `<span class="power-with-help"><span class="${growth?'growth-power':'char-power'}">${growth?'전투력 ':''}${value}</span>
+    <button class="reward-help" type="button" title="전투력별 보상 단계" aria-label="${esc(ch.name)} 전투력별 보상 단계" onclick="showPowerRewards('${ch.id}')">?</button></span>`;
+}
+
+function openRewardGuide(title,html,toggle=null,full=false){
+  const modal=document.querySelector('#modal-rewards .modal');
+  modal.classList.toggle('full',full);
+  document.getElementById('reward-title').textContent=title;
+  const button=document.getElementById('reward-toggle');
+  button.hidden=!toggle;
+  button.onclick=toggle;
+  button.textContent=full?'목표만 보기':'전체 보기';
+  const content=document.getElementById('reward-content');
+  content.innerHTML=html;
+  content.scrollTo(0,0);
+  openModal('modal-rewards');
+}
+
+function showPowerRewards(id){
+  const ch=state.chars.find(c=>c.id===id);if(!ch)return;
+  const power=Number(ch.combat_power);
+  const known=ch.combat_power!=null&&ch.combat_power!==''&&Number.isFinite(power)&&power>=0;
+  const stage=known?POWER_REWARD_LIMITS.filter(n=>power>=n).length:0;
+  const fmt=n=>n.toLocaleString('ko-KR');
+  const remaining=n=>fmt(Math.round((n-power)*1000)/1000);
+  const next=POWER_REWARD_LIMITS[stage];
+  openRewardGuide('전투력별 보상 단계',`
+    <div class="reward-summary">${esc(ch.name)} · 전투력 ${known?fmt(power):'미입력'}
+      ${known?`<strong>현재 ${stage}단계</strong><b>${next?stage+1+'단계까지 '+remaining(next):'최고 단계'}</b>`:''}
+    </div>
+    <table class="reward-table"><thead><tr><th>보상 단계</th><th>전투력 기준</th><th>필요 전투력</th></tr></thead>
+    <tbody>${POWER_REWARD_LIMITS.map((n,i)=>`<tr class="${stage===i+1?'current':''}">
+      <th>${i+1}단계</th><td>${fmt(n)} 이상</td>
+      <td>${!known?'–':stage===i+1?'현재':power>=n?'달성':'+'+remaining(n)}</td></tr>`).join('')}</tbody></table>`);
+}
+
+// 각 단계의 보석, 등급, 파괴석, 무기·보구 조율석, 보구 마력핵. 짝이 되는 보상 수량은 3배.
+const GUARDIAN_REWARDS=[
+  [41,0,51,0,7],[45,0,60,0,8],[50,0,69,0,9],
+  [70,1,78,0,10],[87,1,87,3,11],
+  [100,2,96,3,11],[108,2,105,3,12],[116,2,114,4,13],
+  [125,3,123,4,15],[133,3,132,4,16],
+  [141,4,141,4,17],[149,4,150,4,18],[158,4,159,5,20],[166,4,168,6,22],[208,4,211,7,28]
+];
+const GUARDIAN_GRADES=[
+  ['희귀 1700','#77bcff'],['영웅 1725','#d19aff'],['전설 1750','#ffce56'],
+  ['유물 1775','#ff9561'],['고대 1800','#f6d9aa']
+];
+const GUARDIAN_ITEMS=[
+  ['1레벨 광휘의 보석','gem'],['장비·장신구 중 1개','gear','accessory'],
+  ['생명의 파괴석','destruction'],['생명의 수호석','protection'],['고대 무기 조율석','weapon'],['고대 방어구 조율석','armor'],
+  ['보구 마력핵','relic-core'],['장신구 마력핵','accessory-core'],['고대 보구 조율석','relic'],['고대 장신구 조율석','jewel']
+];
+function guardianRewardIcons([, ...icons]){
+  return icons.map(key=>`<img src="images/homework/guardian-${key}.png" alt="">`).join(' ');
+}
+function guardianRewardValues([gems,grade,stones,tuning,cores]){
+  const [label,color]=GUARDIAN_GRADES[grade];
+  return [gems,`<span style="color:${color}">${label}</span>`,stones,3*stones,tuning,3*tuning,cores,3*cores,tuning,3*tuning].map(n=>n||'–');
+}
+function guardianRewardSummary(target){
+  const values=guardianRewardValues(GUARDIAN_REWARDS[target-1]);
+  const group=(label,start,end)=>`<section class="reward-group"><h4>${label}</h4>
+    ${GUARDIAN_ITEMS.slice(start,end).map((item,i)=>`<div class="reward-item">${guardianRewardIcons(item)}${item[0]}<b>${values[start+i]}</b></div>`).join('')}</section>`;
+  return group('기본 보상',0,2)+`<div class="reward-pairs">${group('택 1 · 장비 재료',2,6)}${group('택 1 · 장신구 재료',6,10)}</div>`;
+}
+function guardianRewardTable(target){
+  return `<div class="reward-scroll"><table class="reward-table guardian"><thead>
+    <tr><th rowspan="2">단계</th><th colspan="2">기본 보상</th><th colspan="4">택 1 · 장비 재료</th><th colspan="4">택 1 · 장신구 재료</th></tr>
+    <tr>${GUARDIAN_ITEMS.map((item,i)=>`<th>${guardianRewardIcons(item)}<br>${i===1?'장비·장신구 중 1개<br>등급 · 아이템 레벨':item[0].replace(/ ([^ ]+)$/,'<br>$1')}</th>`).join('')}</tr></thead>
+    <tbody>${GUARDIAN_REWARDS.map((row,i)=>`<tr class="${target===i+1?'current':''}"><th>${i+1}단계</th>
+      ${guardianRewardValues(row).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function showGuardianRewards(id,all=false){
+  const ch=state.chars.find(c=>c.id===id);if(!ch)return;
+  const {target,main,rows}=guardianData(ch),full=all||!target;
+  const summary=`<div class="reward-summary">${esc(ch.name)} · ${esc(rows[main].name)}
+    <strong>${target?'목표 '+target+'단계':'목표 미설정'}</strong><b>이번 주 ${rows[main].stage}단계</b></div>`;
+  openRewardGuide('가디언 프론티어 보상',summary+(full?guardianRewardTable(target):guardianRewardSummary(target)),
+    target?()=>showGuardianRewards(id,!full):null,full);
+}
+async function saveGuardianGoal(id,select){
+  const ch=state.chars.find(c=>c.id===id);if(!ch)return;
+  const data=guardianData(ch);
+  select.disabled=true;
+  const saved=await persistGuardian(ch,guardianProgress({...data,target:Number(select.value)}),ch.guardian_frontier);
+  if(!saved)select.value=String(data.target);
+  select.disabled=false;
+}
+
 function guardianData(ch){
   const stored=ch.guardian_frontier||{},week=getRaidWeekKey();
   const rows=[0,1,2].map(i=>{
@@ -3471,11 +3614,12 @@ function guardianData(ch){
       stage:stored.week===week?Number(row.stage)||0:0,
       best:Math.max(Number(row.best)||0,Number(row.reward)||0,Number(row.stage)||0)};
   });
-  return {main:stored.main||0,week,rows};
+  const target=Number(stored.target);
+  return {main:stored.main||0,week,rows,target:Number.isInteger(target)&&GUARDIAN_REWARDS[target-1]?target:0};
 }
 function renderGuardianBlock(ch){
   if(ch.show_guardian_frontier===false)return '';
-  const {rows,main}=guardianData(ch),current=rows[main],collapsed=state.collapsedGuardian.has(ch.id);
+  const {rows,main,target}=guardianData(ch),current=rows[main],collapsed=state.collapsedGuardian.has(ch.id);
   return `<div class="collapse-block guardian-block ${collapsed?'collapsed':''}">
     <div class="section-label"><span>가디언 프론티어</span><span class="section-actions">
       <button class="mini-btn" onclick="openGuardianEditor('${ch.id}')">설정</button>
@@ -3490,6 +3634,14 @@ function renderGuardianBlock(ch){
         <button class="btn icon" aria-label="이번 주 한 단계 올리기" onclick="changeGuardian('${ch.id}',1)">+</button>
       </div>
     </div>
+    <div class="guardian-goal">
+      <label for="goal-${ch.id}">목표 단계</label>
+      <select id="goal-${ch.id}" onchange="saveGuardianGoal('${ch.id}',this)">
+        <option value="0">미설정</option>
+        ${GUARDIAN_REWARDS.map((_,i)=>`<option value="${i+1}" ${target===i+1?'selected':''}>${i+1}단계</option>`).join('')}
+      </select>
+      <button type="button" class="reward-help" title="가디언 단계별 보상" aria-label="${esc(ch.name)} 가디언 단계별 보상" onclick="showGuardianRewards('${ch.id}')">?</button>
+    </div>
     <div class="collapse-items"><div class="guardian-grid">
       <span class="tiny">가디언</span><span class="tiny">최고 단계</span>
       ${rows.map((row,i)=>`<span class="guardian-label ${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${iconImg(row.icon_url)}<span>${esc(row.name)}</span></span>
@@ -3503,9 +3655,9 @@ function renderGuardianBlock(ch){
 }
 function openGuardianEditor(id){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
-  const {main,week,rows}=guardianData(ch);
+  const data=guardianData(ch),{main,week,rows}=data;
   state.guardianEdit={ch,week,original:ch.guardian_frontier,catalog:state.guardianCatalog,
-    slots:rows.map(({name,icon_url})=>({name,icon_url})),progress:guardianProgress({main,week,rows})};
+    slots:rows.map(({name,icon_url})=>({name,icon_url})),progress:guardianProgress(data)};
   document.getElementById('guardian-character').textContent=ch.name+' · '+week+' 주차';
   document.getElementById('guardian-fields').innerHTML=rows.map((row,i)=>`
     <div class="guardian-form">
@@ -3527,8 +3679,8 @@ function pickGuardianIcon(i,button){
     button.innerHTML=iconImg(url)||'+';
   });
 }
-function guardianProgress({main,week,rows}){
-  return {main,week,rows:rows.map(({stage,best})=>({stage,best}))};
+function guardianProgress({main,week,rows,target}){
+  return {main,week,rows:rows.map(({stage,best})=>({stage,best})),...(target?{target}:{})};
 }
 async function saveGuardianEditor(){
   const ctx=state.guardianEdit;
@@ -3540,7 +3692,7 @@ async function saveGuardianEditor(){
   });
   if(ctx.slots.some(slot=>!slot.name)){toast('가디언 이름을 입력하세요');return;}
   const main=Number(document.querySelector('[name=guardian-main]:checked').value);
-  if(await persistGuardian(ctx.ch,{main,week:ctx.week,rows},ctx.original,ctx)&&ctx===state.guardianEdit)closeModal('modal-guardian');
+  if(await persistGuardian(ctx.ch,{...ctx.progress,main,rows},ctx.original,ctx)&&ctx===state.guardianEdit)closeModal('modal-guardian');
 }
 function changeGuardianBest(id,index,delta){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
