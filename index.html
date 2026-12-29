@@ -253,9 +253,18 @@ body.manage-active .mode-done{display:inline-flex}
 .section-toggle{height:24px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font-size:.7rem;font-weight:860;padding:0 8px}
 .section-toggle:hover{border-color:rgba(34,211,238,.38);color:#bff6ff}
 .section-actions{display:inline-flex;align-items:center;gap:6px}
-.guardian-week{display:flex;align-items:center;gap:6px;padding:8px;background:rgba(34,211,238,.06);border-radius:6px;flex-wrap:wrap}
+.guardian-week{--stage-color:var(--accent);display:flex;align-items:center;gap:6px;padding:9px 8px;background:rgba(34,211,238,.06);border-radius:6px;flex-wrap:wrap}
+.guardian-week.pending{--stage-color:var(--gold);background:rgba(244,199,107,.06)}
+.guardian-week.reached{--stage-color:var(--green);background:rgba(40,229,154,.06)}
 .guardian-name{flex:1;min-width:64px;overflow-wrap:anywhere;font-weight:850}
-.guardian-week small{display:block;color:var(--accent);font-size:.7rem}
+.guardian-week small{display:block;color:var(--muted);font-size:.7rem}
+.guardian-week .guardian-step{margin-left:auto}
+.guardian-week .mini-btn{height:36px;min-width:66px;padding:0 4px;color:var(--stage-color);font-size:.8rem;background:transparent;border-color:transparent;white-space:nowrap}
+.guardian-week .mini-btn:hover{border-color:currentColor}
+.guardian-week .mini-btn strong{font-size:1.5rem;line-height:1;font-weight:900;margin-right:2px}
+.guardian-meter{display:flex;align-items:center;gap:8px;flex-basis:100%;color:var(--stage-color);font-size:.75rem;font-weight:800}
+.guardian-track{flex:1;height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.guardian-track span{display:block;background:currentColor;height:100%}
 .guardian-step{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
 .guardian-step .btn.icon{width:21px;height:21px;font-size:.78rem;background:transparent;border-color:var(--line);color:var(--muted)}
 .guardian-step .btn.icon:hover:not(:disabled){color:var(--accent);border-color:currentColor}
@@ -275,7 +284,9 @@ body.manage-active .mode-done{display:inline-flex}
 .guardian-label{overflow-wrap:anywhere}
 .guardian-grid .guardian-step{justify-content:space-between}
 .guardian-best,.guardian-grid>span:nth-child(2){text-align:center}
-.guardian-best{min-width:5.5ch}
+.guardian-best{min-width:54px;line-height:22px;border-radius:5px;font-weight:800}
+.guardian-best.unplayed{color:#ff979f;background:rgba(255,93,108,.1)}
+.guardian-best.within-goal{color:var(--gold)}
 .guardian-grid .main,.guardian-grid .main button{color:var(--gold);font-weight:900}
 .guardian-grid .mini-btn{min-width:24px;padding:0 4px}
 .guardian-form{display:grid;grid-template-columns:minmax(175px,1fr) 36px repeat(2,minmax(68px,86px));gap:8px;align-items:end}
@@ -1773,7 +1784,7 @@ function charActiveRootsForMode(ch,mode=state.mode){
 }
 function isCharCompleteForMode(ch,mode=state.mode){
   const roots=charActiveRootsForMode(ch,mode);
-  return taskProgress(roots).complete;
+  return taskProgress(roots,mode==='weekly'?weeklyGuardian(ch):null).complete;
 }
 function visibleChars(){
   const chars=selectedCharsForAccount();
@@ -2589,9 +2600,11 @@ function applyTaskFilters(list){
 }
 function applyDoneFilter(list){return (list||[]).filter(t=>!shouldHideDone(t));}
 function activeTaskRoots(list,predicate){return (list||[]).filter(t=>!t.parent_id&&!isTaskPaused(t)&&predicate(t)&&isActive(t));}
-function taskProgress(tasks){
-  const total=tasks.length,done=tasks.filter(isDone).length;
-  return{done,total,complete:total===0||done===total,hot:total>0&&done<total};
+function taskProgress(tasks,guardian=null){
+  const taskTotal=tasks.length,taskDone=tasks.filter(isDone).length;
+  const total=taskTotal+(guardian?.target?1:0);
+  const done=taskDone+(guardian?.reached?1:0);
+  return{done,total,taskDone,taskTotal,complete:done===total,hot:done<total};
 }
 function restInfo(t){
   const max=Math.max(1,Number(t.rest_max)||100);
@@ -3382,8 +3395,7 @@ function closeSkillSettings(){
   skillSettingsContext=null;if(ctx.returnFocus?.isConnected)ctx.returnFocus.focus();return true;
 }
 
-function charHeader(ch,tasks,hot=false,complete=false){
-  const done=tasks.filter(isDone).length,total=tasks.length;
+function charHeader(ch,{done,total,complete}){
   const azena=ch.azena_blessing===true;
   const daily=state.mode==='daily';
   const tools=`<div class="card-tools">${complete?'<span class="char-done-badge">완료</span>':''}<span class="tag ${complete?'green':''}">${done}/${total}</span><button class="btn icon" title="이 캐릭터에 숙제 추가" onclick="openCreateTask('char','${ch.id}','${daily?'daily':'weekly'}')">+</button><button class="mini-btn action-only action-edit" onclick="openCharacterModal('${ch.id}')">정보</button><button class="mini-btn danger action-only action-delete" onclick="deleteCharacter('${ch.id}')">삭제</button></div>`;
@@ -3519,7 +3531,7 @@ function renderDailyCard(ch){
   const progress=taskProgress(activeRoots);
   const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
   return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''} ${hidden?'hidden-owner':''}" data-scroll-key="daily:${ch.id}"${heldCardStyle(`daily:${ch.id}`)}${dragAttrs}>
-    ${charHeader(ch,activeRoots,progress.hot,progress.complete)}
+    ${charHeader(ch,progress)}
     <div class="card-body">
       <div class="card-main">
         <div class="card-section">
@@ -3707,22 +3719,32 @@ function guardianData(ch){
   const target=Number(stored.target);
   return {main:stored.main||0,week,rows,target:Number.isInteger(target)&&GUARDIAN_REWARDS[target-1]?target:0};
 }
-function renderGuardianBlock(ch){
-  if(ch.show_guardian_frontier===false)return '';
-  const {rows,main,target}=guardianData(ch),current=rows[main],collapsed=state.collapsedGuardian.has(ch.id);
+function weeklyGuardian(ch){
+  if(ch.show_guardian_frontier===false)return null;
+  const data=guardianData(ch),current=data.rows[data.main];
+  return {...data,current,reached:data.target>0&&current.stage>=data.target};
+}
+function renderGuardianBlock(ch,guardian){
+  if(!guardian)return '';
+  const {rows,main,target,current,reached}=guardian,collapsed=state.collapsedGuardian.has(ch.id);
+  const status=reached?'목표 달성':current.stage?`${target-current.stage}단계 남음`:'미진행';
   return `<div class="collapse-block guardian-block ${collapsed?'collapsed':''}">
     <div class="section-label"><span>가디언 프론티어</span><span class="section-actions">
       <button class="mini-btn" onclick="openGuardianEditor('${ch.id}')">설정</button>
       <button class="section-toggle" onclick="toggleGuardianCollapse('${ch.id}')">${collapsed?'펼치기':'접기'}</button>
     </span></div>
-    <div class="guardian-week">
+    <div class="guardian-week ${target?(reached?'reached':'pending'):''}">
       ${iconImg(current.icon_url)}
       <div class="guardian-name"><small>이번 주 · 메인</small>${esc(current.name)}</div>
       <div class="guardian-step">
         <button class="btn icon" aria-label="이번 주 한 단계 내리기" onclick="changeGuardian('${ch.id}',-1)" ${current.stage?'':'disabled'}>−</button>
-        <button class="mini-btn" title="단계 직접 수정" onclick="openGuardianEditor('${ch.id}')">${current.stage}단계</button>
+        <button class="mini-btn" title="단계 직접 수정" aria-label="이번 주 ${current.stage}단계 수정" onclick="openGuardianEditor('${ch.id}')"><strong>${current.stage}</strong>단계</button>
         <button class="btn icon" aria-label="이번 주 한 단계 올리기" onclick="changeGuardian('${ch.id}',1)">+</button>
       </div>
+      ${target?`<div class="guardian-meter">
+        <div class="guardian-track" aria-hidden="true"><span style="width:${Math.min(100,current.stage/target*100)}%"></span></div>
+        <span>${status}</span>
+      </div>`:''}
     </div>
     <div class="guardian-goal">
       <label for="goal-${ch.id}">목표 단계</label>
@@ -3737,7 +3759,7 @@ function renderGuardianBlock(ch){
       ${rows.map((row,i)=>`<span class="guardian-label ${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${iconImg(row.icon_url)}<span>${esc(row.name)}</span></span>
         <div class="guardian-step">
           <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 내리기" onclick="changeGuardianBest('${ch.id}',${i},-1)" ${row.best<=row.stage?'disabled':''}>−</button>
-          <span class="guardian-best">${row.best}단계</span>
+          <span class="guardian-best ${row.best===0?'unplayed':row.best<=target?'within-goal':''}">${row.best}단계</span>
           <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 올리기" onclick="changeGuardianBest('${ch.id}',${i},1)" ${row.best>=2147483647?'disabled':''}>+</button>
         </div>`).join('')}
     </div></div>
@@ -3858,20 +3880,21 @@ function renderCustomNotesBlock(ch){
 function renderWeeklyCard(ch){
   const allTasks=state.tasks[ch.id]||[];
   const activeRoots=activeTaskRoots(allTasks,isWeeklyMonthly);
-  const progress=taskProgress(activeRoots);
+  const guardian=weeklyGuardian(ch);
+  const progress=taskProgress(activeRoots,guardian);
   const raids=state.actionMode==='edit'?(state.raidTasks[ch.id]||[]):applyDoneFilter(state.raidTasks[ch.id]||[]);
   const raidCollapsed=state.collapsedRaid.has(ch.id);
   const showRaid=ch.show_raid_tasks!==false;
   const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
   return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''}" data-scroll-key="weekly:${ch.id}"${heldCardStyle(`weekly:${ch.id}`)}${dragAttrs}>
-    ${charHeader(ch,activeRoots,progress.hot,progress.complete)}
+    ${charHeader(ch,progress)}
     <div class="card-body">
       <div class="card-main">
         <div class="card-section">
-          <div class="section-label"><span>주간/월간 숙제</span><span>${progress.done}/${progress.total}</span></div>
+          <div class="section-label"><span>주간/월간 숙제</span><span>${progress.taskDone}/${progress.taskTotal}</span></div>
           ${renderTaskGroups(allTasks,false,ch.id,isWeeklyMonthly)}
         </div>
-        ${renderGuardianBlock(ch)}
+        ${renderGuardianBlock(ch,guardian)}
         ${showRaid?`<div class="collapse-block ${raidCollapsed?'collapsed':''}">
           <div class="section-label">
             <span>레이드 현황</span>

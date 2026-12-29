@@ -244,6 +244,12 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await guardian.getByLabel('가디언 1 최고 단계 올리기').click();
     assert.deepEqual(await guardian.locator('.guardian-best').allTextContents(),['4단계','9단계','0단계']);
     assert.equal(await guardian.locator('.guardian-week .mini-btn').textContent(),'8단계');
+    const weeklyCard=el('[data-scroll-key="weekly:c0"]');
+    assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'0/1');
+    assert.equal(await guardian.locator('.guardian-meter span').last().textContent(),'7단계 남음');
+    assert.equal(await guardian.locator('.guardian-best.unplayed').textContent(),'0단계');
+    assert.ok(await guardian.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    if(process.env.GROWTH_PREVIEW)await guardian.screenshot({path:path.join(process.env.GROWTH_PREVIEW,'guardian-mobile.png')});
     assert.deepEqual(await other.locator('.guardian-best').allTextContents(),['0단계','0단계','0단계']);
     await guardian.getByLabel('공통 가디언 최고 단계 내리기').click();
     assert.ok(await guardian.locator('.guardian-grid').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
@@ -255,6 +261,31 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await page.evaluate(()=>scrollTo(0,0));
     assert.equal((await guardian.locator('.guardian-step .btn').first().boundingBox()).width,21);
     await guardian.screenshot({path:path.join(os.tmpdir(),'loa-guardian.png')});
+    await guardian.locator('select').selectOption('8');
+    assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'1/1');
+    assert.equal(await weeklyCard.locator('.char-done-badge').count(),1);
+    assert.deepEqual(await guardian.locator('.guardian-best.within-goal').allTextContents(),['4단계','8단계']);
+    if(process.env.GROWTH_PREVIEW)await guardian.screenshot({path:path.join(process.env.GROWTH_PREVIEW,'guardian-reached.png')});
+    await guardian.locator('.section-toggle').click();
+    assert.ok(await guardian.locator('.guardian-grid').isHidden());
+    assert.ok(await guardian.getByText('목표 달성').isVisible());
+    await guardian.locator('select').selectOption('7');
+    assert.deepEqual(await guardian.locator('.guardian-best.within-goal').allTextContents(),['4단계']);
+    assert.ok(await guardian.getByText('목표 달성').isVisible());
+    await guardian.locator('.section-toggle').click();
+    await guardian.getByLabel('가디언 1 메인 지정').click();
+    assert.ok(await guardian.getByText('4단계 남음').isVisible());
+    assert.equal(await weeklyCard.locator('.char-done-badge').count(),0);
+    assert.deepEqual(await page.evaluate(()=>{
+      const ch=state.chars[0];
+      return [isCharCompleteForMode(ch,'weekly'),isCharCompleteForMode({...ch,show_guardian_frontier:false},'weekly'),
+        isCharCompleteForMode({...ch,id:'unused'},'daily')];
+    }),[false,true,true]);
+    await guardian.locator('select').selectOption('0');
+    assert.equal(await guardian.locator('.guardian-meter').count(),0);
+    assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'0/0');
+    await guardian.getByLabel('공통 가디언 메인 지정').click();
+    await guardian.locator('select').selectOption('15');
     await el('.char-head .reward-help').first().click();
     await preview('power-rewards');
     await guide.locator('.power-steps button').nth(7).click();
@@ -273,12 +304,20 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await click('#reward-toggle');
     assert.equal(await guide.locator('.reward-item').count(),10);
     await guide.getByText('닫기').click();
+    await page.evaluate(()=>{state.expTasks.a=[];render();});
+    const accountComplete=el('#account-tabs .pill.active.complete');
+    assert.equal(await accountComplete.count(),0);
+    await guardian.locator('select').selectOption('8');
+    assert.equal(await accountComplete.count(),1);
     const rollover=await page.evaluate(()=>{
       localStorage.setItem('la_test_now',String(Date.parse('2026-11-11T06:00:00+09:00')));
       render();return guardianData(state.chars[0]);
     });
     assert.equal(rollover.main,1);assert.deepEqual(rollover.rows.map(r=>r.stage),[0,0,0]);
-    assert.equal(rollover.target,15);
+    assert.equal(rollover.target,8);
+    assert.equal(await accountComplete.count(),0);
+    assert.ok(await guardian.getByText('미진행').isVisible());
+    assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'0/1');
     assert.deepEqual(rollover.rows[1],{name:'공통 가디언',icon_url:'images/homework/guardian_frontier.png',stage:0,best:8});
     const writes=await page.evaluate(async()=>{
       localStorage.removeItem('la_test_now');
