@@ -426,6 +426,12 @@ body.manage-active .mode-done{display:inline-flex}
 .target-chip:has(input:checked){border-color:rgba(34,211,238,.5);color:#dffbff;background:rgba(34,211,238,.1)}
 .target-chip.exclude-chip:has(input:checked){border-color:rgba(255,93,108,.48);color:#ffc5ca;background:rgba(255,93,108,.1)}
 .api-update-grid{display:grid;gap:12px}
+#sync-chip{border-left:1px solid #957942;padding-left:7px;font-size:.7rem;color:#a7f3d0}
+#sync-chip.warn{color:#ffb4b4}
+#sync-result[hidden]{display:none}
+#sync-result{overflow-wrap:anywhere;color:var(--muted);font-size:.8rem}
+#sync-result strong{color:var(--text)}
+#modal-character-api-update .modal-foot{flex-wrap:wrap}
 .api-update-note{border:1px solid rgba(244,199,107,.28);background:rgba(244,199,107,.08);border-radius:8px;padding:10px;color:#ffe1a1;font-size:.76rem;line-height:1.55}
 .api-update-list{display:grid;gap:9px;max-height:34vh;overflow:auto;padding-right:2px}
 .api-progress{display:grid;gap:7px;border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:8px;padding:10px}
@@ -556,6 +562,7 @@ body.manage-active .mode-done{display:inline-flex}
 .reward-scroll{overflow:auto;max-height:max(180px,calc(90vh - 150px))}
 #modal-rewards .modal{width:min(540px,100%);display:flex;flex-direction:column;overflow:hidden}
 #modal-rewards .modal.full{width:min(1080px,100%)}
+#modal-rewards .modal:has(.power-detail){width:min(760px,100%)}
 #modal-rewards .modal-head{flex-wrap:wrap;gap:8px;padding:14px 16px}
 #modal-rewards .modal-title{margin-right:auto}
 #reward-content{overflow:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;font-size:.83rem;font-variant-numeric:tabular-nums}
@@ -581,6 +588,42 @@ body.manage-active .mode-done{display:inline-flex}
 .reward-table.guardian tbody tr.current th{background:#153c44}
 .reward-table.guardian thead tr:first-child th:nth-child(n+3),.reward-table.guardian thead tr+tr th:is(:nth-child(3),:nth-child(7)),.reward-table.guardian tbody td:is(:nth-child(4),:nth-child(8)){border-left:1px solid var(--line-2)}
 .reward-table.guardian thead tr+tr th:first-child{position:static}
+.power-detail{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:start}
+.power-picker{display:none}
+.power-steps button,.power-columns{width:100%;background:none;border:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;gap:6px;padding:14px 4px;text-align:center;font:inherit;color:inherit}
+.power-steps button{cursor:pointer}
+.power-columns{background:#242e39;color:#c0d6ee;font-size:.76rem}
+.power-steps button:is(:hover,[aria-pressed=true]){background:#21414b;box-shadow:inset 3px 0 var(--accent);color:#b6f6ff}
+.power-steps button span:last-child{font-size:.76rem}
+.power-steps .current{color:var(--accent)}
+.power-detail .reward-item{min-height:32px;padding:3px 0}
+.power-detail h4{display:flex;align-items:center;justify-content:space-between;color:var(--accent)}
+.power-detail h4 small,.power-compare small{display:block;font-size:.72rem;color:#b3c7de}
+.power-binding{font-size:.75rem;color:#bdc9da}
+.power-lock .gi{width:13px;height:13px;color:#ffda89;margin-right:3px;vertical-align:-2px}
+.power-compare{min-width:910px;font-size:.78rem;table-layout:fixed}
+.power-compare tr>:first-child{position:sticky;left:0;background:#202832;width:154px;text-align:left}
+.power-compare tbody th img{margin-right:6px}
+.power-compare tr>.current{background:#163c46;color:#98f2ff;font-weight:900}
+.power-compare thead .current{box-shadow:inset 0 3px var(--accent)}
+.power-compare tbody tr:hover td:not(.current){background:#252e38}
+.power-compare td:has(small){line-height:1.3}
+.power-compare tbody :is(th,td){padding:6px 4px}
+.power-detail .reward-item small{color:#b9cde5;margin-left:6px;font-size:.74rem}
+@media(max-width:720px){
+  .power-detail{grid-template-columns:minmax(0,1fr);gap:8px}
+  .power-steps{display:none}
+  .power-picker{display:block;width:100%;font-size:.82rem}
+  .reward-scroll:has(.power-compare){container-type:inline-size}
+  .power-compare{min-width:calc(127px + 9 * max(70px,(100cqw - 127px)/3));font-size:.74rem}
+  .power-compare small{font-size:.68rem}
+  .power-compare tr>:first-child{width:127px;font-size:.72rem}
+  .power-compare tbody th img{margin-right:3px}
+  #modal-rewards .modal-head{padding:12px 10px;gap:6px}
+  #modal-rewards .modal-title{font-size:.94rem}
+  #modal-rewards .modal-head button{padding:8px;font-size:.76rem}
+  #reward-content{padding:10px;gap:9px}
+}
 .skill-modal{width:min(880px,100%);display:flex;flex-direction:column;overflow:hidden}
 .skill-modal .modal-head{flex-wrap:wrap;flex-shrink:0;padding:14px 16px}
 .skill-modal .modal-title{overflow-wrap:anywhere;min-width:0;flex:1 1 160px;font-size:.95rem}
@@ -853,7 +896,7 @@ body.manage-active .mode-done{display:inline-flex}
             <details class="tool-advanced"><summary>고급 관리</summary><button class="btn" onclick="openTaskParentRepair()">캐릭터 숙제 구조 점검</button><button class="btn" onclick="openTaskParentRepair(true)">계정 숙제 구조 점검</button></details>
           </div>
         </div>
-        <button class="btn gold" onclick="openCharacterApiUpdateModal()">캐릭 업데이트</button>
+        <button class="btn gold" onclick="openCharacterApiUpdateModal()">캐릭 업데이트<small id="sync-chip" hidden></small></button>
         <button class="btn" onclick="toggleGlobalMemo()">메모</button>
         <button class="btn" onclick="openSettings()" title="설정">⚙️</button>
       </div>
@@ -1059,7 +1102,7 @@ body.manage-active .mode-done{display:inline-flex}
       <div class="form-grid">
         <div class="field"><label>계정명</label><input id="account-name" class="input" placeholder="예: 겹삽"></div>
         <div class="field"><label>상위 계정</label><select id="account-parent" class="select"><option value="">상위 계정 없음</option></select></div>
-        <div class="field full"><label><input type="checkbox" id="account-hide-filter"> 캐릭터 필터에서 이 계정 숨김</label><div class="tiny">레이드 현황/공유 링크 필터에서 숨기고, 파티 구성과 주간 일정 구성에는 계속 표시합니다.</div></div>
+        <div class="field full"><label><input type="checkbox" id="account-hide-filter"> 캐릭터 필터에서 이 계정 숨김</label><div class="tiny">레이드 현황 필터에서 숨기고, 파티 구성과 주간 일정 구성에는 계속 표시합니다.</div></div>
       </div>
     </div>
     <div class="modal-foot"><button class="btn danger" id="account-delete-btn" style="margin-right:auto;display:none" onclick="deleteAccountFromModal()">삭제</button><button class="btn" onclick="closeModal('modal-account')">취소</button><button class="btn primary" onclick="saveAccount()">저장</button></div>
@@ -1073,7 +1116,6 @@ body.manage-active .mode-done{display:inline-flex}
       <div class="form-grid">
         <div class="field full"><label>캐릭터 아이콘</label><div class="icon-control"><div class="icon-preview" id="character-icon-preview">없음</div><button class="btn" type="button" onclick="openCharacterIconPicker()">선택</button><button class="btn" type="button" onclick="setCharacterIcon(null)">제거</button></div></div>
         <div class="field"><label>캐릭터명</label><input id="character-name" class="input"></div>
-        <div class="field"><label>디스코드 전송 줄임말</label><input id="character-short-name" class="input" placeholder="없으면 캐릭터명 사용" maxlength="24"></div>
         <div class="field"><label>직업</label><input id="character-class" class="input"></div>
         <div class="field"><label>아이템 레벨</label><input id="character-ilvl" class="input" type="number" step="0.01"></div>
         <div class="field"><label>전투력</label><input id="character-combat" class="input" type="number" step="1"></div>
@@ -1098,14 +1140,15 @@ body.manage-active .mode-done{display:inline-flex}
     </div>
     <div class="modal-body">
       <div class="api-update-grid">
-        <div class="api-update-note">API 키는 코드에 저장하지 않습니다. 저장을 선택하면 현재 브라우저 localStorage에만 보관됩니다.</div>
+        <div class="api-progress" id="sync-result" hidden aria-live="polite"></div>
+        <div class="api-update-note">자동 갱신은 서버 키를 사용합니다. 아래 키는 수동 실행용이며 저장 시 이 브라우저에만 보관됩니다.</div>
         <div class="field">
           <label>Lost Ark Open API Bearer Token</label>
           <input id="lostark-api-token" class="input" type="password" placeholder="bearer 없이 토큰만 입력해도 됩니다">
         </div>
         <label class="tool-toggle-row"><span>이 브라우저에 API 키 저장</span><button class="switch" id="lostark-api-save-switch" onclick="toggleLostarkApiSave()"></button></label>
         <div>
-          <div class="section-label"><span>업데이트 제외 캐릭터</span><span id="api-update-target-count"></span></div>
+          <div class="section-label"><span>자동·수동 업데이트 제외</span><span id="api-update-target-count"></span></div>
           <div class="modal-tabs">
             <button class="btn" onclick="setCharacterApiExcludeAll(false)">전체 제외 해제</button>
             <button class="btn danger" onclick="setCharacterApiExcludeAll(true)">전체 제외</button>
@@ -1121,6 +1164,7 @@ body.manage-active .mode-done{display:inline-flex}
     </div>
     <div class="modal-foot">
       <button class="btn" onclick="closeModal('modal-character-api-update')">취소</button>
+      <button class="btn" onclick="characterSync.saveExclusions()">제외 설정 저장</button>
       <button class="btn primary" id="api-update-run-btn" onclick="runCharacterApiUpdate()">업데이트 실행</button>
     </div>
   </div>
@@ -1277,6 +1321,7 @@ body.manage-active .mode-done{display:inline-flex}
 
 <!-- Lucide icons: docs/lucide-license.txt -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="gi-Lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
   <symbol id="gi-Plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
   <symbol id="gi-Pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
   <symbol id="gi-Copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
@@ -1584,6 +1629,7 @@ async function init(){
   document.getElementById('app').classList.add('active');
   sb=createClient(cfg.url,cfg.key);
   await prefs.load(sb);
+  characterSync.refresh();
   state.selectedAccount=prefs.getItem(LAST_ACCOUNT_KEY);
   state.hideCompleted=prefs.getItem('la_redesign_hide_done')==='1';
   state.showInactive=prefs.getItem('la_redesign_show_inactive')==='1';
@@ -1641,29 +1687,6 @@ async function fetchAllPages(build,pageSize=1000){
     if(page.length<pageSize)break;
   }
   return{data:rows,error:null};
-}
-
-async function sendDiscordHomeworkSummary(){
-  if(!sb)return;
-  if(!confirm('완료하지 않은 캐릭터 숙제 / 주간·월간 숙제 / 계정 숙제를 디스코드로 전송하시겠습니까?'))return;
-  const btn=document.getElementById('homework-discord-btn');
-  const oldText=btn?btn.textContent:'';
-  if(btn){btn.disabled=true;btn.textContent='전송 중...';}
-  try{
-    const {data,error}=await sb.functions.invoke('send-homework-discord',{body:{
-      hiddenAccountIds:[...state.hiddenAccounts],
-      includeFilterHidden:false,
-      testNow:isTestMode()?appNowIso():null
-    }});
-    if(error)throw error;
-    if(data?.error)throw new Error(data.error);
-    toast(`디스코드 전송 완료 (${data?.accountCount??0}계정, ${data?.incompleteCount??0}개 미완료)`);
-  }catch(err){
-    console.error(err);
-    toast('디스코드 전송 실패: '+(err?.message||err));
-  }finally{
-    if(btn){btn.disabled=false;btn.textContent=oldText||'디스코드 전송';}
-  }
 }
 
 async function loadAccountData(){
@@ -3519,36 +3542,103 @@ function powerWithHelp(ch,growth=false){
     <button class="reward-help" type="button" title="전투력별 보상 단계" aria-label="${esc(ch.name)} 전투력별 보상 단계" onclick="showPowerRewards('${ch.id}')">?</button></span>`;
 }
 
-function openRewardGuide(title,html,toggle=null,full=false){
+function openRewardGuide(title,html,toggle=null,full=false,collapseLabel='목표만 보기'){
   const modal=document.querySelector('#modal-rewards .modal');
   modal.classList.toggle('full',full);
   document.getElementById('reward-title').textContent=title;
   const button=document.getElementById('reward-toggle');
   button.hidden=!toggle;
   button.onclick=toggle;
-  button.textContent=full?'목표만 보기':'전체 보기';
+  button.textContent=full?collapseLabel:'전체 보기';
   const content=document.getElementById('reward-content');
   content.innerHTML=html;
   content.scrollTo(0,0);
   openModal('modal-rewards');
 }
 
-function showPowerRewards(id){
+// 수량은 1~9단계 순서. 원정대 귀속이 시작되는 단계는 아이템마다 다르다.
+const POWER_REWARDS=[
+  {name:'생명의 파괴석',icon:'guardian-destruction',amount:[216,236,280,344,450,516,580,644,750],bound:9},
+  {name:'생명의 수호석',icon:'guardian-protection',amount:[648,708,840,1032,1350,1548,1740,1932,2250],bound:9},
+  {name:'보구 마력핵',icon:'guardian-relic-core',amount:[2,2,2,3,4,4,4,5,5],bound:9},
+  {name:'장신구 마력핵',icon:'guardian-accessory-core',amount:[6,6,6,9,12,12,12,15,15],bound:9},
+  {name:'각인 비법서',icon:'power-engraving',amount:[5,5,5,5,6,6,6,6,7],bound:9},
+  {name:'골드',icon:'power-gold',amount:[1400,1500,1700,1800,1900,2100,2200,2400,2500]},
+  {name:'아크 그리드 젬',icon:'power-ark-grid',amount:[3,5,1,1,2,2,1,2,3],
+    grade:['랜덤','랜덤','영웅','영웅','영웅','영웅','영웅 선택','영웅 선택','영웅 선택']},
+  {name:'카드 팩',icon:'power-cards',amount:[1,1,2,2,2,2,3,2,2],bound:1,
+    grade:['희귀~전설','희귀~전설','희귀~전설','희귀~전설','희귀~전설','희귀~전설','희귀~전설','영웅~전설','영웅~전설']},
+  {name:'고대 무기 조율석',icon:'guardian-weapon',amount:[1,1,1,2,2,2,3,3,3],bound:9},
+  {name:'고대 방어구 조율석',icon:'guardian-armor',amount:[3,3,3,6,6,6,9,9,9],bound:9},
+  {name:'고대 보구 조율석',icon:'guardian-relic',amount:[1,1,1,2,2,2,3,3,3],bound:9},
+  {name:'고대 장신구 조율석',icon:'guardian-jewel',amount:[3,3,3,6,6,6,9,9,9],bound:9},
+  {name:'실링 (공통)',icon:'power-silver',amount:[21800,22200,22600,23100,23600,24100,24600,25100,25600]}
+];
+function powerLock(){
+  return `<span class="power-lock" role="img" aria-label="원정대 귀속" title="원정대 귀속">${growthIcon('Lock')}</span>`;
+}
+function powerRewardName(item){
+  return `<img src="images/homework/${item.icon}.png" alt="">${item.name}`;
+}
+function powerRewardAmount(item,stage){
+  const grade=item.grade?.[stage-1];
+  return (stage>=item.bound?powerLock():'')+item.amount[stage-1].toLocaleString('ko-KR')+
+    (grade?`<small>${grade}</small>`:'');
+}
+function powerRewardList(stage,current){
+  return `<h4>${stage}단계 보상<small>${stage===current?'현재 단계':'미리보기'}</small></h4>
+    ${POWER_REWARDS.map(item=>`<div class="reward-item">${powerRewardName(item)}<b>${powerRewardAmount(item,stage)}</b></div>`).join('')}`;
+}
+function selectPowerReward(stage){
+  const detail=document.querySelector('.power-detail');
+  const current=Number(detail.dataset.current);
+  detail.querySelectorAll('.power-steps button').forEach((button,i)=>button.setAttribute('aria-pressed',i+1===stage));
+  detail.querySelector('.power-picker').value=stage;
+  detail.querySelector('.reward-group').innerHTML=powerRewardList(stage,current);
+}
+function powerRewardTable(current){
+  const mark=i=>i+1===current?' class="current"':'';
+  return `<div class="reward-scroll"><table class="reward-table power-compare" aria-label="전투력별 전체 보상">
+    <thead><tr><th scope="col">보상</th>${POWER_REWARD_LIMITS.map((n,i)=>`<th scope="col"${mark(i)}>${i+1}단계<small>${n.toLocaleString('ko-KR')}+</small></th>`).join('')}</tr></thead>
+    <tbody>${POWER_REWARDS.map(item=>`<tr><th scope="row">${powerRewardName(item)}</th>
+      ${POWER_REWARD_LIMITS.map((_,i)=>`<td${mark(i)}>${powerRewardAmount(item,i+1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function showPowerRewards(id,full=false,selected=0){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
   const power=Number(ch.combat_power);
   const known=ch.combat_power!=null&&ch.combat_power!==''&&Number.isFinite(power)&&power>=0;
   const stage=known?POWER_REWARD_LIMITS.filter(n=>power>=n).length:0;
+  const preview=selected||stage||1;
   const fmt=n=>n.toLocaleString('ko-KR');
   const remaining=n=>fmt(Math.round((n-power)*1000)/1000);
   const next=POWER_REWARD_LIMITS[stage];
-  openRewardGuide('전투력별 보상 단계',`
-    <div class="reward-summary">${esc(ch.name)} · 전투력 ${known?fmt(power):'미입력'}
-      ${known?`<strong>현재 ${stage}단계</strong><b>${next?stage+1+'단계까지 '+remaining(next):'최고 단계'}</b>`:''}
+  const status=(n,i)=>!known?'–':stage===i+1?'현재':power>=n?'달성':'+'+remaining(n);
+  const summary=`<div class="reward-summary">${esc(ch.name)} · 전투력 ${known?fmt(power):'미입력'}
+    ${known?`<strong>현재 ${stage}단계</strong><b>${next?stage+1+'단계까지 '+remaining(next):'최고 단계'}</b>`:''}
+  </div>`;
+  const body=full?powerRewardTable(stage):`<div class="power-detail" data-current="${stage}">
+    <div class="power-steps" role="group" aria-label="보상 단계 선택">
+      <div class="power-columns"><span>단계</span><span>전투력 기준</span><span>필요 전투력</span></div>
+      ${POWER_REWARD_LIMITS.map((n,i)=>`<button type="button" class="${stage===i+1?'current':''}" aria-pressed="${i+1===preview}" onclick="selectPowerReward(${i+1})">
+        <span>${i+1}단계</span><span>${fmt(n)} 이상</span><span>${status(n,i)}</span></button>`).join('')}
     </div>
-    <table class="reward-table"><thead><tr><th>보상 단계</th><th>전투력 기준</th><th>필요 전투력</th></tr></thead>
-    <tbody>${POWER_REWARD_LIMITS.map((n,i)=>`<tr class="${stage===i+1?'current':''}">
-      <th>${i+1}단계</th><td>${fmt(n)} 이상</td>
-      <td>${!known?'–':stage===i+1?'현재':power>=n?'달성':'+'+remaining(n)}</td></tr>`).join('')}</tbody></table>`);
+    <select class="input power-picker" aria-label="보상 단계 선택" onchange="selectPowerReward(Number(this.value))">
+      ${POWER_REWARD_LIMITS.map((n,i)=>`<option value="${i+1}" ${preview===i+1?'selected':''}>${i+1}단계 · ${fmt(n)} 이상 · ${status(n,i)}</option>`).join('')}
+    </select>
+    <section class="reward-group" aria-live="polite">${powerRewardList(preview,stage)}</section>
+  </div>`;
+  openRewardGuide('전투력별 보상 단계',summary+body+`<div class="power-binding">${powerLock()} 원정대 귀속 · 표시가 없으면 캐릭터 귀속</div>`,()=>{
+    const choice=Number(document.querySelector('.power-picker')?.value)||preview;
+    showPowerRewards(id,!full,choice);
+  },full,'단계별 보기');
+  if(full){
+    const table=document.querySelector('.power-compare'),column=table.querySelector('thead .current');
+    if(column){
+      const first=table.querySelector('th').getBoundingClientRect().width;
+      const width=column.getBoundingClientRect().width;
+      table.parentElement.scrollLeft=(column.cellIndex-.5)*width-(table.parentElement.clientWidth-first)/2;
+    }
+  }
 }
 
 // 각 단계의 보석, 등급, 파괴석, 무기·보구 조율석, 보구 마력핵. 짝이 되는 보상 수량은 3배.
@@ -4343,7 +4433,6 @@ function openCharacterModal(id=null){
   document.getElementById('character-modal-title').textContent=id?'캐릭터 정보 수정':'캐릭터 추가';
   document.getElementById('character-modal-sub').textContent=id?'':`대상 계정: ${selected?.name||''}`;
   document.getElementById('character-name').value=ch?.name||'';
-  document.getElementById('character-short-name').value=ch?.short_name||'';
   document.getElementById('character-class').value=ch?.class_name||'';
   document.getElementById('character-ilvl').value=ch?.item_level||'';
   document.getElementById('character-combat').value=ch?.combat_power||'';
@@ -4364,7 +4453,6 @@ function openCharacterIconPicker(){openImagePicker(url=>setCharacterIcon(url));}
 async function saveCharacter(){
   const rec={
     name:document.getElementById('character-name').value.trim(),
-    short_name:(document.getElementById('character-short-name').value||'').trim()||null,
     class_name:document.getElementById('character-class').value.trim(),
     item_level:Number(document.getElementById('character-ilvl').value)||0,
     combat_power:Number(document.getElementById('character-combat').value)||0,
@@ -4387,9 +4475,6 @@ async function saveCharacter(){
         return null;
       }
       const msg=error.message||'';
-      if(/short_name|schema cache|column/i.test(msg)&&Object.prototype.hasOwnProperty.call(payload,'short_name')){
-        delete payload.short_name;missing.push('short_name');continue;
-      }
       if(/azena_blessing|schema cache|column/i.test(msg)&&Object.prototype.hasOwnProperty.call(payload,'azena_blessing')){
         delete payload.azena_blessing;missing.push('azena_blessing');continue;
       }
@@ -4467,6 +4552,7 @@ function setCharacterApiExcludeAccount(accountId,excluded){
   updateApiTargetCount();
 }
 function openCharacterApiUpdateModal(){
+  characterSync.refresh();
   if(!state.chars.length){toast('업데이트할 캐릭터가 없습니다');return;}
   state.lostarkApiToken=state.lostarkApiToken||localStorage.getItem('la_lostark_api_token')||'';
   const token=document.getElementById('lostark-api-token');
@@ -4517,8 +4603,7 @@ async function runCharacterApiUpdate(){
   if(!token){toast('API 키를 입력하세요');return;}
   state.lostarkApiToken=token;
   if(state.lostarkApiSave)localStorage.setItem('la_lostark_api_token',token);else localStorage.removeItem('la_lostark_api_token');
-  state.apiUpdateExcluded=apiExcludedFromDom();
-  prefs.setItem('la_lostark_update_excluded',JSON.stringify([...state.apiUpdateExcluded]));
+  if(!await characterSync.saveExclusions(false))return;
   const targets=state.chars.filter(ch=>!state.apiUpdateExcluded.has(ch.id));
   if(!targets.length){toast('업데이트 대상이 없습니다');return;}
   const btn=document.getElementById('api-update-run-btn');
@@ -4536,10 +4621,13 @@ async function runCharacterApiUpdate(){
       const itemLevel=parseApiNumber(profile.ItemAvgLevel);
       const combatPower=parseApiNumber(profile.CombatPower);
       if(!Number.isFinite(itemLevel)||!Number.isFinite(combatPower))throw new Error('레벨/전투력 값 없음');
-      const target=state.chars.find(c=>String(c.name||'').trim()===apiName)||ch;
+      if(apiName!==ch.name.trim())throw new Error('프로필 이름 불일치');
+      const target=ch;
       const payload={item_level:itemLevel,combat_power:combatPower};
-      const {error}=await sb.from('characters').update(payload).eq('id',target.id);
-      if(error)throw error;
+      if(!isTestMode()&&(target.item_level!==itemLevel||target.combat_power!==combatPower)){
+        const {error}=await sb.from('characters').update(payload).eq('id',target.id);
+        if(error)throw error;
+      }
       Object.assign(target,payload);
       appendApiLog(target.name,'완료',`Lv ${itemLevel.toLocaleString()} / ${combatPower.toLocaleString()}`,true);
       ok++;

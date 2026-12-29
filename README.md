@@ -2,6 +2,8 @@
 
 로스트아크 숙제 트래커 프로젝트입니다.
 
+[Supabase 정리 및 캐릭터 자동 업데이트](supabase/functions/auto-update-characters/README.md)에서 기존 운영 서버의 정리와 자동 갱신 적용 순서를 확인하세요.
+
 ## 배포 환경
 
 - GitHub Pages
@@ -15,7 +17,7 @@
 | 파일 | 역할 |
 |---|---|
 | `index.html` | 메인 숙제, 계정, 캐릭터, 레이드 숙제, 재화 관리 |
-| `raid.html` | 레이드 프리셋, 난이도, 파티 구성, 주간 일정, 임시 파티, 공유 링크 |
+| `raid.html` | 레이드 프리셋, 난이도, 파티 구성, 주간 일정, 임시 파티, 개인 레이드, 공지·댓글 |
 | `overview.html` | 레이드 완료 현황 |
 | `party_generation.html` | 레이드 파티 생성 및 DB 적용 |
 | `schema.sql` | Supabase 전체 스키마 |
@@ -57,7 +59,7 @@ SQL Editor에서 아래 파일을 순서대로 전체 실행합니다.
 3. `supabase/migrations/20260818_parent_task_completion_consistency.sql`
 4. `supabase/migrations/20261001_task_group_settings.sql`
 
-그다음 `create-share-link`, `resolve-share`, `send-homework-discord` Edge Function을 최신 소스로 재배포합니다. 두 번째 SQL에는 숙제 트리 복제, 레이드 임시 상태 복원, 파티 생성 적용, 정렬 저장 등 여러 화면이 공통으로 호출하는 원자적 RPC가 포함되며, 세 번째 SQL은 동시 하위 숙제 저장 후 상위 완료 상태를 DB 기준으로 다시 확정합니다.
+두 번째 SQL에는 숙제 트리 복제, 레이드 임시 상태 복원, 파티 생성 적용, 정렬 저장 등 여러 화면이 공통으로 호출하는 원자적 RPC가 포함되며, 세 번째 SQL은 동시 하위 숙제 저장 후 상위 완료 상태를 DB 기준으로 다시 확정합니다.
 
 네 번째 SQL은 동일 복제 그룹의 설정만 원자적으로 수정하는 RPC입니다. 이전 SQL이 적용된 환경에서는 네 번째만 추가 실행하면 되며, 이 기능을 위한 Edge Function 재배포는 필요하지 않습니다.
 

@@ -1,4 +1,4 @@
-// Isolated UI: no network access, real account data or Discord calls.
+// Isolated UI: no network access, or real account data.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');

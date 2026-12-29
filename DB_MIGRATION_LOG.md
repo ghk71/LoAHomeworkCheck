@@ -1,5 +1,7 @@
 # DB Migration Log
 
+> 기존 운영 DB의 함수·Cron 정리 순서: [Supabase 정리 및 캐릭터 자동 업데이트](supabase/functions/auto-update-characters/README.md)
+
 ## 2026-12-25 - 가디언 이름·아이콘 공통 설정
 
 - 기존 프론티어 환경은 `supabase/migrations/20261225_guardian_catalog.sql`을 SQL Editor에서 실행 후 HTML을 배포한다. Edge Function 변경은 없다.
@@ -10,12 +12,11 @@
 
 - 기존 다중 개최 요일 SQL 적용 후 `supabase/migrations/20261224_guardian_frontier_dates.sql` 전체를 한 번 실행하고 HTML을 배포한다. 미적용 환경에서는 먼저 `supabase/20261223_homework_update.sql`을 실행한다. 과거 SQL을 나중에 다시 실행했다면 이 마이그레이션을 마지막에 재실행한다.
 - characters.show_guardian_frontier, guardian_frontier(jsonb)와 두 숙제 테이블의 active_dates(date[])를 추가하고 task_shared_config 허용 목록을 갱신한다. currencies 및 계정 기록은 변경하지 않는다.
-- 지정일 및 휴식 충전을 알림에도 적용하려면 `send-homework-discord`를 재배포한다. 별도 주간 초기화 cron은 필요 없다.
 
 ## 기존 DB용 통합 실행: 다중 개최 요일 + 계정 기록
 
 - 숙제 일괄 관리 RPC가 있는 기존 DB는 아래 두 개별 필수 SQL 대신 `supabase/20261223_homework_update.sql` 하나를 SQL Editor에서 실행할 수 있다. 신규 DB 설치용 schema.sql과는 별개다.
-- 기본 `loa.merge_events = 'off'`는 기존 숙제를 그대로 유지한다. `'on'`으로 바꿔 실행하면 아래 선택 통합도 같은 트랜잭션에서 수행한다. 결과의 converted_tasks는 전환된 대표 숙제 수, paused_tasks는 일시중지된 수다. Discord 반영은 별도 재배포가 필요하다.
+- 기본 `loa.merge_events = 'off'`는 기존 숙제를 그대로 유지한다. `'on'`으로 바꿔 실행하면 아래 선택 통합도 같은 트랜잭션에서 수행한다. 결과의 converted_tasks는 전환된 대표 숙제 수, paused_tasks는 일시중지된 수다.
 
 ## 2026-12-23 - 계정 단계 기록
 
@@ -27,7 +28,6 @@
 - 필수: `supabase/migrations/20261104_task_active_days.sql` 전체 실행. 기존 숙제 일괄 관리(20261008) SQL 적용 환경 기준이며 tasks/expedition_tasks에 nullable int[] `active_days`를 추가하고 공통 설정 RPC의 허용 컬럼을 확장합니다. null은 기존 활성화 규칙 유지, 배열은 일일 초기화에만 사용합니다.
 - 선택: `supabase/migrations/20261104_merge_account_event_tasks_optional.sql` 실행. 계정별 `카오스게이트 (목)` / `필드보스 (금요일)`처럼 요일 접미사가 있는 단순 루트 체크 숙제만 통합합니다. `account_event_task_backup_20261104`에 원본 전체를 백업하고 대표 행은 다중 요일로 변경, 나머지는 일시중지합니다. 영구 삭제하지 않습니다.
 - 통합은 오늘 06:00 이후 완료 이력을 대표 행으로 보존합니다. 하위/휴식/횟수/이미 중지한 숙제와 이미 다중 요일로 전환한 계정의 같은 이벤트는 제외합니다. 이름 형식이 다른 항목은 직접 수정해야 합니다. 반복 실행 시 이미 백업된 행을 재처리하지 않습니다.
-- `send-homework-discord`를 재배포해야 Discord 집계도 개최 요일을 따릅니다. 운영 DB 적용/배포는 에이전트가 수행하지 않았습니다.
 
 Supabase 스키마 변경 이력을 기록한다.
 
@@ -189,7 +189,6 @@ ON raid_notice_comments(week_start_date, created_at);
 ### 관련 기능
 
 - `raid.html` 주간 공지 아래 주차별 댓글 표시
-- 공유 링크 뷰어에서도 댓글 작성 가능
 - 미래 주차 공지/일정으로 이동해 미리 댓글 작성 가능
 
 ## 2026-04-29 - characters 섹션 표시 설정 컬럼 추가
@@ -261,7 +260,7 @@ alter table characters add column if not exists combat_power numeric default 0;
 ## 2026-05-04 - accounts 필터 숨김 컬럼 추가
 
 ### 목적
-- 특정 계정을 코어/레이드 현황/파티 현황/공유 링크의 캐릭터 필터에서 제외하되, 파티 구성과 주간 일정 구성 데이터에는 그대로 남기기 위함.
+- 특정 계정을 코어/레이드 현황/파티 현황의 캐릭터 필터에서 제외하되, 파티 구성과 주간 일정 구성 데이터에는 그대로 남기기 위함.
 
 ### SQL
 ```sql
@@ -289,20 +288,6 @@ alter table characters add column if not exists azena_blessing boolean default f
 ### 적용 파일
 - `schema.sql`
 - `index.html`
-## 2026-05-06 - share_links 짧은 공유 링크 테이블 추가
-
-### 목적
-- 기존 `?viewer=` 공유 링크에 Supabase URL/key payload가 포함되어 길어지는 문제를 줄이기 위해 짧은 토큰 기반 공유 링크를 저장.
-
-### SQL
-```sql
-create table if not exists share_links(
-  token text primary key,
-  payload jsonb not null,
-  created_at timestamptz default now()
-);
-```
-
 ## 2026-05-07 - 휴식 게이지 현재 사이클 소모량 컬럼 추가
 
 휴식 게이지 숙제 완료 시 즉시 소모하고, 완료 체크 해제 시 정확히 소모량을 반납하기 위한 컬럼입니다.
@@ -332,51 +317,6 @@ ALTER TABLE raid_schedule_overrides ADD COLUMN IF NOT EXISTS schedule_overrides 
 ### 적용 파일
 - `schema.sql`
 - `raid.html`
-- `supabase/functions/create-share-link/index.ts`
-- `supabase/functions/resolve-share/index.ts`
-
-## 2026-05-26 - 미완료 숙제 Discord 자동 전송 Cron
-
-### 목적
-- 매주 화요일 오후 8시(KST)에 `send-homework-discord` Edge Function을 호출해 미완료 캐릭터 숙제 / 주간·월간 숙제 / 계정 숙제 요약을 Discord Webhook으로 전송.
-
-### 사전 준비
-- `supabase/functions/send-homework-discord/index.ts` 배포.
-- Supabase Edge Function Secret 설정:
-  - `DISCORD_HOMEWORK_WEBHOOK_URL` 또는 기존 `DISCORD_RAID_WEBHOOK_URL`
-  - `SUPABASE_SERVICE_ROLE_KEY`
-- Supabase Vault Secret 설정:
-
-```sql
-select vault.create_secret('https://프로젝트-ref.supabase.co', 'project_url');
-select vault.create_secret('프로젝트 anon/publishable key', 'publishable_key');
-```
-
-### SQL
-
-```sql
-create extension if not exists pg_cron with schema extensions;
-create extension if not exists pg_net with schema extensions;
-
-select cron.schedule(
-  'send-homework-discord-tue-20-kst',
-  '0 11 * * 2',
-  $$
-  select
-    net.http_post(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/send-homework-discord',
-      headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key')
-      ),
-      body := '{"source":"cron","includeFilterHidden":false}'::jsonb
-    ) as request_id;
-  $$
-);
-```
-
-### 적용 여부
-- 수동 확인 필요.
 
 ## 2026-06-24 - index 일회용 숙제 테이블
 
@@ -410,209 +350,6 @@ on one_time_tasks(is_completed, completed_at);
 ### 적용 파일
 - `schema.sql`
 - `index.html`
-
-### 적용 여부
-- 수동 확인 필요.
-
-## 2026-05-26 - 레이드 디스코드 전송 줄임말 및 Cron Vault 점검
-
-### 변경
-- `raid_group_settings.short_name` 컬럼을 추가했습니다.
-- `raid.html` 레이드 그룹 추가/수정 모달에서 디스코드 전송용 줄임말을 직접 입력할 수 있습니다.
-- `send-raid-discord`는 레이드 그룹의 `short_name`을 우선 사용하고, 값이 없으면 기존 레이드명을 사용합니다.
-
-```sql
-alter table raid_group_settings add column if not exists short_name text;
-```
-
-### Cron 장애 확인
-- `send-homework-discord-tue-20-kst` Cron 실패 원인은 JWT 체크보다 먼저 `project_url`, `publishable_key` Vault Secret 조회 결과가 `null`인 것입니다.
-- `pg_net` 오류의 핵심은 `url := null` 및 `Authorization := null`입니다.
-- Supabase SQL Editor 또는 Vault 화면에서 아래 두 Secret을 먼저 채워야 합니다.
-
-```sql
--- 값은 실제 프로젝트 값으로 교체해서 적용
-select vault.create_secret('https://wmritejklhggnzcwoxse.supabase.co', 'project_url');
-select vault.create_secret('<legacy anon key 또는 publishable key>', 'publishable_key');
-```
-
-### JWT 설정 메모
-- Edge Function의 `Verify JWT with legacy secret`을 끄면 Cron 요청에서 Authorization 헤더가 없어도 호출은 가능해질 수 있습니다.
-- 다만 현재 실패는 URL 자체가 `null`이라서, JWT 설정을 바꾸기 전에 `project_url` Vault Secret은 반드시 필요합니다.
-- JWT를 끈 상태로 운영하려면 공개 호출 가능성이 생기므로, 별도 Cron Secret 헤더 검증을 추가하는 것이 더 안전합니다.
-
-### 적용 여부
-- `raid_group_settings.short_name`은 이후 난이도 기준 줄임말로 대체되어 현재 기능에서는 사용하지 않습니다.
-- Vault Secret 적용 필요.
-
-## 2026-05-27 - 디스코드 전송 줄임말 기준 변경
-
-### 변경
-- 레이드 디스코드 전송 줄임말 기준을 레이드 그룹(`raid_group_settings`)이 아니라 난이도(`raid_presets`) 기준으로 변경했습니다.
-- 캐릭터별 디스코드 전송 줄임말을 `characters.short_name`에 저장합니다.
-- 줄임말이 없으면 기존 이름을 그대로 사용합니다.
-
-```sql
-alter table raid_presets add column if not exists short_name text;
-alter table characters add column if not exists short_name text;
-```
-
-### 메모
-- 이전에 `raid_group_settings.short_name`을 적용했다면 남아 있어도 현재 기능에서는 사용하지 않습니다.
-- 새 메시지 생성은 `raid_presets.short_name`을 우선 사용하고, 없으면 `레이드명 + 난이도`를 사용합니다.
-
-## 2026-05-26 - Discord 전송 메시지 예약 삭제
-
-### 목적
-- `send-raid-discord`로 보낸 레이드 일정 메시지는 매주 화요일 22:00(KST)에 삭제.
-- `send-homework-discord`로 보낸 미완료 숙제 메시지는 매주 수요일 06:00(KST)에 삭제.
-- Discord Webhook 메시지 삭제를 위해 전송 시 message id를 저장.
-
-### SQL
-
-```sql
-create table if not exists discord_sent_messages(
-  id uuid default uuid_generate_v4() primary key,
-  kind text not null,
-  week_start_date text,
-  webhook_env text not null,
-  message_id text not null,
-  delete_after timestamptz not null,
-  deleted_at timestamptz,
-  delete_attempts int default 0,
-  last_error text,
-  content_preview text,
-  created_at timestamptz default now()
-);
-
-alter table discord_sent_messages disable row level security;
-
-create index if not exists idx_discord_sent_messages_due
-on discord_sent_messages(kind, delete_after)
-where deleted_at is null;
-
-create index if not exists idx_discord_sent_messages_week
-on discord_sent_messages(kind, week_start_date, created_at);
-```
-
-### Cron SQL
-
-```sql
-create extension if not exists pg_cron with schema extensions;
-create extension if not exists pg_net with schema extensions;
-
--- 화요일 22:00 KST = 화요일 13:00 UTC
-select cron.schedule(
-  'delete-raid-discord-messages-tue-22-kst',
-  '0 13 * * 2',
-  $$
-  select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/delete-discord-messages',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key')
-    ),
-    body := '{"kind":"raid"}'::jsonb
-  ) as request_id;
-  $$
-);
-
--- 수요일 06:00 KST = 화요일 21:00 UTC
-select cron.schedule(
-  'delete-homework-discord-messages-wed-06-kst',
-  '0 21 * * 2',
-  $$
-  select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/delete-discord-messages',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key')
-    ),
-    body := '{"kind":"homework"}'::jsonb
-  ) as request_id;
-  $$
-);
-```
-
-### 적용 파일
-- `schema.sql`
-- `supabase/functions/send-raid-discord/index.ts`
-- `supabase/functions/send-homework-discord/index.ts`
-- `supabase/functions/delete-discord-messages/index.ts`
-- `supabase/functions/delete-discord-messages/cron.sql`
-
-### 적용 여부
-- 수동 확인 필요.
-
-## 2026-05-26 - 레이드 일정 자동 전송 체크 Cron
-
-### 목적
-- 매주 수요일 10:00(KST)에 이번 주 레이드 일정 메시지를 보냈는지 확인.
-- 아직 보내지 않았고, `raid.html` 우측 `미배치 파티` 목록이 비어 있으면 `send-raid-discord` 자동 호출.
-- 10:00에 미배치 파티가 하나라도 있으면 보내지 않고, 수요일 18:00(KST)에 같은 조건을 다시 확인.
-
-### 판정 기준
-- `raid.html`의 `unplacedPartiesForWeek()`와 같은 기준입니다.
-- 이번 주에 유효한 `raid_parties` 중 `raid_schedules`에 배치되지 않은 파티가 1개라도 있으면 전송하지 않습니다.
-- 임시 파티는 `temp_week_start_date = 이번 주`인 경우만 이번 주 파티로 봅니다.
-- 고정 일정은 항상 배치된 일정으로 봅니다.
-- 비고정 일정은 이번 주 생성된 일정만 배치된 일정으로 봅니다.
-
-### 추가/변경
-- `discord_sent_messages.week_start_date` 컬럼으로 이번 주 레이드 메시지를 이미 보냈는지 판정합니다.
-
-```sql
-alter table discord_sent_messages add column if not exists week_start_date text;
-
-create index if not exists idx_discord_sent_messages_week
-on discord_sent_messages(kind, week_start_date, created_at);
-```
-
-### Cron SQL
-
-```sql
-create extension if not exists pg_cron with schema extensions;
-create extension if not exists pg_net with schema extensions;
-
--- 수요일 10:00 KST = 수요일 01:00 UTC
-select cron.schedule(
-  'auto-send-raid-discord-wed-10-kst',
-  '0 1 * * 3',
-  $$
-  select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/auto-send-raid-discord',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key')
-    ),
-    body := '{"source":"cron-wed-10"}'::jsonb
-  ) as request_id;
-  $$
-);
-
--- 수요일 18:00 KST = 수요일 09:00 UTC
-select cron.schedule(
-  'auto-send-raid-discord-wed-18-kst',
-  '0 9 * * 3',
-  $$
-  select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/auto-send-raid-discord',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key')
-    ),
-    body := '{"source":"cron-wed-18"}'::jsonb
-  ) as request_id;
-  $$
-);
-```
-
-### 적용 파일
-- `schema.sql`
-- `supabase/functions/auto-send-raid-discord/index.ts`
-- `supabase/functions/auto-send-raid-discord/cron.sql`
-- `supabase/functions/send-raid-discord/index.ts`
-- `supabase/functions/send-homework-discord/index.ts`
 
 ### 적용 여부
 - 수동 확인 필요.
@@ -698,7 +435,7 @@ alter table expedition_tasks add column if not exists count_daily_last_reset_at 
 
 ### 목적
 - 캐릭터 숙제와 계정 숙제를 삭제하지 않고 수동으로 일시중지합니다.
-- 일시중지된 숙제는 화면 표시, 완료 집계, 자동 초기화, 휴식 게이지 처리 및 디스코드 미완료 집계에서 제외합니다.
+- 일시중지된 숙제는 화면 표시, 완료 집계, 자동 초기화, 휴식 게이지 처리에서 제외합니다.
 
 ### SQL
 
@@ -710,28 +447,22 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 ### 적용 파일
 - `schema.sql`
 - `index.html`
-- `supabase/functions/send-homework-discord/index.ts`
 
 ### 적용 여부
 - 2026-08-13 라이브 REST 스키마 조회 결과 두 테이블 모두 아직 컬럼 미적용(HTTP 400).
-- Supabase SQL Editor에서 위 SQL을 실행한 뒤 Edge Function `send-homework-discord`를 재배포해야 함.
+- Supabase SQL Editor에서 위 SQL을 실행해야 함.
 
-## 2026-08-13 - 데이터 무결성 RPC / 일회용 숙제 정리 / 공유 링크 수명
+## 2026-08-13 - 데이터 무결성 RPC / 일회용 숙제 정리
 
 ### 목적
 - 숙제 일시중지와 관련 상위·하위 완료 갱신을 한 트랜잭션으로 처리합니다.
 - 레이드 일정 삭제 또는 override 초기화 시 임시 멤버의 `raid_tasks` 복원과 일정 변경을 한 트랜잭션으로 처리합니다.
 - 계정/캐릭터 삭제 시 polymorphic `one_time_tasks.owner_id`의 orphan 행을 트리거로 정리합니다.
-- 공유 링크에 `expires_at`, `revoked_at`을 추가해 만료와 즉시 철회를 지원합니다.
 
 ### SQL
 - 전체 실행 SQL: `supabase/migrations/20260813_integrity_and_share_links.sql`
 - 같은 정의는 최신 `schema.sql`에도 포함되어 있습니다.
 - 기존 orphan 일회용 숙제는 마이그레이션 실행 중 한 번 정리됩니다.
-
-### Edge Function 재배포
-- `create-share-link`
-- `resolve-share`
 
 ### 적용 파일
 - `schema.sql`
@@ -739,11 +470,9 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 - `index.html`
 - `raid.html`
 - `parties.html`
-- `supabase/functions/create-share-link/index.ts`
-- `supabase/functions/resolve-share/index.ts`
 
 ### 적용 여부
-- 수동 적용 및 Edge Function 재배포 필요.
+- 수동 SQL 적용 필요.
 
 ## 2026-08-13 - 레이드/숙제 원자성 및 주차 무결성 후속 마이그레이션
 
@@ -843,7 +572,6 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 ## 2026-12-27 - 주간 숙제 개최 요일
 
 - 기존 active_days 컬럼이 있는 프로젝트에서 `supabase/migrations/20261227_weekly_active_days.sql` 전체를 실행한다. tasks, expedition_tasks의 요일 제약만 일일 및 주간으로 확장한다. 데이터 수정 없이 반복 실행 가능하다.
-- 일반 체크박스의 Discord 개최 요일 필터는 기존 함수로 동작한다. 주간 휴식 게이지 숙제의 충전 예측도 사용하면 send-homework-discord를 재배포한다.
 
 ## 2026-12-28 - 캐릭터 레이드 변경
 
@@ -859,10 +587,19 @@ alter table expedition_tasks add column if not exists is_paused boolean default 
 
 - 기존 설치에서는 `20261229_growth_notes.sql` 적용 후 `supabase/migrations/20261230_tracker_preferences.sql` 전체를 실행한다. 재실행 가능. 기존 숙제, 스킬, 완료 기록은 변경하지 않는다.
 - `tracker_preferences(key,value,revision)`는 프로젝트 공용이다. `save_tracker_preference` RPC는 동일 키의 이전 revision 확인 후 저장한다. 초기화한 키는 NULL로 남겨 다른 브라우저의 과거 값이 복원되지 않게 한다.
-- 주로 쓰던 브라우저에서 테스트 모드를 끄고 관리자 페이지를 먼저 연다. 이전 값이 없는 키만 이관하고 DB 저장값과 일치하는 로컬 키만 지운다. 다른 기기에서는 다시 열 때 DB 기준으로 불러온다. 공유 링크 진입은 이관하지 않는다.
+- 주로 쓰던 브라우저에서 테스트 모드를 끄고 관리자 페이지를 먼저 연다. 이전 값이 없는 키만 이관하고 DB 저장값과 일치하는 로컬 키만 지운다. 다른 기기에서는 다시 열 때 DB 기준으로 불러온다.
 
 ## 2026-12-31 - 정보 노트
 
 - Supabase SQL Editor에서 `supabase/migrations/20261231_info_notes.sql` 전체를 실행한다. 재실행 가능하며 기존 숙제와 설정은 변경하지 않는다.
 - `info_notes`의 paragraphs와 images를 한 행에 저장한다. 글당 이미지 10장, 인코딩 후 총 4 MiB, 본문 200,000바이트로 제한한다. revision 트리거를 사용해 오래된 수정 및 삭제 요청을 구분한다. 별도 Storage 설정은 필요 없다.
 - 기존 프로젝트와 같이 anon 키로도 읽기와 쓰기가 가능한 공용 데이터다. 개인 비밀 정보는 저장하지 않는다.
+
+## 2027-01-01 - 캐릭터 자동 갱신
+
+- `supabase/migrations/20270101_character_sync.sql`로 character_sync_status 단일 행을 만든다. 최근 자동 실행 결과와 잠금만 유지하고, 브라우저는 읽기 전용이다. 제외 대상은 기존 tracker_preferences.la_lostark_update_excluded 키를 사용한다.
+- 함수 배포, 전용 비밀값 설정 및 Cron 등록은 [설정 가이드](supabase/functions/auto-update-characters/README.md) 순서대로 진행한다. schema.sql만으로는 서버 예약이 등록되지 않는다.
+
+## 2027-01-02 - 레이드 주차 정리 의존성 제거
+
+- `supabase/migrations/20270102_raid_rollover_without_links.sql`은 주차 복원 함수를 교체한다. 기존 기록을 삭제하지 않는다. 과거 마이그레이션 파일명은 유지한다.

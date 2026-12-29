@@ -27,7 +27,7 @@ const {chromium}=require('playwright');
       state.mode='daily';state.hideCompleted=true;state.showInactive=false;
       document.getElementById('setup').style.display='none';document.getElementById('app').classList.add('active');render();
     });
-    assert.equal(await page.locator('.tool-actions button').filter({hasText:/^(디스코드 전송|무결성 검사|새로고침)$/}).count(),0);
+    assert.equal(await page.locator('.tool-actions button').filter({hasText:/^(무결성 검사|새로고침)$/}).count(),0);
     await page.getByRole('button',{name:'보기 옵션',exact:true}).click();
     assert.equal(await page.locator('#hide-done-switch').getAttribute('aria-checked'),'false');
     await page.locator('#hide-done-switch').click();await page.locator('#show-inactive-switch').click();

@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+### Removed
+
+- 디스코드 연동과 레이드 공유 뷰어를 종료했다. 운영 적용: [Supabase 정리 및 캐릭터 자동 업데이트](supabase/functions/auto-update-characters/README.md)
+
 ### Fixed
 
-- 공유 뷰어 진입 시 `autoResetNonFixed()`가 DB 정리를 수행하던 문제 수정
 - `parties.html`이 일정 override를 무시하고 같은 요일을 중복 표시하던 문제 수정
 - 숙제 일시중지와 레이드 일정 삭제 중 일부 DB 요청만 성공할 수 있던 경로를 원자적 RPC로 교체
 - 계정/캐릭터 삭제 후 `one_time_tasks` orphan 데이터가 남던 문제 수정
@@ -22,7 +25,6 @@
 
 ### Added
 
-- 7/30/90일 만료와 즉시 철회를 지원하는 공유 링크 관리
 - `supabase/migrations/20260813_integrity_and_share_links.sql` 실행형 마이그레이션 추가
 - `supabase/migrations/20260813_raid_integrity_followup.sql` 후속 원자성/주차 무결성 마이그레이션 추가
 - `supabase/migrations/20260818_parent_task_completion_consistency.sql` 상위 숙제 완료 일관성 마이그레이션 추가

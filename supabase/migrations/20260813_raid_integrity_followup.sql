@@ -1469,10 +1469,6 @@ begin
     returning id
   ) select count(*) into v_deleted_schedules from deleted;
 
-  delete from share_links
-  where expires_at < now() - interval '30 days'
-     or (revoked_at is not null and revoked_at < now() - interval '30 days');
-
   return jsonb_build_object(
     'currentWeek', v_current_week,
     'restoredOverrides', v_restored,

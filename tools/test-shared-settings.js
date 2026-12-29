@@ -34,9 +34,9 @@ const {PGlite}=require('@electric-sql/pglite');
       await page.goto('http://localhost/index.html');
       await page.evaluate(()=>{
         window.client={
-          from:()=>({upsert:rows=>queryPrefs('import',rows),select(){return this;},order(){return this;},like(){this.viewer=true;return this;},
+          from:()=>({upsert:rows=>queryPrefs('import',rows),select(){return this;},order(){return this;},
             async range(start,end){
-              const rows=(await queryPrefs('select')).filter(row=>!this.viewer||row.key.startsWith('la_day_groups_'));
+              const rows=await queryPrefs('select');
               return {data:rows.slice(start,end+1),count:rows.length};
             }}),
           rpc:queryPrefs
@@ -57,10 +57,6 @@ const {PGlite}=require('@electric-sql/pglite');
     assert.deepEqual(await a.evaluate(()=>Promise.all(['1','2'].map(v=>prefs.setItem('la_global_memo',v)))),[true,true]);
     assert.equal(await b.evaluate(()=>prefs.setItem('la_global_memo','stale')),false);
     const before=writes.length;
-    assert.equal(await b.evaluate(async()=>{
-      await prefs.load(client,true);await prefs.setItem('la_sch_filter_v','[]');
-      return prefs.getItem('la_global_memo');
-    }),null);
     const done=await b.evaluate(async()=>{
       localStorage.la_test_now=String(Date.now());await prefs.load(client);
       await prefs.setItem('la_global_memo','test');
@@ -144,6 +140,6 @@ const {PGlite}=require('@electric-sql/pglite');
       }
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS: preferences migration, two clients, stale writes, viewer/test isolation, one-time undo, 1005 rows, orphan/cycle/duplicate/hidden/paused and mobile');
+    console.log('PASS: preferences migration, two clients, stale writes, test isolation, one-time undo, 1005 rows, orphan/cycle/duplicate/hidden/paused and mobile');
   }finally{await browser.close();await db.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

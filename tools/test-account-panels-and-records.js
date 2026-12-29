@@ -50,7 +50,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       if(url==='http://localhost/index.html')return r.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8')});
       if(url.includes('/images/index.json'))return r.fulfill({json:{homework:['guardian_frontier.png']}});
       if(url.endsWith('/images/homework/guardian_frontier.png'))return r.fulfill({path:'images/homework/guardian_frontier.png'});
-      if(/\/images\/homework\/guardian-[a-z-]+\.png$/.test(url))return r.fulfill({path:'images/homework/'+path.basename(url)});
+      if(/\/images\/homework\/(guardian|power)-[a-z-]+\.png$/.test(url))return r.fulfill({path:'images/homework/'+path.basename(url)});
       if(url.includes('supabase.min.js'))return r.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
       return r.fulfill({body:''});
     });
@@ -178,15 +178,29 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       if(process.env.GROWTH_PREVIEW)await guide.screenshot({path:path.join(process.env.GROWTH_PREVIEW,name+'.png')});
     };
     await el('.char-head .reward-help').first().click();
-    assert.equal(await guide.locator('.current th').textContent(),'5단계');
+    assert.equal(await guide.locator('.power-picker').inputValue(),'5');
     assert.match(await guide.locator('.reward-summary').textContent(),/6단계까지 1,124/);
-    await preview('power-rewards');
+    assert.deepEqual(await guide.locator('.reward-item b').allTextContents(),['450','1,350','4','12','6','1,900','2영웅','2희귀~전설','2','6','2','6','23,600']);
+    await guide.locator('.reward-item img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    await preview('power-mobile');
+    await guide.locator('.power-picker').selectOption('9');
+    assert.equal(await guide.locator('.reward-item .power-lock').count(),10);
+    await click('#reward-toggle');
+    assert.equal(await guide.locator('tbody td').count(),117);
+    assert.equal(await guide.locator('tbody td .power-lock').count(),18);
+    assert.ok(await guide.locator('.power-compare').evaluate(t=>{
+      const first=t.querySelector('th').getBoundingClientRect(),current=t.querySelector('th.current').getBoundingClientRect();
+      return current.left>=first.right&&current.right<=t.parentElement.getBoundingClientRect().right;
+    }));
+    await preview('power-all-mobile');
+    await click('#reward-toggle');
+    assert.equal(await guide.locator('.power-picker').inputValue(),'9');
     await guide.getByText('닫기').click();
     assert.deepEqual(await page.evaluate(()=>{
       const ch=state.chars[0],original=ch.combat_power;
       const result=[null,0,9599.99,9600,16100].map(value=>{
         ch.combat_power=value;showPowerRewards(ch.id);
-        return document.querySelector('#reward-content .current th')?.textContent||null;
+        return document.querySelector('#reward-content .current span')?.textContent||null;
       });
       ch.combat_power=original;closeModal('modal-rewards');return result;
     }),[null,'1단계','6단계','7단계','9단계']);
@@ -241,6 +255,14 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     await page.evaluate(()=>scrollTo(0,0));
     assert.equal((await guardian.locator('.guardian-step .btn').first().boundingBox()).width,21);
     await guardian.screenshot({path:path.join(os.tmpdir(),'loa-guardian.png')});
+    await el('.char-head .reward-help').first().click();
+    await preview('power-rewards');
+    await guide.locator('.power-steps button').nth(7).click();
+    assert.equal(await guide.locator('.reward-item b').nth(7).textContent(),'2영웅~전설');
+    await click('#reward-toggle');
+    assert.equal(await guide.locator('.power-compare tbody .current').count(),13);
+    await preview('power-all');
+    await guide.getByText('닫기').click();
     assert.equal(await guardian.locator('select').inputValue(),'15');
     await guardian.locator('.reward-help').click();
     await preview('goal-rewards');

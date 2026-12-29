@@ -1,16 +1,7 @@
--- 2026-08-13: atomic task/schedule operations, one-time cleanup, expiring share links
+-- 2026-08-13: atomic task/schedule operations, one-time cleanup
 
 alter table tasks add column if not exists is_paused boolean default false;
 alter table expedition_tasks add column if not exists is_paused boolean default false;
-
-alter table share_links add column if not exists expires_at timestamptz;
-alter table share_links add column if not exists revoked_at timestamptz;
-update share_links
-set expires_at = coalesce(expires_at, created_at + interval '30 days', now() + interval '30 days')
-where expires_at is null;
-alter table share_links alter column expires_at set default (now() + interval '30 days');
-alter table share_links alter column expires_at set not null;
-create index if not exists idx_share_links_expires on share_links(expires_at) where revoked_at is null;
 
 create or replace function cleanup_character_one_time_tasks()
 returns trigger

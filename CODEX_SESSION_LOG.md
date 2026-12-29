@@ -1,5 +1,7 @@
 # Codex Session Log
 
+> 아래 내용은 과거 작업 이력입니다. 현재 서버 설정은 [Supabase 정리 및 캐릭터 자동 업데이트](supabase/functions/auto-update-characters/README.md)을 따릅니다.
+
 Codex와 나눈 중요한 작업 내용을 기록한다.
 
 이 파일은 다른 컴퓨터에서 작업할 때 이전 맥락을 빠르게 복원하기 위한 용도다.
@@ -3449,3 +3451,19 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 기존 guardian_frontier JSON에 캐릭터별 target을 추가했다. 설정 저장 및 주간 초기화 시 유지하며 추가 SQL은 없다.
 - 제공된 표에서 아이콘 11개를 추출해 images/homework에 저장했다. 목표 보상과 전체 15단계 비교는 같은 데이터를 사용한다. 전투력 옆에서 9개 구간과 현재·다음 단계를 확인할 수 있다.
 - tools/test-account-panels-and-records.js에 보상 화면, 전투력 경계, 아이콘 로딩 및 목표 유지 검사를 추가했다.
+
+### 3시간 주기 캐릭터 자동 갱신
+
+- auto-update-characters, Cron SQL, character_sync_status 마이그레이션과 운영 설정 가이드 추가. 전체 캐릭터 중 저장된 제외 대상을 빼고 아이템 레벨과 전투력 변경분만 갱신한다.
+- 숙제·파티 생성의 캐릭 업데이트 창에 공용 제외 설정 저장, 최근 자동 실행 결과와 실패 사유를 추가했다. 편집 중 화면 갱신은 보류한다.
+- 로컬 PGlite, 모의 API, Edge에서 test-character-sync, test-shared-settings, test-party-combat-power, test-account-panels-and-records 통과. 원격 DB와 운영 함수에는 적용하지 않았다.
+
+### 전투력별 보상 상세 및 전체 비교
+
+- 전투력 도움말에 첨부 표의 9개 단계별 13종 보상과 귀속 표시를 추가했다. 가디언 아이콘 8개를 재사용하고 나머지 5개는 images/homework/power-*.png로 분리했다. DB 변경 없음.
+- PC 단계 선택, 모바일 선택 메뉴, 전체 표의 현재 단계 강조와 미리보기 복귀를 tools/test-account-panels-and-records.js에서 확인한다.
+
+### 디스코드와 링크 공유 종료
+
+- 기존 함수 7개와 예약 SQL, 관련 화면·뷰어 및 호출 코드를 제거했다. 공지·댓글, 개인 레이드와 DB 공용 설정은 유지한다. 기존 링크는 DB에 연결하지 않는다.
+- 기존 DB의 주차 정리 함수 교체용 SQL 및 자동 업데이트 적용 문서를 준비했다. 운영 서버 정리·배포는 사용자가 진행한다.

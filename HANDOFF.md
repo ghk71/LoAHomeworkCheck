@@ -56,10 +56,10 @@ AGENTS.md를 따르고, HANDOFF.md, CHANGELOG_CLAUDE.md, CODEX_SESSION_LOG.md �
 - 레이드 그룹, 난이도, 파티, 일정, 임시 멤버, 파티 생성 적용 및 정렬의 다단계 저장을 DB 트랜잭션으로 묶었습니다.
 - 임시 멤버/임시 파티의 활성 task 참조를 보호하고, 과거 기록은 3주 보존하면서 전역 숙제 연결은 새 주에 즉시 복원합니다.
 - 임시해제 → 다른 파티 임시추가 → 제거 및 임시 파티 → 정규 파티 이동에서 원래 `preset_id`가 손상되는 경로를 보정했습니다.
-- index/overview/parties/party_generation은 편집자 진입 시 공통 롤오버 RPC를 호출하고 공유 뷰어는 자동 정리와 localStorage DB 마이그레이션을 실행하지 않습니다.
+- index/raid/overview/party_generation은 공통 롤오버 RPC를 호출합니다.
 - 모든 대량 조회에 페이지네이션과 안정적인 보조 정렬을 적용하고, 06:00 KST 완료 경계를 통일했습니다.
 - `parties.html`과 파티 팝업은 선택 주차 override 요일을 적용하고 중복 요일을 제거합니다.
-- `one_time_tasks` orphan 정리, 공유 링크 7/30/90일 만료/철회, 배포 루트 `*_old.html` 삭제 및 문서 정리를 완료했습니다.
+- `one_time_tasks` orphan 정리, 배포 루트 `*_old.html` 삭제 및 문서 정리를 완료했습니다.
 
 ## 반드시 적용할 Supabase 작업
 
@@ -72,19 +72,13 @@ AGENTS.md를 따르고, HANDOFF.md, CHANGELOG_CLAUDE.md, CODEX_SESSION_LOG.md �
 4. supabase/migrations/20261001_task_group_settings.sql
 ```
 
-2. 다음 Edge Function을 최신 소스로 재배포합니다.
-
-- `create-share-link`
-- `resolve-share`
-- 이전 숙제 일시중지 작업까지 아직 배포하지 않았다면 `send-homework-discord`도 재배포
+2. [Supabase 정리 및 캐릭터 자동 업데이트](supabase/functions/auto-update-characters/README.md) 절차를 따릅니다.
 
 두 번째 SQL은 첫 번째 SQL의 일부 함수를 최신 정의로 교체하므로 순서를 지켜야 합니다. 적용 전에는 최신 원자적 숙제/레이드 작업이 안내 메시지와 함께 차단됩니다.
 
 ## 검증 결과
 
 - 6개 HTML 모두 브라우저에서 로드되고 제목/본문 렌더링 확인
-- 공유 링크 SQL 미적용 환경에서 생성 차단 메시지 확인
-- 공유 뷰어 진입 및 편집자 자동 정리 미호출 코드 경로 확인
 - `parties.html`에서 같은 요일 중복 제거와 override 요일 반영 확인
 - 6개 HTML `</html>` 뒤 코드 없음
 - 6개 HTML CSS 변수 정의 누락 없음

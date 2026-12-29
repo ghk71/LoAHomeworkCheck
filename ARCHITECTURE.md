@@ -28,7 +28,7 @@ Supabase
   ├─ raid_notices / raid_notice_comments
   ├─ one_time_tasks
   ├─ party_generation_drafts
-  └─ share_links
+  └─ character_sync_status
 ```
 
 ## 페이지별 역할
@@ -55,7 +55,7 @@ Supabase
 - 임시 파티 추가/삭제
 - 일정 완료/해제
 - 주차별 공지
-- 공유 링크 뷰어 모드
+- 주차별 댓글 및 개인 레이드
 
 ### `overview.html`
 
@@ -185,17 +185,12 @@ UI에서는 본계정 아래에 부계정을 하위 탭으로 묶어야 한다.
 - `set_raid_party_member_atomic`, `create_raid_temp_party_atomic`: 멤버/임시 파티와 숙제 변경
 - `cleanup_raid_week_rollover_atomic`: 06:00 KST 주차 롤오버 복원 및 보존 기간 정리
 
-### 공유 링크
+### 서버 자동 갱신
 
-`share_links`는 실제 Supabase URL/key payload와 함께 `expires_at`, `revoked_at`을 저장한다.
-
-- `create-share-link`: 1~365일 범위의 만료 링크 생성 및 토큰 철회
-- `resolve-share`: 철회 또는 만료 링크를 HTTP 410으로 거절
-- UI에서 제공하는 만료 선택지는 7/30/90일
-- 기존 `?viewer=` 긴 링크는 과거 링크 호환용으로만 읽고 새로 생성하지 않는다.
+- Cron이 3시간마다 `auto-update-characters`를 호출한다. `characters`의 아이템 레벨·전투력만 변경하고 최근 실행 결과를 `character_sync_status`에 기록한다.
 
 ## 공유 설정과 DB 점검
 
-- 네 관리 화면은 로컬 정적 스크립트 `shared-settings.js`의 prefs.load 이후 설정을 읽는다. 허용 목록의 UI 설정, 메모, 숨김, 시기 등을 프로젝트 단위로 공유한다. 변경 중인 키별로 쓰기를 직렬화한다. 공유 뷰어는 요일 그룹만 조회한다.
-- DB 접속 정보, API 토큰, 테스트 시각, 뷰어 개인 선택과 작성자, 공유 토큰, 세션 캐시는 공용 테이블로 보내지 않는다. 파티 생성 작업안은 party_generation_drafts, 레이드 그룹 속성은 raid_group_settings를 계속 사용한다.
+- 네 관리 화면은 로컬 정적 스크립트 `shared-settings.js`의 prefs.load 이후 설정을 읽는다. 허용 목록의 UI 설정, 메모, 숨김, 시기 등을 프로젝트 단위로 공유한다. 변경 중인 키별로 쓰기를 직렬화한다.
+- DB 접속 정보, API 토큰, 테스트 시각, 댓글 작성자, 세션 캐시는 공용 테이블로 보내지 않는다. 파티 생성 작업안은 party_generation_drafts, 레이드 그룹 속성은 raid_group_settings를 계속 사용한다.
 - `DB.html`은 관리 화면 초기화나 주차 정리를 실행하지 않는다. 별도 SELECT로 실제 저장된 데이터를 조회한다. 여러 페이지가 하나의 트랜잭션은 아니므로 동시 편집 중에는 새로 조회한다.

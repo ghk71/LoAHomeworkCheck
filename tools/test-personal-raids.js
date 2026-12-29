@@ -10,11 +10,11 @@ const {chromium}=require('playwright');
     await page.route('**/*',route=>{
       const path=new URL(route.request().url()).pathname;
       if(/^\/images\/(raid|classes)\/\w+\.png$/.test(path))return route.fulfill({path:'.'+path,contentType:'image/png'});
-      if(path==='/raid.html')return route.fulfill({contentType:'text/html',body:fs.readFileSync('raid.html','utf8').replace(/^init\(\);/m,'')});
-      return route.fulfill({contentType:'text/javascript',body:path.endsWith('supabase.min.js')?'window.supabase={createClient:()=>({})}':''});
+      if(path==='/raid.html')return route.fulfill({contentType:'text/html',body:fs.readFileSync('raid.html','utf8').replace(/^  init\(\);$/m,'  if(!location.search.includes("fixture"))init();')});
+      return route.fulfill({contentType:'text/javascript',body:path.endsWith('supabase.min.js')?'window.supabase={createClient:()=>window.mock}':''});
     });
     await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
-    await page.goto('http://localhost/raid.html');
+    await page.goto('http://localhost/raid.html?fixture');
     await page.evaluate(()=>{
       const week=getWeekKey(0);
       weekOffset=1;
@@ -90,10 +90,35 @@ const {chromium}=require('playwright');
     await page.evaluate(async()=>{localStorage.removeItem('la_test_now');await openPersonalRaids();});
     assert.equal(await task.getAttribute('aria-pressed'),'false');
     assert.equal(await page.locator('[data-task="1solo"]').getAttribute('aria-pressed'),'true');
-    await page.evaluate(()=>{isViewer=true;applyViewer();switchTab('personal');});
-    assert.equal(await page.locator('#tab-personal').isVisible(),false);
-    assert.equal(await page.locator('#view-personal').isVisible(),false);
+    await page.addInitScript(()=>{
+      localStorage.la_url='http://localhost';localStorage.la_key='test';
+      window.dbCalls=[];
+      window.mock={
+        rpc:async name=>{window.dbCalls.push(name);return {};},
+        from:table=>{
+          window.dbCalls.push(table);
+          return {select(){return this;},eq(){return this;},order(){return this;},
+            async range(){return {data:[],count:0};},insert(row){this.row=row;return this;},
+            async single(){return {data:{...this.row,id:'comment',created_at:new Date().toISOString()}};}
+          };
+        }
+      };
+    });
+    await page.goto('http://localhost/raid.html');
+    await page.locator('#view-schedule').waitFor({state:'visible'});
+    await page.evaluate(async()=>{
+      document.getElementById('notice-comment-content').value='이번 주 일정 확인';
+      await submitNoticeComment();
+    });
+    assert.equal(await page.locator('.notice-comment-content').textContent(),'이번 주 일정 확인');
+    assert.ok(await page.evaluate(()=>window.dbCalls.includes('cleanup_raid_week_rollover_atomic')));
+    for(const query of ['s=retired&u=example','viewer=retired']){
+      await page.goto('http://localhost/raid.html?'+query);
+      assert.match(await page.locator('body').innerText(),/사용이 종료된 링크/);
+      assert.equal(await page.evaluate(()=>!!sb),false);
+      assert.deepEqual(await page.evaluate(()=>window.dbCalls),[]);
+    }
     assert.deepEqual(errors,[]);
-    console.log('PASS: personal tabs, weekly completion, unplaced, temporary removal and reassignment, account filters, save/undo/error, test and viewer modes, mobile layout');
+    console.log('PASS: personal tabs, weekly completion, unplaced, temporary removal and reassignment, account filters, save/undo/error, test mode and retired links, mobile layout');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

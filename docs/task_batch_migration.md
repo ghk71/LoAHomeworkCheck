@@ -21,7 +21,7 @@
 5. `supabase/migrations/20261008_task_batch_workflow.sql`
 6. `supabase/migrations/20261021_task_uuid_search_path.sql`
 
-기존 DB 기준 안내이며, `schema.sql`까지 중복 실행할 필요는 없습니다. 적용 전 DB 백업을 권장합니다. 1번에는 고아 일회용 숙제 정리 및 기존 공유 링크 만료일 설정도 포함됩니다.
+기존 DB 기준 안내이며, `schema.sql`까지 중복 실행할 필요는 없습니다. 적용 전 DB 백업을 권장합니다. 1번에는 고아 일회용 숙제 정리도 포함됩니다.
 
 ### SQL 적용 후에도 404 / 42883이 발생하는 경우
 

@@ -86,7 +86,7 @@ async function seed(){
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>{
       const url=new URL(r.request().url());
-      if(url.origin==='http://localhost'&&url.pathname.endsWith('.html'))return r.fulfill({contentType:'text/html',body:read(url.pathname.slice(1)).replace(/^init\(\);$/m,'')});
+      if(url.origin==='http://localhost'&&url.pathname.endsWith('.html'))return r.fulfill({contentType:'text/html',body:read(url.pathname.slice(1)).replace(/^[ \t]*init\(\);$/m,'')});
       return r.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('supabase.min.js')?'window.supabase={createClient:()=>({})}':''});
     });
     await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));

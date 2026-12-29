@@ -246,29 +246,6 @@ create table if not exists party_generation_drafts(
   updated_at timestamptz default now()
 );
 
--- 짧은 공유 링크
-create table if not exists share_links(
-  token text primary key,
-  payload jsonb not null,
-  created_at timestamptz default now(),
-  expires_at timestamptz not null default (now() + interval '30 days'),
-  revoked_at timestamptz
-);
-
--- Discord Webhook 전송 메시지 삭제 예약
-create table if not exists discord_sent_messages(
-  id uuid default uuid_generate_v4() primary key,
-  kind text not null,
-  week_start_date text,
-  webhook_env text not null,
-  message_id text not null,
-  delete_after timestamptz not null,
-  deleted_at timestamptz,
-  delete_attempts int default 0,
-  last_error text,
-  content_preview text,
-  created_at timestamptz default now()
-);
 
 alter table accounts          disable row level security;
 alter table characters        disable row level security;
@@ -288,7 +265,6 @@ alter table raid_schedule_overrides disable row level security;
 alter table raid_notices      disable row level security;
 alter table raid_notice_comments disable row level security;
 alter table party_generation_drafts disable row level security;
-alter table discord_sent_messages disable row level security;
 
 -- ★ 기존 설치 업데이트용 (이미 있는 DB에서 실행 시)
 alter table accounts         add column if not exists sort_order int default 0;
@@ -476,32 +452,6 @@ create table if not exists party_generation_drafts(
   updated_at timestamptz default now()
 );
 alter table party_generation_drafts disable row level security;
-
--- Discord Webhook 전송 메시지 삭제 예약
-create table if not exists discord_sent_messages(
-  id uuid default uuid_generate_v4() primary key,
-  kind text not null,
-  week_start_date text,
-  webhook_env text not null,
-  message_id text not null,
-  delete_after timestamptz not null,
-  deleted_at timestamptz,
-  delete_attempts int default 0,
-  last_error text,
-  content_preview text,
-  created_at timestamptz default now()
-);
-alter table discord_sent_messages add column if not exists week_start_date text;
-alter table discord_sent_messages disable row level security;
-
--- 공유 링크 만료 및 철회
-alter table share_links add column if not exists expires_at timestamptz;
-alter table share_links add column if not exists revoked_at timestamptz;
-update share_links
-set expires_at = coalesce(expires_at, created_at + interval '30 days', now() + interval '30 days')
-where expires_at is null;
-alter table share_links alter column expires_at set default (now() + interval '30 days');
-alter table share_links alter column expires_at set not null;
 
 -- 숙제 일시중지/재활성화의 관련 행들을 한 트랜잭션으로 저장
 create or replace function apply_task_pause_atomic(
@@ -2270,10 +2220,6 @@ begin
     returning id
   ) select count(*) into v_deleted_schedules from deleted;
 
-  delete from share_links
-  where expires_at < now() - interval '30 days'
-     or (revoked_at is not null and revoked_at < now() - interval '30 days');
-
   return jsonb_build_object(
     'currentWeek', v_current_week,
     'restoredOverrides', v_restored,
@@ -2318,7 +2264,6 @@ create index if not exists idx_expedition_tasks_account_parent_sort on expeditio
 create index if not exists idx_expedition_tasks_clone_group on expedition_tasks(clone_group_id);
 create index if not exists idx_one_time_tasks_owner_sort on one_time_tasks(owner_type, owner_id, sort_order, created_at);
 create index if not exists idx_one_time_tasks_completed on one_time_tasks(is_completed, completed_at);
-create index if not exists idx_share_links_expires on share_links(expires_at) where revoked_at is null;
 create index if not exists idx_raid_tasks_character_sort on raid_tasks(character_id, sort_order, created_at);
 create index if not exists idx_raid_tasks_character_preset on raid_tasks(character_id, preset_id);
 create index if not exists idx_raid_tasks_temp_week on raid_tasks(temp_week_start_date) where temp_week_start_date is not null;
@@ -2333,8 +2278,6 @@ create index if not exists idx_raid_schedules_week on raid_schedules(week_start_
 create index if not exists idx_raid_schedule_overrides_week on raid_schedule_overrides(week_start_date);
 create index if not exists idx_raid_notice_comments_week_created on raid_notice_comments(week_start_date, created_at);
 create index if not exists idx_party_generation_drafts_updated on party_generation_drafts(updated_at desc);
-create index if not exists idx_discord_sent_messages_due on discord_sent_messages(kind, delete_after) where deleted_at is null;
-create index if not exists idx_discord_sent_messages_week on discord_sent_messages(kind, week_start_date, created_at);
 
 -- Multiple opening weekdays; legacy activate_day and existing progress stay untouched.
 begin;
@@ -2740,5 +2683,26 @@ $$;
 drop trigger if exists info_notes_before_update on public.info_notes;
 create trigger info_notes_before_update before update on public.info_notes
   for each row execute function public.info_notes_revision();
+notify pgrst,'reload schema';
+commit;
+
+-- Only the scheduled worker may replace the last automatic update report.
+begin;
+create table if not exists public.character_sync_status (
+  id boolean primary key default true check (id),
+  run_id uuid,
+  started_at timestamptz,
+  finished_at timestamptz,
+  running boolean not null default false,
+  report jsonb
+);
+insert into public.character_sync_status(id) values(true) on conflict do nothing;
+alter table public.character_sync_status enable row level security;
+revoke all on public.character_sync_status from public,anon,authenticated;
+grant select on public.character_sync_status to anon,authenticated;
+grant select,update on public.character_sync_status to service_role;
+drop policy if exists read_character_sync_status on public.character_sync_status;
+create policy read_character_sync_status on public.character_sync_status
+  for select to anon,authenticated using (true);
 notify pgrst,'reload schema';
 commit;

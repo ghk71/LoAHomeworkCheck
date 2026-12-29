@@ -102,29 +102,27 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       return results;
     });
     checks.forEach(([actual,expected])=>assert.equal(actual,expected));
-    const edgeActive=fs.readFileSync('supabase/functions/send-homework-discord/index.ts','utf8').match(/function isActive\(task: any\) \{[\s\S]*?\n\}/)[0].replace('task: any','task');
-    const parity=await page.evaluate(source=>{
-      const edge=new Function('getLastResetUTC','effectiveRestCurrent',source+';return isActive;')(getLastResetUTC,t=>t.rest_current||0),results=[];
+    const parity=await page.evaluate(()=>{
+      const results=[];
       for(const days of [[1,4,6,0],[2,5,0]])for(let n=0;n<7;n++){
         const at=new Date(Date.UTC(2026,10,1+n,1));localStorage.setItem('la_test_now',String(+at));
-        const t={reset_type:'daily',active_days:days};results.push(isActive(t)===days.includes(at.getUTCDay())&&edge(t)===isActive(t));
+        const t={reset_type:'daily',active_days:days};results.push(isActive(t)===days.includes(at.getUTCDay()));
       }
       localStorage.setItem('la_test_now',String(Date.parse('2026-11-07T10:00:00+09:00')));
       const t={reset_type:'daily',active_days:[4],created_at:'2026-11-04T06:00:00+09:00',rest_last_processed_at:'2026-11-04T06:00:00+09:00'};
       results.push(getResetBoundariesSince(t,getLastResetUTC('daily',3)).length===1);
       results.push(isActive({reset_type:'daily',activate_day:6})===true);
       return results;
-    },edgeActive);
-    assert.ok(parity.every(Boolean),'weekday/Discord/rest/legacy parity');
+    });
+    assert.ok(parity.every(Boolean),'weekday/rest/legacy parity');
     await page.evaluate(()=>{setMode('weekly');openCreateTask('account','a','weekly');});
     await page.locator('#task-name').fill('월드보스');
     await page.locator('#task-days-enabled').check();
     for(const day of [4,6])await page.locator('#task-days-wrap input[value="'+day+'"]').check();
     assert.equal(await page.locator('#task-activate-enabled').isVisible(),false);
     await page.locator('#task-submit-btn').click();await page.locator('#task-draft-save').click();
-    const weekly=await page.evaluate(async source=>{
+    const weekly=await page.evaluate(async()=>{
       const t=state.expTasks.a.find(r=>r.name==='월드보스');
-      const edge=new Function('getLastResetUTC',source+';return isActive;')(getLastResetUTC);
       const at=stamp=>localStorage.setItem('la_test_now',String(Date.parse('2026-11-'+stamp+':00+09:00')));
       at('05T06:00');state.showInactive=false;state.hideCompleted=true;render();
       const meta=document.getElementById('task-'+t.id).querySelector('.task-meta').innerText;
@@ -132,16 +130,16 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       const checks=[];
       for(const stamp of ['06T05:59','06T06:00','07T06:00','11T05:59','11T06:00','12T06:00']){
         at(stamp);await autoResetTasks([t],'expedition_tasks');
-        checks.push([isActive(t),edge(t),isDone(t),applyTaskFilters([t]).length]);
+        checks.push([isActive(t),isDone(t),applyTaskFilters([t]).length]);
       }
       at('06T06:00');state.showInactive=true;render();
       const disabled=document.getElementById('task-'+t.id).querySelector('.check').disabled;
       openEditTask(t.id,true,'a');
       return [meta,disabled,checks,t.activate_day,t.reset_type];
-    },edgeActive);
+    });
     assert.deepEqual(weekly,['목·토 개최 · 수 06시 초기화',true,[
-      [true,true,true,0],[false,false,true,0],[true,true,true,0],
-      [false,false,true,0],[false,false,false,0],[true,true,false,1]
+      [true,true,0],[false,true,0],[true,true,0],
+      [false,true,0],[false,false,0],[true,false,1]
     ],null,'weekly']);
     assert.deepEqual(await page.locator('#task-days-wrap input:checked').evaluateAll(els=>els.map(e=>+e.value)),[4,6]);
     await page.locator('#task-reset').selectOption('monthly');
@@ -155,8 +153,7 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
     await page.getByRole('button',{name:'날짜 추가',exact:true}).click();
     await page.locator('#task-date-input').fill('2026-11-05');
     await page.locator('#task-submit-btn').click();await page.locator('#task-draft-save').click();
-    const dates=await page.evaluate(source=>{
-      const edge=new Function('getLastResetUTC',source+';return isActive;')(getLastResetUTC);
+    const dates=await page.evaluate(()=>{
       const t=state.expTasks.a.find(t=>t.name==='핫타임');
       state.showInactive=true;state.hideCompleted=false;
       const boundaries=['05T05:59','05T06:00','06T05:59','06T06:00','07T06:00','08T06:00'].map(day=>{
@@ -165,7 +162,7 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
         const visible=!!document.getElementById('task-'+t.id);
         state.showInactive=true;render();
         const card=document.getElementById('task-'+t.id);
-        return [visible,edge(t),!!card,card?.querySelector('.check')?.disabled];
+        return [visible,!!card,card?.querySelector('.check')?.disabled];
       });
       const parent={id:'parent',name:'이벤트',reset_type:'daily'},sibling={id:'other',name:'일반',parent_id:'parent',reset_type:'daily',is_completed:true,last_completed_at:appNowIso()};
       state.expTasks.a.push(parent,sibling);t.parent_id=parent.id;render();
@@ -173,9 +170,9 @@ assert.ok(schema.replace(/\r/g,'').includes(migration.trim().replace(/\r/g,'')))
       delete t.parent_id;state.expTasks.a=state.expTasks.a.filter(x=>x!==parent&&x!==sibling);render();
       openEditTask(t.id,true,'a');
       return {boundaries,done,dates:t.active_dates};
-    },edgeActive);
+    });
     assert.deepEqual(dates.dates,['2026-11-05','2026-11-07']);assert.ok(dates.done);
-    assert.deepEqual(dates.boundaries,[false,true,true,false,true,false].map(v=>[v,v,true,!v]));
+    assert.deepEqual(dates.boundaries,[false,true,true,false,true,false].map(v=>[v,true,!v]));
     assert.equal(await page.locator('#task-date-list button').count(),2);
     await page.locator('#task-date-list button').first().click();
     await page.locator('#task-submit-btn').click();

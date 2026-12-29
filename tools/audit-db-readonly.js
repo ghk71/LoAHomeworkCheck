@@ -14,7 +14,7 @@ const tables={
   raid_presets:'id,name,difficulty',raid_parties:'id,name,preset_id,is_temporary,temp_week_start_date',
   raid_party_members:'id,party_id,character_id',raid_schedules:'id,party_id,is_fixed,week_start_date',
   raid_schedule_overrides:'id,schedule_id,week_start_date,temp_changes',
-  party_generation_drafts:'id,name,updated_at',discord_sent_messages:'id,kind,week_start_date,deleted_at,delete_after',
+  party_generation_drafts:'id,name,updated_at',
   task_batch_requests:'id,created_at'
 };
 async function query(table,select,offset=0,limit=400,order='id'){
@@ -44,7 +44,7 @@ async function main(){
     try{snapshot[table]=await readTable(table,select);counts[table]=snapshot[table].length;console.log(table+': '+counts[table]);}
     catch(error){errors.push(error.message);console.log(error.message);}
   }
-  for(const [table,select] of Object.entries({raid_group_settings:'name',raid_notices:'id',raid_notice_comments:'id',share_links:'created_at',task_lineage_backup_20261008:'task_id'})){
+  for(const [table,select] of Object.entries({raid_group_settings:'name',raid_notices:'id',raid_notice_comments:'id',task_lineage_backup_20261008:'task_id'})){
     try{counts[table]=(await query(table,select,0,1,null)).total;}catch(error){errors.push(error.message);}
   }
   if(!snapshot.accounts||!snapshot.characters||!snapshot.tasks||!snapshot.expedition_tasks)throw new Error('Core queries incomplete; cannot classify tasks');
@@ -121,7 +121,7 @@ async function main(){
   const summaries={};
   for(const issue of issues){const key=issue.category+'/'+issue.table;summaries[key]=(summaries[key]||0)+1;}
   const report={at:now.toISOString(),project:new URL(base).host,method:'GET only; exact-count paginated queries',counts,visibility,week,dayBoundary,summaries,issues,errors,
-    caveats:['공유 숨김 설정은 DB.html에서 별도 확인','일시중지/완료/비활성/섹션 숨김/다른 주차는 불필요 데이터로 단정하지 않음','여러 GET 요청이므로 동일 시점의 트랜잭션 스냅샷은 아님','백업/요청 기록/공유링크/전송 기록은 화면에 없더라도 내부에서 사용될 수 있음','DB 전체 스키마가 아닌 현재 schema.sql의 관련 테이블을 공개 키 접근 범위에서 점검']};
+    caveats:['공유 숨김 설정은 DB.html에서 별도 확인','일시중지/완료/비활성/섹션 숨김/다른 주차는 불필요 데이터로 단정하지 않음','여러 GET 요청이므로 동일 시점의 트랜잭션 스냅샷은 아님','백업/요청 기록은 화면에 없더라도 내부에서 사용될 수 있음','DB 전체 스키마가 아닌 현재 schema.sql의 관련 테이블을 공개 키 접근 범위에서 점검']};
   const output=fs.mkdtempSync(path.join(os.tmpdir(),'loa-db-audit-'));
   fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2),'utf8');
   fs.writeFileSync(path.join(output,'snapshot.json'),JSON.stringify(snapshot,null,2),'utf8');
