@@ -616,6 +616,18 @@ body.manage-active .mode-done{display:inline-flex}
 .modal-title{font-size:1.05rem;font-weight:1000}
 .modal-body{padding:16px 20px}
 .modal-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+#modal-settings .modal{display:flex;flex-direction:column;overflow:hidden}
+#modal-settings .modal-body{overflow-y:auto;overscroll-behavior:contain}
+#modal-settings .modal-head,#modal-settings .modal-foot{flex:none;flex-wrap:wrap}
+.wheel-options{display:grid;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.wheel-options header,.wheel-options label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.85rem;font-weight:800}
+.wheel-options header{color:#b7d8fb}
+.wheel-options output{color:var(--accent);font-variant-numeric:tabular-nums}
+.wheel-options input[type=range]{display:block;accent-color:var(--accent);width:100%;margin:4px 0 0;height:22px;cursor:pointer}
+.wheel-preview{height:104px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line-2);border-radius:6px;background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
+.wheel-preview div{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-bottom:1px solid var(--line);font-size:.8rem}
+.wheel-preview small{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wheel-preview span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #modal-rewards{padding:10px}
 #reward-toggle[hidden]{display:none}
 .reward-scroll{overflow:auto;max-height:max(180px,calc(90vh - 150px))}
@@ -1295,9 +1307,22 @@ body.manage-active .mode-done{display:inline-flex}
 
 <div class="overlay" id="modal-settings">
   <div class="modal" style="width:min(560px,100%)">
-    <div class="modal-head"><div><div class="modal-title">⚙️ 설정</div><div class="tiny">Supabase 연결 정보와 테스트 기준 날짜를 관리합니다.</div></div><button class="btn" onclick="closeModal('modal-settings')">닫기</button></div>
+    <div class="modal-head"><div class="modal-title">설정</div><button class="btn" onclick="closeModal('modal-settings')">닫기</button></div>
     <div class="modal-body">
       <div class="form-grid">
+        <section class="wheel-options full">
+          <header>숙제 스크롤<button class="mini-btn" type="button" onclick="setWheelControls(WHEEL_DEFAULTS)">기본값 복원</button></header>
+          <div>
+            <label for="wheel-speed">속도<output id="wheel-speed-value" for="wheel-speed"></output></label>
+            <input id="wheel-speed" type="range" min="25" max="200" step="5" oninput="updateWheelControls()">
+          </div>
+          <div>
+            <label for="wheel-smooth">부드러움<output id="wheel-smooth-value" for="wheel-smooth"></output></label>
+            <input id="wheel-smooth" type="range" min="0" max="100" step="5" oninput="updateWheelControls()">
+          </div>
+          <div class="tiny">스크롤 미리보기</div>
+          <div id="wheel-preview" class="wheel-preview" tabindex="0" aria-label="스크롤 미리보기"></div>
+        </section>
         <div class="field full"><label>Supabase URL</label><input id="set-url" class="input" type="url" placeholder="https://xxxx.supabase.co"></div>
         <div class="field full"><label>Anon Key</label><input id="set-key" class="input" type="password" placeholder="eyJ..."></div>
         <div class="field full" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px">
@@ -1311,7 +1336,7 @@ body.manage-active .mode-done{display:inline-flex}
         </div>
       </div>
     </div>
-    <div class="modal-foot"><button class="btn danger" style="margin-right:auto" onclick="clearConfig()">연결 해제</button><button class="btn" onclick="closeModal('modal-settings')">취소</button><button class="btn primary" onclick="saveSettings()">저장</button></div>
+    <div class="modal-foot"><button class="btn danger" style="margin-right:auto" onclick="clearConfig()">연결 해제</button><button class="btn" onclick="closeModal('modal-settings')">취소</button><button class="btn primary" id="settings-save" onclick="saveSettings()">저장</button></div>
   </div>
 </div>
 
@@ -1543,8 +1568,58 @@ function isTestMode(){return !!localStorage.getItem('la_test_now');}
 function appNowIso(){return appNow().toISOString();}
 function updateClock(){const k=new Date(appNow().getTime()+9*3600000),p=n=>String(n).padStart(2,'0'),isTest=!!localStorage.getItem('la_test_now');document.getElementById('clock').textContent=`KST ${p(k.getUTCHours())}:${p(k.getUTCMinutes())} (${DAYS[k.getUTCDay()]})`;const badge=document.getElementById('test-badge');if(badge)badge.classList.toggle('on',isTest);}
 function toLocalDateTimeValue(ms){const d=new Date(ms),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;}
-function openSettings(){const c=getConfig();document.getElementById('set-url').value=c?.url||'';document.getElementById('set-key').value=c?.key||'';const td=localStorage.getItem('la_test_now');document.getElementById('set-test-date').value=td?toLocalDateTimeValue(Number(td)):'';openModal('modal-settings');}
-function saveSettings(){const u=document.getElementById('set-url').value.trim(),k=document.getElementById('set-key').value.trim();if(!u||!k){toast('URL과 key를 입력하세요');return;}localStorage.setItem('la_url',u);localStorage.setItem('la_key',k);const tv=document.getElementById('set-test-date').value;if(tv){const ms=new Date(tv).getTime();if(Number.isFinite(ms))localStorage.setItem('la_test_now',String(ms));else localStorage.removeItem('la_test_now');}else{localStorage.removeItem('la_test_now');}closeModal('modal-settings');location.reload();}
+const WHEEL_KEY='la_homework_wheel';
+const WHEEL_DEFAULTS={speed:100,smooth:50};
+let wheelSettings=WHEEL_DEFAULTS;
+function setWheelControls(settings){
+  document.getElementById('wheel-speed').value=settings.speed;
+  document.getElementById('wheel-smooth').value=settings.smooth;
+  updateWheelControls();
+}
+function wheelControls(){
+  return {speed:document.getElementById('wheel-speed').valueAsNumber,smooth:document.getElementById('wheel-smooth').valueAsNumber};
+}
+function updateWheelControls(){
+  stopHomeworkWheel();
+  const {speed,smooth}=wheelControls();
+  document.getElementById('wheel-speed-value').value=Number((speed/100).toFixed(2))+'배';
+  document.getElementById('wheel-smooth-value').value=smooth?smooth+'%':'끄기';
+}
+function openSettings(){
+  const c=getConfig(),td=localStorage.getItem('la_test_now');
+  document.getElementById('set-url').value=c?.url||'';
+  document.getElementById('set-key').value=c?.key||'';
+  document.getElementById('set-test-date').value=td?toLocalDateTimeValue(Number(td)):'';
+  setWheelControls(wheelSettings);
+  const preview=document.getElementById('wheel-preview');
+  const sample=['가디언 토벌','혼돈의 균열','원정대 의뢰','주간 상점','가디언 프론티어','레이드 현황','길드 기부','필드 보스'];
+  preview.innerHTML=Array.from({length:24},(_,i)=>`<div><small>${String(i+1).padStart(2,'0')}</small><span>${esc(sample[i%sample.length])}</span></div>`).join('');
+  openModal('modal-settings');
+  preview.scrollTop=0;
+  document.querySelector('#modal-settings .modal-body').scrollTop=0;
+}
+async function saveSettings(){
+  const u=document.getElementById('set-url').value.trim(),k=document.getElementById('set-key').value.trim();
+  if(!u||!k){toast('URL과 key를 입력하세요');return;}
+  const c=getConfig(),tv=document.getElementById('set-test-date').value,td=localStorage.getItem('la_test_now');
+  const settings=wheelControls(),save=document.getElementById('settings-save');
+  if(save.disabled)return;
+  if(settings.speed!==wheelSettings.speed||settings.smooth!==wheelSettings.smooth){
+    save.disabled=true;
+    const saved=await prefs.setItem(WHEEL_KEY,JSON.stringify(settings));
+    save.disabled=false;
+    if(!saved)return;
+    wheelSettings=settings;
+  }
+  closeModal('modal-settings');
+  if(c?.url===u&&c.key===k&&tv===(td?toLocalDateTimeValue(Number(td)):'')){
+    toast('설정을 저장했습니다');return;
+  }
+  localStorage.setItem('la_url',u);localStorage.setItem('la_key',k);
+  if(tv)localStorage.setItem('la_test_now',String(new Date(tv).getTime()));
+  else localStorage.removeItem('la_test_now');
+  location.reload();
+}
 function fillTestDateNow(){document.getElementById('set-test-date').value=toLocalDateTimeValue(Date.now());}
 function clearTestDate(){document.getElementById('set-test-date').value='';localStorage.removeItem('la_test_now');updateClock();toast('테스트 모드를 껐습니다. 원래 상태로 다시 불러옵니다.');location.reload();}
 function clearConfig(){if(!confirm('Supabase 연결을 해제합니다. 데이터는 보존됩니다.\n계속할까요?'))return;localStorage.removeItem('la_url');localStorage.removeItem('la_key');location.reload();}
@@ -1555,6 +1630,10 @@ function ensureClock(){
 }
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){
+  if(id==='modal-settings'){
+    if(document.getElementById('settings-save').disabled)return;
+    stopHomeworkWheel();
+  }
   if(id==='modal-phases'&&document.getElementById('phase-save').disabled)return;
   if(id==='modal-growth'&&growthEdit?.saving)return;
   if(id==='modal-skill-settings'&&!closeSkillSettings())return;
@@ -1703,6 +1782,9 @@ async function init(){
   document.getElementById('app').classList.add('active');
   sb=createClient(cfg.url,cfg.key);
   await prefs.load(sb);
+  const wheel=prefs.json(WHEEL_KEY,null);
+  wheelSettings=wheel&&Number.isFinite(wheel.speed)&&wheel.speed>=25&&wheel.speed<=200&&
+    Number.isFinite(wheel.smooth)&&wheel.smooth>=0&&wheel.smooth<=100?wheel:WHEEL_DEFAULTS;
   characterSync.refresh();
   state.selectedAccount=prefs.getItem(LAST_ACCOUNT_KEY);
   const pair=prefs.json(PAIR_KEY,{});
@@ -2737,40 +2819,47 @@ function restPredictionText(t){
   return cycles===1?'다음 초기화 활성':`${cycles}회 충전 후 활성`;
 }
 let homeworkWheel=null;
+function stopHomeworkWheel(){
+  if(homeworkWheel)cancelAnimationFrame(homeworkWheel.frame);
+  homeworkWheel=null;
+}
 function scrollHomework(event){
   if(!event.cancelable||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
      !event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
-  const inner=event.target.closest('.card-body,.closing-scroll');
+  const inner=event.target.closest('.card-body,.closing-scroll,.wheel-preview');
   const panel=event.target.closest('.pair-column .grid');
-  if(!inner&&!panel)return;
-  const unit=event.deltaMode===1?parseFloat(getComputedStyle(inner||panel).lineHeight)||16:
-    event.deltaMode===2?(inner||panel).clientHeight:1;
+  if(!inner&&!panel&&!event.target.closest('#content > .grid'))return;
+  const {speed,smooth}=inner?.id==='wheel-preview'?wheelControls():wheelSettings;
+  const scale=speed/100;
+  const unit=event.deltaMode===1?parseFloat(getComputedStyle(inner||panel||event.currentTarget).lineHeight)||16:
+    event.deltaMode===2?(inner||panel)?.clientHeight||window.innerHeight:1;
   event.preventDefault();
   const delta=event.deltaY*unit;
   const direction=Math.sign(delta);
   // Keep fine trackpad movements precise, but soften large wheel notches.
-  const amount=direction*Math.min(80,Math.abs(delta),20+Math.abs(delta)*.4);
+  const amount=direction*Math.min(80,Math.abs(delta),20+Math.abs(delta)*.4)*scale;
   if(homeworkWheel&&(homeworkWheel.inner!==inner||homeworkWheel.panel!==panel||homeworkWheel.direction!==direction)){
-    cancelAnimationFrame(homeworkWheel.frame);
-    homeworkWheel=null;
+    stopHomeworkWheel();
   }
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(!smooth||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    stopHomeworkWheel();
     moveHomeworkScroll(inner,panel,amount);
     return;
   }
   if(!homeworkWheel){
-    homeworkWheel={inner,panel,direction,remaining:0,carry:0,last:performance.now(),frame:requestAnimationFrame(stepHomeworkWheel)};
+    const decay=6+smooth*.8;
+    homeworkWheel={inner,panel,direction,decay,maxRate:1.1*scale*(46/decay),remaining:0,carry:0,last:performance.now(),frame:requestAnimationFrame(stepHomeworkWheel)};
   }
-  homeworkWheel.remaining=direction*Math.min(130,Math.abs(homeworkWheel.remaining)+Math.abs(amount));
+  homeworkWheel.remaining=direction*Math.min(130*scale,Math.abs(homeworkWheel.remaining)+Math.abs(amount));
 }
 function stepHomeworkWheel(now){
   const motion=homeworkWheel;
   if(!motion)return;
-  if(!(motion.inner||motion.panel).isConnected){homeworkWheel=null;return;}
+  if((motion.inner||motion.panel)?.isConnected===false){homeworkWheel=null;return;}
   const dt=Math.min(32,Math.max(4,now-motion.last));
   motion.last=now;
   const left=Math.abs(motion.remaining);
-  const step=left<1?motion.remaining:motion.direction*Math.min(dt*1.1,left*(1-Math.exp(-dt/46)));
+  const step=left<1?motion.remaining:motion.direction*Math.min(dt*motion.maxRate,left*(1-Math.exp(-dt/motion.decay)));
   motion.remaining-=step;
   // Carry fractional pixels so rounding on each frame doesn't change the total.
   const pixels=Math.round(step+motion.carry);
@@ -2790,7 +2879,7 @@ function moveHomeworkScroll(inner,panel,remaining){
     remaining-=distance;
     if(!remaining)return;
   }
-  window.scrollBy({top:remaining,behavior:'instant'});
+  if(inner?.id!=='wheel-preview')window.scrollBy({top:remaining,behavior:'instant'});
 }
 function saveViewScroll(mode=state.mode){
   const cardScrolls={};
@@ -5974,6 +6063,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('dragend',endDrag);
 document.getElementById('content').addEventListener('wheel',scrollHomework,{passive:false});
+document.getElementById('wheel-preview').addEventListener('wheel',scrollHomework,{passive:false});
 
 init();
 </script>

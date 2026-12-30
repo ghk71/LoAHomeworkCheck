@@ -3,7 +3,7 @@ const prefs=(()=>{
   const keys=new Set([
     'la_hidden_accs','la_daily_hidden_chars','la_onetime_hidden_chars','la_expanded_account_tasks',
     'la_collapsed_guardian','la_redesign_collapsed_notes','la_redesign_collapsed_raid',
-    'la_redesign_hide_done','la_redesign_show_inactive','la_redesign_selected_account','la_homework_pair',
+    'la_redesign_hide_done','la_redesign_show_inactive','la_redesign_selected_account','la_homework_pair','la_homework_wheel',
     'la_global_memo','la_global_memo_open','la_lostark_update_excluded','la_task_audit_v1',
     'la_ov_collapsed','la_ov_incomplete_only','la_ov_temp_filter','la_ov_sel_chars',
     'la_pg_sel_chars','la_raid_group_order','la_raid_groups','la_raid_open_groups','la_raid_open_presets',

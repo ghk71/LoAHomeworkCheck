@@ -98,6 +98,42 @@ const {chromium}=require('playwright');
       await page.waitForFunction(()=>window.wheelDelta()[2]===60&&!homeworkWheel);
     }
     await page.evaluate(()=>{
+      localStorage.setItem('la_url','https://example.supabase.co');
+      localStorage.setItem('la_key','test');
+      window.scrollTo(0,0);
+      openSettings();
+    });
+    const slider=async(id,value)=>el('#wheel-'+id).evaluate((input,value)=>{
+      input.value=value;input.dispatchEvent(new Event('input'));
+    },value);
+    await slider('speed',50);
+    await slider('smooth',0);
+    assert.equal(await el('#wheel-speed-value').innerText(),'0.5배');
+    assert.equal(await el('#wheel-smooth-value').innerText(),'끄기');
+    await el('#wheel-preview').hover();
+    await page.mouse.wheel(0,100);
+    await page.waitForFunction(()=>document.getElementById('wheel-preview').scrollTop===30&&!homeworkWheel);
+    await el('#modal-settings .modal-foot').getByText('취소').click();
+    assert.deepEqual(await page.evaluate(()=>wheelSettings),{speed:100,smooth:50});
+    await page.evaluate(()=>openSettings());
+    await slider('speed',150);
+    await slider('smooth',0);
+    await el('#settings-save').click();
+    assert.deepEqual(await page.evaluate(()=>prefs.json(WHEEL_KEY)),{speed:150,smooth:0});
+    assert.equal(await el('.pair-column').count(),2);
+    assert.equal(await page.evaluate(()=>{
+      const card=document.querySelector('.pair-column .char-card .card-body');
+      card.scrollTop=0;
+      card.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:100}));
+      return card.scrollTop;
+    }),90);
+    await page.evaluate(()=>openSettings());
+    await el('.wheel-options button').click();
+    await capture('scroll-settings');
+    await el('#settings-save').click();
+    assert.deepEqual(await page.evaluate(()=>wheelSettings),{speed:100,smooth:50});
+    await page.evaluate(()=>{
+      localStorage.removeItem('la_url');localStorage.removeItem('la_key');
       document.body.style.paddingBottom='';
       window.scrollTo(0,0);
       document.querySelector('.pair-column .grid').scrollTop=0;
@@ -131,6 +167,10 @@ const {chromium}=require('playwright');
     await el('.pair-link').last().click();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await capture('mobile');
+    await page.evaluate(()=>openSettings());
+    await capture('scroll-mobile');
+    assert.ok(await el('#modal-settings .modal-body').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await page.keyboard.press('Escape');
     await page.evaluate(()=>toggleHideAccount(null,'a2'));
     assert.equal(await panels.count(),0);
     assert.equal(await el('#task-dc20').count(),0);
