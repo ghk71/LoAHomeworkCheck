@@ -26,6 +26,8 @@ async function checkSql(){
     await db.exec(cron);await db.exec(cron);
     assert.match(cron,/'0 \*\/3 \* \* \*'/);
     assert.equal((await db.query('select private.request_character_sync() id')).rows[0].id,123);
+    await db.exec("update vault.decrypted_secrets set decrypted_secret=E' \\t'||decrypted_secret||E'\\r\\n' where name='character_sync_secret'");
+    assert.equal((await db.query('select private.request_character_sync() id')).rows[0].id,123);
   }finally{await db.close();}
 }
 
@@ -63,7 +65,17 @@ async function worker(){
   const code=stripTypeScriptTypes(read('supabase/functions/auto-update-characters/index.ts').replace(/^import .*$/m,''));
   new Function('Deno','createClient','fetch',code)({env:{get:k=>env[k]},serve:f=>handle=f},()=>sb,mock);
   const invoke=(secret='secret')=>handle(new Request('http://localhost',{method:'POST',headers:{'x-character-sync-secret':secret}}));
-  assert.equal((await invoke('wrong')).status,401);
+  const checkAuth=async(response,statusCode,error)=>{
+    assert.equal(response.status,statusCode);
+    assert.deepEqual(await response.json(),{error});
+  };
+  await checkAuth(await invoke('wrong'),401,'SYNC_SECRET_MISMATCH');
+  await checkAuth(await handle(new Request('http://localhost',{method:'POST'})),401,'SYNC_HEADER_MISSING');
+  env.CHARACTER_SYNC_SECRET=' ';
+  await checkAuth(await invoke(),500,'SYNC_SECRET_NOT_CONFIGURED');
+  assert.deepEqual(status,{running:false});
+  assert.deepEqual(calls,[]);
+  env.CHARACTER_SYNC_SECRET=' secret\r\n';
   const first=invoke();
   assert.equal((await (await invoke()).json()).skipped,'already-running');
   const result=await (await first).json();

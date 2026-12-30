@@ -104,12 +104,18 @@ select private.request_character_sync() as request_id;
 다음 쿼리는 **별도로** 실행한다. 123을 위 결과로 바꾼다. 아직 응답 행이 없으면 잠시 후 재조회한다.
 
 ```sql
-select status_code,content,error_msg,timed_out from net._http_response where id=123;
+select id,status_code,headers->>'sb-error-code' as gateway_code,
+       headers->>'x-deno-execution-id' as execution_id,content,error_msg,timed_out
+from net._http_response where id=123;
 select started_at,finished_at,running,report from public.character_sync_status;
 select jobname,schedule,active from cron.job where jobname='auto-update-characters-3h';
 ```
 
-- 401: 해당 함수의 Verify JWT 설정 및 두 저장소의 전용 비밀값 일치 여부 확인.
+- 401 진단은 반드시 방금 받은 request_id로 한다. 구버전은 빈 401만 반환하므로 최신 index.ts로 재배포하고 위 cron.sql을 다시 실행한다. 이때 Verify JWT는 계속 OFF로 둔다.
+- 401 + SYNC_HEADER_MISSING: 요청에 전용 헤더가 없다. cron.sql의 private.request_character_sync()를 통해 실행했는지 확인한다.
+- 401 + SYNC_SECRET_MISMATCH: 헤더가 도착했지만 값이 다르다. 같은 프로젝트의 Vault character_sync_secret 값과 Edge Secret CHARACTER_SYNC_SECRET을 확인한다. 값은 공유하지 않는다.
+- 500 + SYNC_SECRET_NOT_CONFIGURED: 함수 환경에 CHARACTER_SYNC_SECRET이 없거나 공백이다.
+- 401 + UNAUTHORIZED_* 또는 Missing authorization header: [게이트웨이 JWT 검사](https://supabase.com/kb/troubleshooting/edge-function-401-error-response)를 확인한다. 빈 401이 계속되면 Vault project_url, 배포한 함수와 요청 번호를 대조한다.
 - 200: ok는 변경 없는 성공 포함, changed는 실제 갱신 수, failures는 실패 목록. 요청이 성공해도 개별 API 실패가 있을 수 있다. already-running은 중복 실행 방지다.
 - 500: 함수 응답과 Logs에서 테이블, Secrets 및 배포 상태 확인. running이 5분 넘게 남은 경우 다음 호출이 다시 잡을 수 있다.
 - API 제한 또는 실행 시간 초과로 미처리된 경우 다음 예약 때 남은 캐릭터부터 조회한다. 캐릭터 수가 매우 많으면 여러 주기에 걸칠 수 있다.

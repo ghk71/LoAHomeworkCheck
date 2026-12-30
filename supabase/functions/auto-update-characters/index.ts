@@ -111,8 +111,11 @@ async function synchronize(sb:Client, token:string, deadline:number, resumeId?:s
 
 Deno.serve(async req=>{
   if (req.method!=="POST") return new Response(null,{status:405});
-  const secret=Deno.env.get("CHARACTER_SYNC_SECRET");
-  if (!secret || req.headers.get("x-character-sync-secret")!==secret) return new Response(null,{status:401});
+  const secret=Deno.env.get("CHARACTER_SYNC_SECRET")?.trim();
+  const supplied=req.headers.get("x-character-sync-secret")?.trim();
+  if (!secret) return Response.json({error:"SYNC_SECRET_NOT_CONFIGURED"},{status:500});
+  if (!supplied) return Response.json({error:"SYNC_HEADER_MISSING"},{status:401});
+  if (supplied!==secret) return Response.json({error:"SYNC_SECRET_MISMATCH"},{status:401});
   const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return Response.json({error:"Supabase 설정 누락"},{status:500});
   const sb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});

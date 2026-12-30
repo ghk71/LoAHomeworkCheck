@@ -11,7 +11,7 @@ returns bigint language plpgsql security invoker set search_path='' as $$
 declare endpoint text; token text;
 begin
   select decrypted_secret into endpoint from vault.decrypted_secrets where name='project_url';
-  select decrypted_secret into token from vault.decrypted_secrets where name='character_sync_secret';
+  select btrim(decrypted_secret,E' \t\r\n') into token from vault.decrypted_secrets where name='character_sync_secret';
   if endpoint is null or endpoint !~ '^https://[a-z0-9]+\.supabase\.co/?$' then
     raise exception 'Vault project_url 확인 필요';
   end if;
@@ -27,7 +27,7 @@ revoke all on function private.request_character_sync() from public,anon,authent
 do $$
 begin
   if not exists (select 1 from vault.decrypted_secrets where name='project_url' and decrypted_secret ~ '^https://[a-z0-9]+\.supabase\.co/?$')
-     or not exists (select 1 from vault.decrypted_secrets where name='character_sync_secret' and length(decrypted_secret)>=32) then
+     or not exists (select 1 from vault.decrypted_secrets where name='character_sync_secret' and length(btrim(decrypted_secret,E' \t\r\n'))>=32) then
     raise exception 'Vault project_url / character_sync_secret 확인 필요';
   end if;
   perform 1 from public.character_sync_status;

@@ -77,6 +77,36 @@ a.mode-tab{text-decoration:none}
 .test-badge.on{display:inline-flex}
 .pill.hidden-account{opacity:.5;border-style:dashed}
 .account-chip{display:inline-flex;align-items:center;gap:7px}
+.pair-button{margin-left:auto;min-height:34px;font-size:.8rem}
+.pair-button[aria-pressed=true]{color:#b8f5fb;border-color:#327482;background:#153740}
+.pair-link{max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#57d9eb}
+.pair-link:nth-child(2){color:var(--gold)}
+.pair-board{--pair-offset:310px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.pair-column{--pair-color:#57d9eb;min-width:0;container-type:inline-size}
+.pair-column:nth-child(2){--pair-color:#f4c76b}
+.pair-heading{display:flex;align-items:center;gap:10px;padding:8px 10px;border-left:4px solid var(--pair-color);background:#202730;border-radius:6px;margin-bottom:10px}
+.pair-heading select{width:auto;max-width:52%;font-size:.95rem;font-weight:850;padding:5px 8px;color:var(--pair-color);cursor:pointer}
+.pair-heading .pair-summary{margin-left:auto;font-weight:800;font-size:.78rem;color:var(--muted);text-align:right}
+.pair-heading .pair-summary.done{color:var(--green)}
+.pair-column .grid{gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-content:start}
+.pair-column .account-title strong{color:var(--pair-color)}
+.pair-column .closing-table th:first-child{min-width:148px;width:156px}
+.pair-column .closing-table td,.pair-column .closing-table th{min-width:76px}
+.pair-column .closing-table .closing-title{gap:5px}
+.pair-column .closing-table .closing-title .task-icon{display:none}
+.pair-column .closing-table thead th{font-size:.94rem}
+@container (max-width:620px){
+  .pair-column .account-columns{grid-template-columns:minmax(0,1fr);gap:10px}
+  .pair-column .account-lane+.account-lane{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}
+  .pair-column .closing-table th:first-child{min-width:136px;width:144px}
+}
+@media(min-width:761px) and (min-height:620px){
+  .pair-column .grid{max-height:max(290px,calc(100dvh - var(--pair-offset)));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;padding:1px 6px 8px 1px}
+}
+@media(max-width:760px){
+  .pair-board{grid-template-columns:minmax(0,1fr);gap:24px}
+  .pair-button{margin-left:0}
+}
 .account-eye{height:22px;min-width:36px;padding:0 7px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.68rem;font-weight:820}
 .account-settings-list,.copy-list,.bulk-list{display:grid;gap:8px}
 .setting-row,.copy-row,.bulk-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:8px;padding:9px 10px}
@@ -851,6 +881,19 @@ body.manage-active .mode-done{display:inline-flex}
   .page-nav .pnav-item{padding:0 4px;font-size:12px;flex:none;white-space:nowrap}
   .page-nav a[href="DB.html"]{position:sticky;right:0;min-width:40px;justify-content:center;background:#191d24}
 }
+@media(min-width:761px){
+  .pair-mode .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+  .pair-mode .mode-tabs,.pair-mode .action-mode-picker,.pair-mode .tool-row{margin:0}
+  .pair-mode .account-tabs{justify-content:flex-end}
+  .pair-mode .pair-link{display:none}
+  .pair-mode .action-mode-picker{justify-content:flex-start;min-width:0}
+  .pair-mode .action-mode-picker label{padding:6px 9px;min-height:34px}
+  .pair-mode .global-memo-panel{grid-column:1/-1}
+}
+@media(min-width:761px) and (max-width:1280px){
+  .pair-mode .action-mode-picker,.pair-mode .tool-row{grid-column:1/-1}
+  .pair-mode .tool-row{justify-content:flex-end}
+}
 </style>
 </head>
 <body>
@@ -1419,11 +1462,13 @@ const {createClient}=supabase;
 let sb=null;
 const DAYS=['일','월','화','수','목','금','토'];
 const LAST_ACCOUNT_KEY='la_redesign_selected_account';
+const PAIR_KEY='la_homework_pair';
 const state={
   mode:'daily',
   actionMode:'normal',
   openMenu:null,
   selectedAccount:null,
+  pairIds:[],
   selectedChar:'all',
   accounts:[],
   chars:[],
@@ -1449,7 +1494,7 @@ const state={
   hideCompleted:false,
   showInactive:false,
   closingPreview:false,
-  closingFold:null,
+  closingFolds:new Map(),
   closingRows:[],
   closingCollapsed:new Set(),
   heldCardHeights:{},
@@ -1660,6 +1705,8 @@ async function init(){
   await prefs.load(sb);
   characterSync.refresh();
   state.selectedAccount=prefs.getItem(LAST_ACCOUNT_KEY);
+  const pair=prefs.json(PAIR_KEY,{});
+  state.pairIds=pair?.active&&Array.isArray(pair.ids)?pair.ids:[];
   state.hideCompleted=prefs.getItem('la_redesign_hide_done')==='1';
   state.showInactive=prefs.getItem('la_redesign_show_inactive')==='1';
   for(const [field,key] of Object.entries({
@@ -1697,6 +1744,7 @@ async function reloadAll(){
     if(catalogRes.error)console.warn('[guardian_catalog]',catalogRes.error);
     const available=visibleAccounts();
     if(!available.some(a=>a.id===state.selectedAccount))state.selectedAccount=available[0]?.id||null;
+    validatePair();
     if(state.selectedAccount)prefs.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
     else prefs.removeItem(LAST_ACCOUNT_KEY);
     await loadAccountData();
@@ -1792,8 +1840,48 @@ function targetCharLabel(c){
   const level=c.item_level?`Lv.${Number(c.item_level).toLocaleString()}`:'';
   return`<span class="target-main">${esc(c.name)}</span>${level?`<span class="target-level">${level}</span>`:''}${c.class_name?`<span class="target-class">${esc(c.class_name)}</span>`:''}`;
 }
-function selectedCharsForAccount(){
-  return state.chars.filter(c=>c.account_id===state.selectedAccount);
+function selectedCharsForAccount(accountId=state.selectedAccount){
+  return state.chars.filter(c=>c.account_id===accountId);
+}
+function validatePair(){
+  const ids=state.pairIds;
+  if(!ids.length)return;
+  if(ids.length!==2||ids[0]===ids[1]||!ids.every(id=>targetVisibleAccounts().some(a=>a.id===id))){
+    state.pairIds=[];
+    prefs.setItem(PAIR_KEY,JSON.stringify({active:false,ids:[]}));
+  }else if(!ids.includes(state.selectedAccount)){
+    state.selectedAccount=ids[0];
+  }
+}
+function homeworkAccounts(){
+  return state.pairIds.length===2?state.pairIds.map(id=>state.accounts.find(a=>a.id===id)):selectedAccounts();
+}
+function togglePair(){
+  if(state.pairIds.length){
+    prefs.setItem(PAIR_KEY,JSON.stringify({active:false,ids:state.pairIds}));
+    state.pairIds=[];
+    render();
+    return;
+  }
+  const accounts=targetVisibleAccounts();
+  if(accounts.length<2)return;
+  const first=accounts.find(a=>a.id===state.selectedAccount)||accounts[0];
+  const last=prefs.json(PAIR_KEY,{})?.ids;
+  const second=accounts.find(a=>a.id!==first.id&&Array.isArray(last)&&last.includes(a.id))||accounts.find(a=>a.id!==first.id);
+  setAccountPair([first.id,second.id]);
+}
+function replacePairAccount(side,id){
+  const ids=state.pairIds.slice();
+  if(ids[1-side]===id)ids.reverse();
+  else ids[side]=id;
+  setAccountPair(ids);
+}
+function setAccountPair(ids){
+  state.pairIds=ids;
+  validatePair();
+  if(!state.pairIds.length)return;
+  prefs.setItem(PAIR_KEY,JSON.stringify({active:true,ids}));
+  return selectAccount(ids[0]);
 }
 function charActiveRootsForMode(ch,mode=state.mode){
   const list=state.tasks[ch.id]||[];
@@ -1804,8 +1892,8 @@ function isCharCompleteForMode(ch,mode=state.mode){
   const roots=charActiveRootsForMode(ch,mode);
   return taskProgress(roots,mode==='weekly'?weeklyGuardian(ch):null).complete;
 }
-function visibleChars(){
-  const chars=selectedCharsForAccount();
+function visibleChars(accountId=state.selectedAccount){
+  const chars=selectedCharsForAccount(accountId);
   if(state.mode!=='daily'||state.showHiddenDailyChars)return chars;
   return chars.filter(ch=>!state.hiddenDailyChars.has(ch.id));
 }
@@ -1822,11 +1910,17 @@ function setMode(mode){
   render();
 }
 async function selectAccount(id){
+  if(state.pairIds.length&&!state.pairIds.includes(id)){
+    prefs.setItem(PAIR_KEY,JSON.stringify({active:false,ids:state.pairIds}));
+    state.pairIds=[];
+  }
   state.selectedAccount=id;state.selectedChar='all';
   if(id)prefs.setItem(LAST_ACCOUNT_KEY,id);
-  if(state.mode==='growth'){growthView.filter='';render();}
-  try{await loadRaidMetaForCurrent();if(state.mode!=='growth')render();}
+  if(state.mode==='growth')growthView.filter='';
+  if(state.mode!=='weekly')render();
+  try{await loadRaidMetaForCurrent();}
   catch(error){console.error(error);toast('레이드 정보 로딩 실패: '+(error.message||error));}
+  if(state.mode==='weekly')render();
 }
 function selectChar(id){state.selectedChar=id;render();}
 async function showPartyLinkPopup(presetId,taskId,charId){
@@ -2036,7 +2130,7 @@ async function openIntegrityCheck(){
   }
 }
 async function loadRaidMetaForCurrent(){
-  const chars=selectedCharsForAccount();
+  const chars=homeworkAccounts().flatMap(a=>selectedCharsForAccount(a.id));
   const charIds=chars.map(c=>c.id);
   chars.forEach(ch=>(state.raidTasks[ch.id]||[]).forEach(t=>{t.has_party_link=false;}));
   const ids=[...new Set(chars.flatMap(ch=>(state.raidTasks[ch.id]||[]).map(t=>t.preset_id).filter(Boolean)))];
@@ -2270,6 +2364,7 @@ async function toggleHideAccount(event,id){
   if(state.hiddenAccounts.has(id))state.hiddenAccounts.delete(id);else state.hiddenAccounts.add(id);
   prefs.setItem('la_hidden_accs',JSON.stringify([...state.hiddenAccounts]));
   if(!state.showHiddenAccounts&&state.selectedAccount===id)state.selectedAccount=visibleAccounts()[0]?.id||null;
+  validatePair();
   if(state.selectedAccount)prefs.setItem(LAST_ACCOUNT_KEY,state.selectedAccount);
   await loadRaidMetaForCurrent();
   render();
@@ -2289,7 +2384,7 @@ function toggleSectionCollapse(kind,charId){
   render();
 }
 function collapseAllSections(){
-  const chars=visibleChars().map(c=>c.id);
+  const chars=homeworkAccounts().flatMap(a=>visibleChars(a.id)).map(c=>c.id);
   const sets=state.mode==='weekly'?[[state.collapsedGuardian,'la_collapsed_guardian'],[state.collapsedRaid,'la_redesign_collapsed_raid']]:[[state.collapsedNotes,'la_redesign_collapsed_notes']];
   const expand=chars.every(id=>sets.every(([set])=>set.has(id)));
   for(const [set,key] of sets){
@@ -2644,7 +2739,7 @@ function restPredictionText(t){
 function saveViewScroll(mode=state.mode){
   const cardScrolls={};
   const closing={};
-  document.querySelectorAll('.closing-scroll,.closing-cards').forEach(el=>closing[el.dataset.scope]=[el.scrollLeft,el.scrollTop]);
+  document.querySelectorAll('.closing-scroll,.closing-cards,.pair-column .grid').forEach(el=>closing[el.dataset.scope]=[el.scrollLeft,el.scrollTop]);
   document.querySelectorAll('[data-scroll-key]').forEach(card=>{
     const body=card.querySelector('.card-body');
     if(body)cardScrolls[card.dataset.scrollKey]=body.scrollTop;
@@ -2656,7 +2751,7 @@ function restoreViewScroll(mode=state.mode){
   if(!saved)return;
   requestAnimationFrame(()=>{
     window.scrollTo({top:saved.windowY||0,left:0,behavior:'auto'});
-    document.querySelectorAll('.closing-scroll,.closing-cards').forEach(el=>{
+    document.querySelectorAll('.closing-scroll,.closing-cards,.pair-column .grid').forEach(el=>{
       const pos=saved.closing?.[el.dataset.scope];
       if(pos)el.scrollTo(...pos);
     });
@@ -2670,6 +2765,7 @@ function restoreViewScroll(mode=state.mode){
 function render(){
   indexCalendarChildren();
   document.getElementById('app').classList.toggle('growth-mode',state.mode==='growth');
+  document.getElementById('app').classList.toggle('pair-mode',state.mode!=='growth'&&state.pairIds.length===2);
   saveViewScroll(state.lastRenderedMode||state.mode);
   document.querySelectorAll('.mode-tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
   applyActionMode();
@@ -2695,13 +2791,16 @@ function renderAccountTabs(){
   const el=document.getElementById('account-tabs');
   el.classList.remove('hidden');
   const accounts=visibleAccounts();
-  const accountHtml=accounts.map((a,i)=>{
+  const paired=state.mode!=='growth'&&state.pairIds.length===2;
+  const accountHtml=paired?'':accounts.map(a=>{
     const complete=accountCompleteForMode(a.id,state.mode);
     return`<span class="account-chip"><button class="pill ${a.id===state.selectedAccount?'active':''} ${complete?'complete':''} ${isAccountHidden(a.id)?'hidden-account':''}" draggable="true" ondragstart="dragStart(event,'accounts','${a.id}','')" ondragover="allowDrop(event)" ondrop="dropOn(event,'accounts','${a.id}','')" onclick="selectAccount('${a.id}')">${esc(a.name)}${complete?'<span title="활성 숙제 완료"> ✓</span>':''}${a.parent_account_id?'<span class="sub-account-mark" title="부계정">↳</span>':''}</button></span>`;
   }).join('');
-  const hiddenCount=state.mode==='daily'?selectedCharsForAccount().filter(ch=>state.hiddenDailyChars.has(ch.id)).length:0;
+  const hiddenCount=state.mode==='daily'?homeworkAccounts().flatMap(a=>selectedCharsForAccount(a.id)).filter(ch=>state.hiddenDailyChars.has(ch.id)).length:0;
   const reveal=hiddenCount?`<button class="mini-btn" id="daily-reveal" aria-pressed="${state.showHiddenDailyChars}" onclick="state.showHiddenDailyChars=!state.showHiddenDailyChars;render()">${state.showHiddenDailyChars?'숨긴 캐릭터 감추기':`숨긴 캐릭터 ${hiddenCount}명 보기`}</button>`:'';
-  el.innerHTML=accountHtml+reveal;
+  const links=paired?homeworkAccounts().map((a,i)=>`<button type="button" class="pill pair-link" onclick="focusPairColumn(${i})">${esc(a.name)}${accountCompleteForMode(a.id)?' ✓':''}</button>`).join(''):accountHtml;
+  const toggle=state.mode!=='growth'&&targetVisibleAccounts().length>=2?`<button type="button" class="btn pair-button" aria-pressed="${paired}" onclick="togglePair()">${growthIcon(paired?'X':'Users')}${paired?'한 계정 보기':'두 계정 보기'}</button>`:'';
+  el.innerHTML=links+reveal+toggle;
 }
 function renderCharTabs(){
   const el=document.getElementById('character-tabs');
@@ -2711,23 +2810,50 @@ function renderCharTabs(){
 function selectedAccounts(){
   return visibleAccounts().filter(a=>a.id===state.selectedAccount);
 }
+function focusPairColumn(index){
+  const panel=document.querySelectorAll('.pair-column')[index];
+  if(!panel)return;
+  const top=document.querySelector('.topbar').getBoundingClientRect().bottom;
+  window.scrollBy(0,panel.getBoundingClientRect().top-top-10);
+  panel.querySelector('select').focus({preventScroll:true});
+}
+function sizePairBoard(){
+  const board=document.querySelector('.pair-board');
+  if(!board)return;
+  const offset=document.querySelector('.topbar').getBoundingClientRect().bottom+board.querySelector('.pair-heading').offsetHeight+40;
+  board.style.setProperty('--pair-offset',Math.ceil(offset)+'px');
+}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(sizePairBoard).observe(document.querySelector('.topbar'));
 function renderRecurringTasks(content){
   document.getElementById('mode-help').textContent='';
   const card=state.mode==='daily'?renderDailyCard:renderWeeklyCard;
-  const chars=visibleChars(),accounts=selectedAccounts();
-  const closing=renderClosingPanel(accounts);
-  const acc=accounts[0];
-  content.innerHTML=acc?`<div class="grid">${renderAccountCard(acc)}${closing}${chars.map(card).join('')}</div>`:'<div class="empty">표시할 계정이 없습니다</div>';
+  const accounts=homeworkAccounts();
+  state.closingRows=[];
+  if(!accounts.length){content.innerHTML='<div class="empty">표시할 계정이 없습니다</div>';return;}
+  const panels=accounts.map((acc,i)=>{
+    const chars=visibleChars(acc.id);
+    const grid=`<div class="grid" data-scope="숙제:${acc.id}">${renderAccountCard(acc)}${renderClosingPanel(acc)}${chars.map(card).join('')}</div>`;
+    if(accounts.length===1)return grid;
+    const options=targetVisibleAccounts().map(a=>`<option value="${a.id}" ${a.id===acc.id?'selected':''}>${esc(a.name)}${a.parent_account_id?' · 부계정':''}</option>`).join('');
+    const done=chars.filter(ch=>isCharCompleteForMode(ch)).length;
+    return `<section class="pair-column" aria-label="${esc(acc.name)} 숙제">
+      <div class="pair-heading">
+        <select class="select" aria-label="${i?'두 번째':'첫 번째'} 계정" onchange="replacePairAccount(${i},this.value)">${options}</select>
+        <span class="pair-summary ${accountCompleteForMode(acc.id)?'done':''}">캐릭터 ${done}/${chars.length} 완료</span>
+      </div>${grid}</section>`;
+  }).join('');
+  content.innerHTML=accounts.length===2?`<div class="pair-board">${panels}</div>`:panels;
+  if(accounts.length===2)sizePairBoard();
 }
 // The existing weekday setting is the source of truth, including Sunday (0).
 function isClosingTask(t){return isWeeklyMonthly(t)&&t.activate_day!=null;}
 function inClosingPanel(t){
   return state.mode==='weekly'&&state.actionMode==='normal'&&isClosingTask(t);
 }
-function closingTables(accounts){
+function closingTables(account){
   const tables=[];
   for(const isExp of [false,true]){
-    const owners=isExp?accounts:selectedCharsForAccount();
+    const owners=isExp?[account]:selectedCharsForAccount(account.id);
     const groups=new Map(),columns=[],rows=[];
     for(const owner of owners){
       const list=getTaskList(isExp,owner.id),tree=buildTaskTree(list);
@@ -2808,7 +2934,7 @@ function closingAccountHTML({columns,rows}){
       </div>${detail}</div>`;
   }).join('');
   return `<section class="closing-accounts"><h4>계정 숙제<span>${esc(columns[0].name)}</span></h4>
-    <div class="closing-cards" data-scope="계정:${state.selectedAccount}">${cards}</div></section>`;
+    <div class="closing-cards" data-scope="계정:${columns[0].id}">${cards}</div></section>`;
 }
 function toggleClosingRow(index){
   const id=state.closingRows[index].task.id;
@@ -2816,7 +2942,7 @@ function toggleClosingRow(index){
   else state.closingCollapsed.add(id);
   render();
 }
-function closingTableHTML({columns,rows,isExp}){
+function closingTableHTML({columns,rows,isExp},accountId){
   if(isExp)return closingAccountHTML({columns,rows});
   const headers=columns.map(owner=>{
     const complete=rows.every(row=>!row.cells.has(owner.id)||isDone(row.cells.get(owner.id).task));
@@ -2838,25 +2964,29 @@ function closingTableHTML({columns,rows,isExp}){
     return `<tr class="${child?'closing-child':''}">${head}${cells}</tr>`+
       (expanded?closingChildRows(row).map(sub=>line(sub,true)).join(''):'');
   }
-  return `<div class="closing-scroll" data-scope="캐릭터"><table class="closing-table" aria-label="캐릭터 마감 점검">
+  return `<div class="closing-scroll" data-scope="캐릭터:${accountId}"><table class="closing-table" aria-label="캐릭터 마감 점검">
     <thead><tr><th scope="col">캐릭터 숙제</th>${headers}</tr></thead>${rows.map(row=>`<tbody>${line(row)}</tbody>`).join('')}</table></div>`;
 }
-function renderClosingPanel(accounts){
-  state.closingRows=[];
+function toggleClosingPanel(accountId){
+  const fold=state.closingFolds.get(accountId);
+  fold.open=!fold.open;
+  render();
+}
+function renderClosingPanel(account){
   if(state.mode!=='weekly'||state.actionMode!=='normal')return '';
-  const tables=closingTables(accounts);
+  const tables=closingTables(account);
   if(!tables.length)return '';
-  const entries=state.closingRows.flatMap(row=>[...row.cells.values()]);
+  const entries=tables.flatMap(table=>table.rows.flatMap(row=>[...row.cells.values()]));
   const done=entries.filter(c=>isDone(c.task)).length,complete=done===entries.length;
-  const key=[state.selectedAccount,gameDate(),state.closingPreview,complete].join(':');
-  if(state.closingFold?.key!==key)state.closingFold={key,open:!complete};
-  const open=state.closingFold.open;
+  const key=[gameDate(),state.closingPreview,complete].join(':');
+  if(state.closingFolds.get(account.id)?.key!==key)state.closingFolds.set(account.id,{key,open:!complete});
+  const open=state.closingFolds.get(account.id).open;
   const width=Math.min(1440,Math.max(520,...tables.map(table=>table.isExp?table.rows.length*218+20:table.columns.length*88+214)));
   return `<section class="closing-panel" style="width:${width}px">
-    <button class="closing-head" aria-expanded="${open}" onclick="state.closingFold.open=!state.closingFold.open;render()">
+    <button class="closing-head" aria-expanded="${open}" onclick="toggleClosingPanel('${account.id}')">
       마감 점검${state.closingPreview?'<span class="tiny">미리보기</span>':''}<span class="tag ${complete?'green':''}">${done}/${entries.length} 완료</span>
     </button>
-    ${open?tables.map(closingTableHTML).join(''):''}
+    ${open?tables.map(table=>closingTableHTML(table,account.id)).join(''):''}
   </section>`;
 }
 function closingLeafUpdate(t,done){
@@ -2949,6 +3079,11 @@ function renderOneTime(owner){
     <div class="one-time-grid">${character}${renderOneTimeOwnerBlock('account',account.id,account.name,'계정 일회용 숙제')}</div></section>`;
 }
 function jumpGrowth(id){
+  const owner=state.chars.find(ch=>ch.id===id)?.account_id;
+  if(owner&&state.pairIds.includes(owner)){
+    state.selectedAccount=owner;
+    prefs.setItem(LAST_ACCOUNT_KEY,owner);
+  }
   growthView.owners.set(state.selectedAccount,'character:'+id);
   growthView.filter='';
   setMode('growth');
@@ -2961,7 +3096,10 @@ function jumpHomework(mode,id){
     const card=document.querySelector(scrollKeySelector(mode+':'+id));
     if(!card)return;
     const top=document.querySelector('.topbar').getBoundingClientRect().bottom;
-    window.scrollBy(0,card.getBoundingClientRect().top-top-12);
+    const grid=card.closest('.pair-column .grid');
+    if(grid&&grid.scrollHeight>grid.clientHeight){
+      grid.scrollTop+=card.getBoundingClientRect().top-grid.getBoundingClientRect().top;
+    }else window.scrollBy(0,card.getBoundingClientRect().top-top-12);
     card.animate([{outline:'2px solid #22d3ee'},{outline:'2px solid transparent'}],{duration:1700});
   });
 }
@@ -3551,7 +3689,7 @@ function renderDailyCard(ch){
   const hidden=state.hiddenDailyChars.has(ch.id);
   const activeRoots=activeTaskRoots(allTasks,isDaily);
   const progress=taskProgress(activeRoots);
-  const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
+  const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${ch.account_id}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${ch.account_id}')"`;
   return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''} ${hidden?'hidden-owner':''}" data-scroll-key="daily:${ch.id}"${heldCardStyle(`daily:${ch.id}`)}${dragAttrs}>
     ${charHeader(ch,progress)}
     <div class="card-body">
@@ -3925,7 +4063,7 @@ function renderWeeklyCard(ch){
   const raids=state.actionMode==='edit'?(state.raidTasks[ch.id]||[]):applyDoneFilter(state.raidTasks[ch.id]||[]);
   const raidCollapsed=state.collapsedRaid.has(ch.id);
   const showRaid=ch.show_raid_tasks!==false;
-  const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${state.selectedAccount}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${state.selectedAccount}')"`;
+  const dragAttrs=` draggable="true" ondragstart="dragStart(event,'characters','${ch.id}','${ch.account_id}')" ondragover="allowDrop(event)" ondrop="dropOn(event,'characters','${ch.id}','${ch.account_id}')"`;
   return`<section class="char-card ${progress.hot?'hot':''} ${progress.complete?'done':''}" data-scroll-key="weekly:${ch.id}"${heldCardStyle(`weekly:${ch.id}`)}${dragAttrs}>
     ${charHeader(ch,progress)}
     <div class="card-body">
@@ -4895,8 +5033,8 @@ async function dropOn(event,type,targetId,ownerId='',groupKey=''){
     table='accounts';list=state.accounts.slice();
     commit=ordered=>{state.accounts=ordered;};
   }else if(type==='characters'){
-    table='characters';list=selectedCharsForAccount().slice();
-    commit=ordered=>{state.chars=state.chars.filter(c=>c.account_id!==state.selectedAccount).concat(ordered).sort((a,b)=>(a.account_id||'').localeCompare(b.account_id||'')||(a.sort_order||0)-(b.sort_order||0));};
+    table='characters';list=selectedCharsForAccount(ownerId);
+    commit=ordered=>{let i=0;state.chars=state.chars.map(c=>c.account_id===ownerId?ordered[i++]:c);};
   }else if(type==='tasks'){
     const all=getTaskList(false,ownerId);
     list=all.filter(x=>String(x.parent_id||'')===String(groupKey||'')).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
