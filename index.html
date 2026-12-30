@@ -2736,6 +2736,28 @@ function restPredictionText(t){
   const cycles=Math.max(1,Math.ceil((r.threshold-r.cur)/Math.max(1,r.charge)));
   return cycles===1?'다음 초기화 활성':`${cycles}회 충전 후 활성`;
 }
+// A single wheel tick can cross both the card and account boundaries.
+function scrollHomework(event){
+  if(!event.cancelable||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
+     !event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  const inner=event.target.closest('.card-body,.closing-scroll');
+  const panel=event.target.closest('.pair-column .grid');
+  if(!inner&&!panel)return;
+  const unit=event.deltaMode===1?parseFloat(getComputedStyle(inner||panel).lineHeight)||16:
+    event.deltaMode===2?(inner||panel).clientHeight:1;
+  let remaining=event.deltaY*unit;
+  event.preventDefault();
+  for(const box of [inner,panel]){
+    if(!box)continue;
+    const available=remaining>0?box.scrollHeight-box.clientHeight-box.scrollTop:box.scrollTop;
+    if(available<=0)continue;
+    const distance=Math.sign(remaining)*Math.min(Math.abs(remaining),available);
+    box.scrollBy({top:distance,behavior:'instant'});
+    remaining-=distance;
+    if(!remaining)return;
+  }
+  window.scrollBy({top:remaining,behavior:'instant'});
+}
 function saveViewScroll(mode=state.mode){
   const cardScrolls={};
   const closing={};
@@ -5917,6 +5939,7 @@ document.addEventListener('keydown',e=>{
   primary.click();
 });
 document.addEventListener('dragend',endDrag);
+document.getElementById('content').addEventListener('wheel',scrollHomework,{passive:false});
 
 init();
 </script>

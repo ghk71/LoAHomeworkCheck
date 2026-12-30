@@ -65,6 +65,37 @@ const {chromium}=require('playwright');
     assert.equal(await left.locator('.closing-head').getAttribute('aria-expanded'),'true');
     await right.locator('.closing-head').click();
     await capture('weekly');
+    // Leave less than a single wheel tick in each scroll container.
+    await page.evaluate(()=>{
+      document.body.style.paddingBottom='500px';
+      document.querySelectorAll('.pair-column:first-child .char-card .card-main').forEach(e=>e.style.minHeight='1100px');
+    });
+    for(const direction of [-1,1]){
+      const pos=await page.evaluate(dir=>{
+        const grid=document.querySelector('.pair-column .grid');
+        const cards=grid.querySelectorAll('.char-card .card-body');
+        const card=dir>0?cards[cards.length-1]:cards[0];
+        window.scrollTo(0,dir>0?0:120);
+        grid.scrollTop=dir>0?grid.scrollHeight-grid.clientHeight-15:15;
+        card.scrollTop=dir>0?card.scrollHeight-card.clientHeight-5:5;
+        const b=card.getBoundingClientRect(),g=grid.getBoundingClientRect();
+        const before=[card.scrollTop,grid.scrollTop,scrollY];
+        window.wheelDelta=()=>[card.scrollTop,grid.scrollTop,scrollY].map((v,i)=>(v-before[i])*dir);
+        return {x:b.left+60,y:(Math.max(b.top,g.top)+Math.min(b.bottom,g.bottom))/2};
+      },direction);
+      await page.mouse.move(pos.x,pos.y);
+      await page.mouse.wheel(0,direction*100);
+      await page.waitForFunction(()=>window.wheelDelta()[2]>0);
+      assert.deepEqual(await page.evaluate(()=>window.wheelDelta()),[5,15,80]);
+      await page.mouse.wheel(0,direction*20);
+      await page.waitForFunction(()=>window.wheelDelta()[2]===100);
+    }
+    await page.evaluate(()=>{
+      document.body.style.paddingBottom='';
+      window.scrollTo(0,0);
+      document.querySelector('.pair-column .grid').scrollTop=0;
+      render();
+    });
     await right.getByLabel('레이드 체크').first().click();
     assert.equal(await left.getByLabel('레이드 체크').first().getAttribute('aria-pressed'),'false');
     await right.locator('.growth-link').first().click();
