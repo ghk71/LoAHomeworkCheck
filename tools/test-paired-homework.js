@@ -90,6 +90,7 @@ const {chromium}=require('playwright');
         return {x:b.left+60,y:(Math.max(b.top,g.top)+Math.min(b.bottom,g.bottom))/2};
       },direction);
       await page.mouse.move(pos.x,pos.y);
+      if(direction>0)await page.waitForTimeout(340);
       await page.mouse.wheel(0,direction*100);
       await page.waitForFunction(()=>window.wheelDelta()[2]===40&&!homeworkWheel);
       assert.deepEqual(await page.evaluate(()=>window.wheelDelta()),[5,15,40]);
@@ -108,18 +109,21 @@ const {chromium}=require('playwright');
     },value);
     await slider('speed',50);
     await slider('smooth',0);
+    await slider('dwell',500);
+    assert.equal(await el('#wheel-dwell-value').innerText(),'0.5초');
     assert.equal(await el('#wheel-speed-value').innerText(),'0.5배');
     assert.equal(await el('#wheel-smooth-value').innerText(),'끄기');
     await el('#wheel-preview').hover();
     await page.mouse.wheel(0,100);
     await page.waitForFunction(()=>document.getElementById('wheel-preview').scrollTop===30&&!homeworkWheel);
     await el('#modal-settings .modal-foot').getByText('취소').click();
-    assert.deepEqual(await page.evaluate(()=>wheelSettings),{speed:100,smooth:50});
+    assert.deepEqual(await page.evaluate(()=>wheelSettings),{speed:100,smooth:50,dwell:300});
     await page.evaluate(()=>openSettings());
     await slider('speed',150);
     await slider('smooth',0);
+    await slider('dwell',0);
     await el('#settings-save').click();
-    assert.deepEqual(await page.evaluate(()=>prefs.json(WHEEL_KEY)),{speed:150,smooth:0});
+    assert.deepEqual(await page.evaluate(()=>prefs.json(WHEEL_KEY)),{speed:150,smooth:0,dwell:0});
     assert.equal(await el('.pair-column').count(),2);
     assert.equal(await page.evaluate(()=>{
       const card=document.querySelector('.pair-column .char-card .card-body');
@@ -128,10 +132,40 @@ const {chromium}=require('playwright');
       return card.scrollTop;
     }),90);
     await page.evaluate(()=>openSettings());
+    await slider('dwell',300);
+    await el('#settings-save').click();
+    assert.equal(await page.evaluate(()=>prefs.json(WHEEL_KEY).dwell),300);
+    const positions=await page.evaluate(()=>{
+      const grid=document.querySelector('.pair-column .grid');
+      const [first,next]=grid.querySelectorAll('.char-card .card-body');
+      grid.scrollTop=200;first.scrollTop=next.scrollTop=0;
+      const sample=[];
+      let now=1000;
+      const clock=performance.now;
+      performance.now=()=>now;
+      function tick(card,delta,ms){
+        now+=ms;
+        card.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:delta}));
+        sample.push([grid.scrollTop,first.scrollTop,next.scrollTop]);
+      }
+      try{
+        first.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));
+        tick(first,100,20);
+        next.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));
+        tick(next,100,160);
+        tick(next,100,170);
+        tick(next,100,350);
+        tick(next,-100,10);
+        tick(next,100,10);
+      }finally{performance.now=clock;}
+      return sample;
+    });
+    assert.deepEqual(positions,[[290,0,0],[380,0,0],[470,0,0],[470,0,90],[470,0,0],[470,0,90]]);
+    await page.evaluate(()=>openSettings());
     await el('.wheel-options button').click();
     await capture('scroll-settings');
     await el('#settings-save').click();
-    assert.deepEqual(await page.evaluate(()=>wheelSettings),{speed:100,smooth:50});
+    assert.deepEqual(await page.evaluate(()=>wheelSettings),{speed:100,smooth:50,dwell:300});
     await page.evaluate(()=>{
       localStorage.removeItem('la_url');localStorage.removeItem('la_key');
       document.body.style.paddingBottom='';

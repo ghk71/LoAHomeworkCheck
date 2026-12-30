@@ -1320,6 +1320,10 @@ body.manage-active .mode-done{display:inline-flex}
             <label for="wheel-smooth">부드러움<output id="wheel-smooth-value" for="wheel-smooth"></output></label>
             <input id="wheel-smooth" type="range" min="0" max="100" step="5" oninput="updateWheelControls()">
           </div>
+          <div>
+            <label for="wheel-dwell">카드 위 체류 시간 · 내릴 때<output id="wheel-dwell-value" for="wheel-dwell"></output></label>
+            <input id="wheel-dwell" type="range" min="0" max="1000" step="50" oninput="updateWheelControls()">
+          </div>
           <div class="tiny">스크롤 미리보기</div>
           <div id="wheel-preview" class="wheel-preview" tabindex="0" aria-label="스크롤 미리보기"></div>
         </section>
@@ -1569,21 +1573,26 @@ function appNowIso(){return appNow().toISOString();}
 function updateClock(){const k=new Date(appNow().getTime()+9*3600000),p=n=>String(n).padStart(2,'0'),isTest=!!localStorage.getItem('la_test_now');document.getElementById('clock').textContent=`KST ${p(k.getUTCHours())}:${p(k.getUTCMinutes())} (${DAYS[k.getUTCDay()]})`;const badge=document.getElementById('test-badge');if(badge)badge.classList.toggle('on',isTest);}
 function toLocalDateTimeValue(ms){const d=new Date(ms),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;}
 const WHEEL_KEY='la_homework_wheel';
-const WHEEL_DEFAULTS={speed:100,smooth:50};
+const WHEEL_DEFAULTS={speed:100,smooth:50,dwell:300};
 let wheelSettings=WHEEL_DEFAULTS;
 function setWheelControls(settings){
   document.getElementById('wheel-speed').value=settings.speed;
   document.getElementById('wheel-smooth').value=settings.smooth;
+  document.getElementById('wheel-dwell').value=settings.dwell??WHEEL_DEFAULTS.dwell;
   updateWheelControls();
 }
 function wheelControls(){
-  return {speed:document.getElementById('wheel-speed').valueAsNumber,smooth:document.getElementById('wheel-smooth').valueAsNumber};
+  return {speed:document.getElementById('wheel-speed').valueAsNumber,smooth:document.getElementById('wheel-smooth').valueAsNumber,
+    dwell:document.getElementById('wheel-dwell').valueAsNumber};
 }
 function updateWheelControls(){
   stopHomeworkWheel();
-  const {speed,smooth}=wheelControls();
+  const {speed,smooth,dwell}=wheelControls();
   document.getElementById('wheel-speed-value').value=Number((speed/100).toFixed(2))+'배';
   document.getElementById('wheel-smooth-value').value=smooth?smooth+'%':'끄기';
+  const dwellLabel=dwell?(dwell/1000)+'초':'끄기';
+  document.getElementById('wheel-dwell-value').value=dwellLabel;
+  document.getElementById('wheel-dwell').setAttribute('aria-valuetext',dwellLabel);
 }
 function openSettings(){
   const c=getConfig(),td=localStorage.getItem('la_test_now');
@@ -1604,7 +1613,7 @@ async function saveSettings(){
   const c=getConfig(),tv=document.getElementById('set-test-date').value,td=localStorage.getItem('la_test_now');
   const settings=wheelControls(),save=document.getElementById('settings-save');
   if(save.disabled)return;
-  if(settings.speed!==wheelSettings.speed||settings.smooth!==wheelSettings.smooth){
+  if(settings.speed!==wheelSettings.speed||settings.smooth!==wheelSettings.smooth||settings.dwell!==wheelSettings.dwell){
     save.disabled=true;
     try{
       if(!await prefs.setItem(WHEEL_KEY,JSON.stringify(settings)))return;
@@ -1790,7 +1799,8 @@ async function init(){
   await prefs.load(sb);
   const wheel=prefs.json(WHEEL_KEY,null);
   wheelSettings=wheel&&Number.isFinite(wheel.speed)&&wheel.speed>=25&&wheel.speed<=200&&
-    Number.isFinite(wheel.smooth)&&wheel.smooth>=0&&wheel.smooth<=100?wheel:WHEEL_DEFAULTS;
+    Number.isFinite(wheel.smooth)&&wheel.smooth>=0&&wheel.smooth<=100?
+    {speed:wheel.speed,smooth:wheel.smooth,dwell:Number.isFinite(wheel.dwell)&&wheel.dwell>=0&&wheel.dwell<=1000?wheel.dwell:WHEEL_DEFAULTS.dwell}:WHEEL_DEFAULTS;
   characterSync.refresh();
   state.selectedAccount=prefs.getItem(LAST_ACCOUNT_KEY);
   const pair=prefs.json(PAIR_KEY,{});
@@ -2825,6 +2835,29 @@ function restPredictionText(t){
   return cycles===1?'다음 초기화 활성':`${cycles}회 충전 후 활성`;
 }
 let homeworkWheel=null;
+let hoveredCard=null,cardEnteredAt=0,downGesture=null;
+const WHEEL_PAUSE_MS=240;
+function trackHomeworkHover(event){
+  const card=event.target.closest('.card-body,.closing-scroll');
+  if(card===hoveredCard)return;
+  hoveredCard=card;
+  cardEnteredAt=performance.now();
+}
+function downwardTarget(inner,panel){
+  const now=performance.now();
+  // A card passing under the pointer must not capture an ongoing panel scroll.
+  if(downGesture?.panel===panel&&now-downGesture.at<WHEEL_PAUSE_MS){
+    downGesture.at=now;
+    if(downGesture.inner!==inner)downGesture.inner=null;
+    return downGesture.inner;
+  }
+  const settled=inner&&hoveredCard===inner&&now-cardEnteredAt>=wheelSettings.dwell;
+  const canDescend=box=>box&&box.scrollHeight-box.clientHeight-box.scrollTop>0.5;
+  // At the end of the page the card may be the only place left to scroll.
+  const useCard=settled||(!canDescend(panel)&&!canDescend(document.scrollingElement));
+  downGesture={panel,inner:useCard?inner:null,at:now};
+  return downGesture.inner;
+}
 function stopHomeworkWheel(){
   if(homeworkWheel)cancelAnimationFrame(homeworkWheel.frame);
   homeworkWheel=null;
@@ -2832,7 +2865,7 @@ function stopHomeworkWheel(){
 function scrollHomework(event){
   if(!event.cancelable||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
      !event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
-  const inner=event.target.closest('.card-body,.closing-scroll,.wheel-preview');
+  let inner=event.target.closest('.card-body,.closing-scroll,.wheel-preview');
   const panel=event.target.closest('.pair-column .grid');
   if(!inner&&!panel&&!event.target.closest('#content > .grid'))return;
   const {speed,smooth}=inner?.id==='wheel-preview'?wheelControls():wheelSettings;
@@ -2842,6 +2875,9 @@ function scrollHomework(event){
   event.preventDefault();
   const delta=event.deltaY*unit;
   const direction=Math.sign(delta);
+  if(direction>0&&wheelSettings.dwell&&inner?.id!=='wheel-preview'){
+    inner=downwardTarget(inner,panel);
+  }else downGesture=null;
   // Keep fine trackpad movements precise, but soften large wheel notches.
   const amount=direction*Math.min(80,Math.abs(delta),20+Math.abs(delta)*.4)*scale;
   if(homeworkWheel&&(homeworkWheel.inner!==inner||homeworkWheel.panel!==panel||homeworkWheel.direction!==direction)){
@@ -6068,7 +6104,10 @@ document.addEventListener('keydown',e=>{
   primary.click();
 });
 document.addEventListener('dragend',endDrag);
-document.getElementById('content').addEventListener('wheel',scrollHomework,{passive:false});
+const homeworkContent=document.getElementById('content');
+homeworkContent.addEventListener('pointerover',trackHomeworkHover);
+homeworkContent.addEventListener('pointerleave',()=>{hoveredCard=null;downGesture=null;});
+homeworkContent.addEventListener('wheel',scrollHomework,{passive:false});
 document.getElementById('wheel-preview').addEventListener('wheel',scrollHomework,{passive:false});
 
 init();

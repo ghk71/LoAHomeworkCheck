@@ -72,7 +72,7 @@ const {PGlite}=require('@electric-sql/pglite');
     assert.ok(await a.locator('#modal-settings').isVisible());
     await a.locator('#settings-save').click();
     await a.locator('#modal-settings').waitFor({state:'hidden'});
-    assert.deepEqual(await b.evaluate(async()=>{await prefs.load(client);return prefs.json(WHEEL_KEY);}),{speed:75,smooth:80});
+    assert.deepEqual(await b.evaluate(async()=>{await prefs.load(client);return prefs.json(WHEEL_KEY);}),{speed:75,smooth:80,dwell:300});
     const before=writes.length;
     const done=await b.evaluate(async()=>{
       localStorage.la_test_now=String(Date.now());await prefs.load(client);
