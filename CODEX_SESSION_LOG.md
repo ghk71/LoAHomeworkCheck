@@ -3488,3 +3488,7 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 - 일일 및 주간/월간 숙제에 두 계정 보기와 패널별 계정 선택을 추가했다. 기존 tracker_preferences의 la_homework_pair에 조합과 표시 여부를 저장한다. 추가 SQL 없음.
 - 두 계정의 레이드 연동을 함께 조회하고 마감 점검, 스크롤, 캐릭터 정렬을 계정별로 분리했다. 좁은 화면에서는 계정명으로 이동한다.
 - tools/test-paired-homework.js에서 테스트용 데이터로 양쪽 체크, 마감 일괄 완료, 레이드, 스펙업 이동, 계정 변경 및 숨김을 확인한다.
+
+### 숙제 카드 스크롤 전달
+
+- 카드 내부 스크롤 제한을 가로축에만 적용했다. 위아래 끝에서는 계정 패널을 거쳐 페이지로 스크롤이 이어진다. 관리 모달의 스크롤 제한은 유지한다.
