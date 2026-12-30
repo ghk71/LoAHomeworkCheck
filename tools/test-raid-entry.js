@@ -89,7 +89,7 @@ async function seed(){
       if(url.origin==='http://localhost'&&url.pathname.endsWith('.html'))return r.fulfill({contentType:'text/html',body:read(url.pathname.slice(1)).replace(/^[ \t]*init\(\);$/m,'')});
       return r.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('supabase.min.js')?'window.supabase={createClient:()=>({})}':''});
     });
-    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
+    await page.route(url=>url.pathname==='/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     for(const file of ['index','overview','party_generation','raid']){
       await page.goto('http://localhost/'+file+'.html');
       const results=await page.evaluate(rows=>rows.filter(r=>+r.min_combat_power).map(p=>{

@@ -55,7 +55,7 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
       return r.fulfill({body:''});
     });
     const el=s=>page.locator(s),click=s=>el(s).click(),tab=m=>click('[data-mode="'+m+'"]');
-    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
+    await page.route(url=>url.pathname==='/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     await page.evaluate(()=>{
       localStorage.setItem('la_test_now',String(Date.parse('2026-11-05T10:00:00+09:00')));

@@ -15,7 +15,11 @@ const {PGlite}=require('@electric-sql/pglite');
       page.setDefaultTimeout(4000);
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',r=>{
-        const path=new URL(r.request().url()).pathname;
+        const url=new URL(r.request().url()),path=url.pathname;
+        if(path==='/shared-settings.js'&&!url.searchParams.has('v')){
+          const stale=fs.readFileSync('shared-settings.js','utf8').replace(",'la_homework_wheel'",'');
+          return r.fulfill({contentType:'text/javascript',body:stale});
+        }
         if(['/DB.html','/index.html','/shared-settings.js'].includes(path))return r.fulfill({path:'.'+path,contentType:path.endsWith('.js')?'text/javascript':'text/html'});
         return r.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>window.mock}'});
       });
@@ -56,6 +60,19 @@ const {PGlite}=require('@electric-sql/pglite');
     assert.deepEqual(await b.evaluate(async()=>{await prefs.load(client);return growthPhases('레이드');}),['트라이','숙련']);
     assert.deepEqual(await a.evaluate(()=>Promise.all(['1','2'].map(v=>prefs.setItem('la_global_memo',v)))),[true,true]);
     assert.equal(await b.evaluate(()=>prefs.setItem('la_global_memo','stale')),false);
+    await a.evaluate(async()=>{
+      localStorage.la_url='http://localhost';
+      openSettings();
+      setWheelControls({speed:75,smooth:80});
+      const write=prefs.setItem;
+      prefs.setItem=()=>{throw new Error('공유 설정 키 오류: la_homework_wheel');};
+      try{await saveSettings();}finally{prefs.setItem=write;}
+    });
+    assert.ok(await a.locator('#settings-save').isEnabled());
+    assert.ok(await a.locator('#modal-settings').isVisible());
+    await a.locator('#settings-save').click();
+    await a.locator('#modal-settings').waitFor({state:'hidden'});
+    assert.deepEqual(await b.evaluate(async()=>{await prefs.load(client);return prefs.json(WHEEL_KEY);}),{speed:75,smooth:80});
     const before=writes.length;
     const done=await b.evaluate(async()=>{
       localStorage.la_test_now=String(Date.now());await prefs.load(client);

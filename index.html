@@ -7,7 +7,7 @@
 <title>로스트아크 숙제 트래커</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="shared-settings.js"></script>
+<script src="shared-settings.js?v=homework-wheel-1"></script>
 <style>
 :root{
   --bg:#0f1115;
@@ -1606,10 +1606,16 @@ async function saveSettings(){
   if(save.disabled)return;
   if(settings.speed!==wheelSettings.speed||settings.smooth!==wheelSettings.smooth){
     save.disabled=true;
-    const saved=await prefs.setItem(WHEEL_KEY,JSON.stringify(settings));
-    save.disabled=false;
-    if(!saved)return;
-    wheelSettings=settings;
+    try{
+      if(!await prefs.setItem(WHEEL_KEY,JSON.stringify(settings)))return;
+      wheelSettings=settings;
+    }catch(error){
+      console.warn('[wheel-settings]',error);
+      toast('스크롤 설정을 저장하지 못했습니다. 페이지를 새로고침한 후 다시 시도해주세요.',6000);
+      return;
+    }finally{
+      save.disabled=false;
+    }
   }
   closeModal('modal-settings');
   if(c?.url===u&&c.key===k&&tv===(td?toLocalDateTimeValue(Number(td)):'')){

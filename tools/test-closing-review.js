@@ -14,7 +14,7 @@ const {chromium}=require('playwright');
       if(url.includes('supabase.min.js'))return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
       return route.fulfill({body:''});
     });
-    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
+    await page.route(url=>url.pathname==='/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     const el=s=>page.locator(s),click=s=>el(s).click(),byName=name=>page.getByRole('button',{name,exact:true});
     await page.evaluate(()=>{

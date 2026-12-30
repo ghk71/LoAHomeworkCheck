@@ -23,7 +23,7 @@ for(const name of ['index','raid','overview','party_generation']){
       if(route.request().url().includes('supabase.min.js'))return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})}'});
       return route.fulfill({body:''});
     });
-    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
+    await page.route(url=>url.pathname==='/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     await page.evaluate(()=>{
       state.accounts=[{id:'b',name:'두번째 계정'},{id:'a',name:'첫번째 계정'},{id:'sub',name:'부계정',parent_account_id:'a'},{id:'h',name:'숨김 계정'}];

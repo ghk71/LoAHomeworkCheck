@@ -3499,3 +3499,4 @@ ALTER TABLE expedition_tasks ADD COLUMN IF NOT EXISTS rest_consumed_current_cycl
 
 - 설정에 속도(0.25~2배), 부드러움(0~100%), 미리보기와 기본값 복원을 추가했다. 기본값은 기존 1배·50%이며 스크롤 변경만 저장하면 다시 로드하지 않는다.
 - 기존 tracker_preferences의 la_homework_wheel에 저장하며 테스트 모드에서는 서버에 쓰지 않는다. 추가 SQL 없음.
+- 구버전 공유 설정 스크립트가 캐시되어 새 키가 거부되는 경우를 막기 위해 index.html의 스크립트 URL에 버전을 추가했다. 저장 예외 시 잠금을 해제하고 재시도를 허용한다. 구버전 캐시 모의, 재시도와 두 번째 클라이언트 조회를 검증한다.

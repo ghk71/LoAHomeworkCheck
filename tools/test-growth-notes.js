@@ -36,7 +36,7 @@ const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r','');
       if(/^\/images\/(classes|homework)\/\w+\.png$/.test(path)&&fs.existsSync('.'+path))return r.fulfill({contentType:'image/png',path:'.'+path});
       return r.fulfill({contentType:'text/javascript',body:path.endsWith('supabase.min.js')?'window.supabase={createClient:()=>({})}':''});
     });
-    await page.route('**/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
+    await page.route(url=>url.pathname==='/shared-settings.js',r=>r.fulfill({path:'shared-settings.js',contentType:'text/javascript'}));
     await page.goto('http://localhost/index.html');
     await page.evaluate(({accs,char,chars})=>{
       state.accounts=accs;state.selectedAccount=accs[0].id;
