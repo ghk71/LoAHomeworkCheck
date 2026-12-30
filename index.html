@@ -2736,7 +2736,7 @@ function restPredictionText(t){
   const cycles=Math.max(1,Math.ceil((r.threshold-r.cur)/Math.max(1,r.charge)));
   return cycles===1?'다음 초기화 활성':`${cycles}회 충전 후 활성`;
 }
-// A single wheel tick can cross both the card and account boundaries.
+let homeworkWheel=null;
 function scrollHomework(event){
   if(!event.cancelable||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
      !event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
@@ -2745,8 +2745,42 @@ function scrollHomework(event){
   if(!inner&&!panel)return;
   const unit=event.deltaMode===1?parseFloat(getComputedStyle(inner||panel).lineHeight)||16:
     event.deltaMode===2?(inner||panel).clientHeight:1;
-  let remaining=event.deltaY*unit;
   event.preventDefault();
+  const delta=event.deltaY*unit;
+  const direction=Math.sign(delta);
+  // Keep fine trackpad movements precise, but soften large wheel notches.
+  const amount=direction*Math.min(80,Math.abs(delta),20+Math.abs(delta)*.4);
+  if(homeworkWheel&&(homeworkWheel.inner!==inner||homeworkWheel.panel!==panel||homeworkWheel.direction!==direction)){
+    cancelAnimationFrame(homeworkWheel.frame);
+    homeworkWheel=null;
+  }
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    moveHomeworkScroll(inner,panel,amount);
+    return;
+  }
+  if(!homeworkWheel){
+    homeworkWheel={inner,panel,direction,remaining:0,carry:0,last:performance.now(),frame:requestAnimationFrame(stepHomeworkWheel)};
+  }
+  homeworkWheel.remaining=direction*Math.min(130,Math.abs(homeworkWheel.remaining)+Math.abs(amount));
+}
+function stepHomeworkWheel(now){
+  const motion=homeworkWheel;
+  if(!motion)return;
+  if(!(motion.inner||motion.panel).isConnected){homeworkWheel=null;return;}
+  const dt=Math.min(32,Math.max(4,now-motion.last));
+  motion.last=now;
+  const left=Math.abs(motion.remaining);
+  const step=left<1?motion.remaining:motion.direction*Math.min(dt*1.1,left*(1-Math.exp(-dt/46)));
+  motion.remaining-=step;
+  // Carry fractional pixels so rounding on each frame doesn't change the total.
+  const pixels=Math.round(step+motion.carry);
+  motion.carry+=step-pixels;
+  if(pixels)moveHomeworkScroll(motion.inner,motion.panel,pixels);
+  if(motion.remaining)motion.frame=requestAnimationFrame(stepHomeworkWheel);
+  else homeworkWheel=null;
+}
+// Pass any unused part of this frame to the enclosing panel and then the page.
+function moveHomeworkScroll(inner,panel,remaining){
   for(const box of [inner,panel]){
     if(!box)continue;
     const available=remaining>0?box.scrollHeight-box.clientHeight-box.scrollTop:box.scrollTop;

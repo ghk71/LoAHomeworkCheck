@@ -81,14 +81,21 @@ const {chromium}=require('playwright');
         const b=card.getBoundingClientRect(),g=grid.getBoundingClientRect();
         const before=[card.scrollTop,grid.scrollTop,scrollY];
         window.wheelDelta=()=>[card.scrollTop,grid.scrollTop,scrollY].map((v,i)=>(v-before[i])*dir);
+        window.wheelFrames=[];
+        window.sampleWheel=()=>{
+          window.wheelFrames.push(window.wheelDelta().reduce((sum,n)=>sum+n,0));
+          if(window.wheelFrames.length<100&&window.wheelFrames.at(-1)<60)requestAnimationFrame(window.sampleWheel);
+        };
+        requestAnimationFrame(window.sampleWheel);
         return {x:b.left+60,y:(Math.max(b.top,g.top)+Math.min(b.bottom,g.bottom))/2};
       },direction);
       await page.mouse.move(pos.x,pos.y);
       await page.mouse.wheel(0,direction*100);
-      await page.waitForFunction(()=>window.wheelDelta()[2]>0);
-      assert.deepEqual(await page.evaluate(()=>window.wheelDelta()),[5,15,80]);
+      await page.waitForFunction(()=>window.wheelDelta()[2]===40&&!homeworkWheel);
+      assert.deepEqual(await page.evaluate(()=>window.wheelDelta()),[5,15,40]);
+      assert.ok(await page.evaluate(()=>new Set(window.wheelFrames).size>=4));
       await page.mouse.wheel(0,direction*20);
-      await page.waitForFunction(()=>window.wheelDelta()[2]===100);
+      await page.waitForFunction(()=>window.wheelDelta()[2]===60&&!homeworkWheel);
     }
     await page.evaluate(()=>{
       document.body.style.paddingBottom='';
