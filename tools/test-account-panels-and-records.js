@@ -239,7 +239,13 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await guardian.locator('.guardian-week img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
     await guardian.getByLabel('이번 주 한 단계 올리기').click();
     assert.equal(await guardian.locator('.guardian-step .mini-btn').textContent(),'8단계');
-    assert.ok(await guardian.getByLabel('공통 가디언 최고 단계 내리기').isDisabled());
+    assert.ok(await guardian.getByLabel('가디언 3 최고 단계 내리기').isDisabled());
+    const lowerBest=guardian.getByLabel('공통 가디언 최고 단계 내리기');
+    await lowerBest.click();
+    assert.deepEqual(await guardian.locator('.guardian-best').allTextContents(),['3단계','7단계','0단계']);
+    assert.equal(await guardian.locator('.guardian-week .mini-btn').textContent(),'7단계');
+    assert.equal(await guardian.locator('select').inputValue(),'15');
+    await guardian.getByLabel('이번 주 한 단계 올리기').click();
     await guardian.getByLabel('공통 가디언 최고 단계 올리기').click();
     await guardian.getByLabel('가디언 1 최고 단계 올리기').click();
     assert.deepEqual(await guardian.locator('.guardian-best').allTextContents(),['4단계','9단계','0단계']);
@@ -251,7 +257,9 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await guardian.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     if(process.env.GROWTH_PREVIEW)await guardian.screenshot({path:path.join(process.env.GROWTH_PREVIEW,'guardian-mobile.png')});
     assert.deepEqual(await other.locator('.guardian-best').allTextContents(),['0단계','0단계','0단계']);
-    await guardian.getByLabel('공통 가디언 최고 단계 내리기').click();
+    await lowerBest.click();
+    assert.equal(await guardian.locator('.guardian-week .mini-btn').textContent(),'8단계');
+    assert.deepEqual(await guardian.locator('.guardian-best').allTextContents(),['4단계','8단계','0단계']);
     assert.ok(await guardian.locator('.guardian-grid').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.equal(await page.evaluate(()=>guardianData({guardian_frontier:{rows:[{best:3,reward:10}]}}).rows[0].best),10);
     await guardian.getByLabel('가디언 1 메인 지정').click();

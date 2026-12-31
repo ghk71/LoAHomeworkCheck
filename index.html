@@ -4149,7 +4149,7 @@ function renderGuardianBlock(ch,guardian){
       <span class="tiny">가디언</span><span class="tiny">최고 단계</span>
       ${rows.map((row,i)=>`<span class="guardian-label ${i===main?'main':''}"><button class="mini-btn" aria-pressed="${i===main}" title="메인 지정" aria-label="${esc(row.name)} 메인 지정" onclick="changeGuardian('${ch.id}',0,${i})">${i===main?'★':'☆'}</button>${iconImg(row.icon_url)}<span>${esc(row.name)}</span></span>
         <div class="guardian-step">
-          <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 내리기" onclick="changeGuardianBest('${ch.id}',${i},-1)" ${row.best<=row.stage?'disabled':''}>−</button>
+          <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 내리기" title="${row.best===row.stage&&row.best>0?'이번 주 단계도 함께 내려갑니다':'최고 단계 내리기'}" onclick="changeGuardianBest('${ch.id}',${i},-1)" ${row.best<=0?'disabled':''}>−</button>
           <span class="guardian-best ${row.best===0?'unplayed':row.best<=target?'within-goal':''}">${row.best}단계</span>
           <button class="btn icon" aria-label="${esc(row.name)} 최고 단계 올리기" onclick="changeGuardianBest('${ch.id}',${i},1)" ${row.best>=2147483647?'disabled':''}>+</button>
         </div>`).join('')}
@@ -4200,8 +4200,9 @@ async function saveGuardianEditor(){
 function changeGuardianBest(id,index,delta){
   const ch=state.chars.find(c=>c.id===id);if(!ch)return;
   const data=guardianData(ch),row=data.rows[index];
-  if(!row||row.best+delta<row.stage||row.best+delta>2147483647)return;
+  if(!row||row.best+delta<0||row.best+delta>2147483647)return;
   row.best+=delta;
+  row.stage=Math.min(row.stage,row.best);
   return persistGuardian(ch,guardianProgress(data),ch.guardian_frontier);
 }
 function changeGuardian(id,delta,main=null){
