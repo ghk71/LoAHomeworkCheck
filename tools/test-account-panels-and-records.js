@@ -319,9 +319,17 @@ assert.ok(fs.readFileSync('schema.sql','utf8').replaceAll('\r','').includes(migr
     assert.ok(await guardian.getByText('미진행').isVisible());
     assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'0/1');
     assert.deepEqual(rollover.rows[1],{name:'공통 가디언',icon_url:'images/homework/guardian_frontier.png',stage:0,best:8});
+    const reach=guardian.getByRole('button',{name:'목표 도달',exact:true});
+    await reach.click();
+    assert.equal(await reach.count(),0);
+    assert.equal(await accountComplete.count(),1);
+    assert.equal(await weeklyCard.locator('.card-tools .tag').textContent(),'1/1');
+    assert.deepEqual(await page.evaluate(()=>guardianData(state.chars[0]).rows.map(r=>r.stage)),[0,8,0]);
     const goal=guardian.locator('select');
     await guardian.getByLabel('목표 한 단계 올리기').click();
     assert.equal(await goal.inputValue(),'9');
+    await reach.click();
+    assert.equal(await page.evaluate(()=>guardianData(state.chars[0]).rows[1].best),9);
     await guardian.getByRole('button',{name:'설정',exact:true}).click();
     await el('.guardian-form [name=stage]').nth(1).fill('10');
     await el('#modal-guardian [type=submit]').click();

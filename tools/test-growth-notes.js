@@ -94,8 +94,22 @@ const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r','');
     await page.fill('#growth-combo','S → D → F → Q');await submit();
     await loc('.growth-filter').selectOption('낙원');
     assert.equal(await loc('.growth-note').count(),2);
+    assert.deepEqual(await loc('.growth-content-name').allTextContents(),['낙원']);
+    assert.deepEqual(await loc('.growth-phase').allTextContents(),['초반','중반']);
+    const checkColumns=async()=>{
+      const [first,second]=await loc('.growth-phase-column').evaluateAll(cols=>cols.map(c=>c.getBoundingClientRect()));
+      assert.equal(first.top,second.top);
+      assert.ok(first.right<=second.left);
+    };
+    await checkColumns();
+    assert.deepEqual(await page.evaluate(()=>{
+      const root=document.createElement('div');
+      root.innerHTML=renderSkillGroups(['후반','초반','후반','이전 시즌'].map((phase,i)=>({row:{content:'낙원',phase,name:String(i)},i})));
+      return [...root.querySelectorAll('.growth-phase-column')].map(c=>[...c.querySelectorAll('strong')].map(s=>s.textContent));
+    }),[['1'],['0','2'],['3']]);
     await shot('growth-desktop');
     await page.setViewportSize({width:390,height:844});await shot('growth-mobile');
+    await checkColumns();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await loc('[title="세팅 수정"]').last().click();await shot('growth-editor');
     await page.click('#growth-delete');await settled();
